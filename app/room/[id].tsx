@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -13,15 +13,24 @@ import {
 import { useAuth } from "@/providers/AuthProvider";
 import {
   getRoom,
+  isRoomMember,
+  kickRoomPlayer,
   setRoomReady,
   startRoom,
   subscribeToRoom,
   type Room,
   type RoomPlayer,
 } from "@/services/rooms";
+
 import { colors } from "@/theme";
 
-import { getActiveBusRound, startBusRound } from "@/services/busComplete";
+import {
+  getActiveBusRound,
+  leaveRoom,
+  startBusRound,
+  startNextBusRound,
+} from "@/services/busComplete";
+import Toast from "react-native-toast-message";
 
 export default function RoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,51 +41,140 @@ export default function RoomScreen() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
+  const kickedRef = useRef(false);
+  const previousPlayersRef = useRef<RoomPlayer[] | null>(null);
+  const previousHostIdRef = useRef<string | null>(null);
+  const roomInitializedRef = useRef(false);
 
   const loadRoom = useCallback(async () => {
+    if (!user?.id || kickedRef.current) return;
+
     try {
+      const isMember = await isRoomMember(id, user.id);
+
+      if (!isMember) {
+        if (!kickedRef.current) {
+          kickedRef.current = true;
+
+          Toast.show({
+            type: "error",
+            text1: "تم إخراجك من الغرفة",
+            text2: "لم تعد عضوًا في هذه الغرفة.",
+            visibilityTime: 2500,
+            onHide: () => {
+              router.replace("/");
+            },
+          });
+        }
+
+        return;
+      }
+
       const result = await getRoom(id);
+
+      if (kickedRef.current) return;
+
+      if (!roomInitializedRef.current) {
+        previousPlayersRef.current = result.players;
+        previousHostIdRef.current = result.room.host_id;
+        roomInitializedRef.current = true;
+      } else {
+        const previousPlayers = previousPlayersRef.current ?? [];
+
+        const newPlayers = result.players.filter(
+          (player) =>
+            !previousPlayers.some(
+              (previous) => previous.user_id === player.user_id,
+            ),
+        );
+
+        const leftPlayers = previousPlayers.filter(
+          (previous) =>
+            !result.players.some(
+              (player) => player.user_id === previous.user_id,
+            ),
+        );
+
+        const hostChanged = previousHostIdRef.current !== result.room.host_id;
+
+        if (hostChanged) {
+          const newHost = result.players.find(
+            (player) => player.user_id === result.room.host_id,
+          );
+
+          Toast.show({
+            type: "info",
+            text1: "مضيف جديد",
+            text2: `${newHost?.display_name ?? "أحد اللاعبين"} أصبح مضيف الغرفة`,
+          });
+        } else if (newPlayers.length > 0) {
+          Toast.show({
+            type: "success",
+            text1: "لاعب جديد",
+            text2: `${newPlayers[0].display_name} انضم إلى الغرفة`,
+          });
+        } else if (leftPlayers.length > 0) {
+          Toast.show({
+            type: "info",
+            text1: "غادر لاعب الغرفة",
+            text2: `${leftPlayers[0].display_name} غادر الغرفة`,
+          });
+        }
+
+        previousPlayersRef.current = result.players;
+        previousHostIdRef.current = result.room.host_id;
+      }
+
       setRoom(result.room);
       setPlayers(result.players);
 
-      if (result.room.status === "playing") {
-        if (result.room.game_type === "bus_complete") {
-          const roundId = await getActiveBusRound(id);
+      if (
+        result.room.status === "playing" &&
+        result.room.game_type === "bus_complete"
+      ) {
+        const roundId = await getActiveBusRound(id);
 
-          if (roundId) {
-            router.replace({
-              pathname: "/game/[id]",
-              params: { id: roundId },
-            });
-          }
+        if (roundId && !kickedRef.current) {
+          router.replace({
+            pathname: "/game/[id]",
+            params: { id: roundId },
+          });
         }
       }
 
       setError("");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "حدث خطأ أثناء تحميل الغرفة",
-      );
+      if (!kickedRef.current) {
+        setError(
+          err instanceof Error ? err.message : "حدث خطأ أثناء تحميل الغرفة",
+        );
+      }
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, user?.id]);
 
   useEffect(() => {
+    if (!user?.id) return;
+
+    kickedRef.current = false;
+
     console.log("Setting up room subscription:", id);
 
     void loadRoom();
 
     const unsubscribe = subscribeToRoom(id, () => {
-      console.log("Realtime event received!");
-      void loadRoom();
+      if (!kickedRef.current) {
+        console.log("Realtime event received!");
+        void loadRoom();
+      }
     });
 
     return () => {
       console.log("Cleaning up room subscription:", id);
       unsubscribe();
     };
-  }, [id, loadRoom]);
+  }, [id, user?.id, loadRoom]);
 
   const currentPlayer = players.find((player) => player.user_id === user?.id);
 
@@ -137,6 +235,64 @@ export default function RoomScreen() {
     }
   };
 
+  const handleStartNextRound = async () => {
+    if (!room || !isHost || !allReady || actionLoading) return;
+
+    try {
+      setActionLoading(true);
+
+      const roundId = await startNextBusRound(room.id);
+
+      router.replace({
+        pathname: "/game/[id]",
+        params: { id: roundId },
+      });
+    } catch (err) {
+      Alert.alert(
+        "خطأ",
+        err instanceof Error ? err.message : "تعذر بدء الجولة التالية",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleLeaveRoom = async () => {
+    if (!room?.id) return;
+
+    try {
+      setActionLoading(true);
+      setError("");
+
+      await leaveRoom(room.id);
+
+      router.replace("/");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "حدث خطأ أثناء مغادرة الغرفة",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleKickPlayer = async (targetUserId: string) => {
+    if (!room?.id || !isHost || targetUserId === user?.id) return;
+
+    try {
+      setActionLoading(true);
+      setError("");
+
+      await kickRoomPlayer(room.id, targetUserId);
+
+      await loadRoom();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ أثناء طرد اللاعب");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const gameName =
     room?.game_type === "bus_complete"
       ? "أتوبيس كومبليت"
@@ -188,7 +344,7 @@ export default function RoomScreen() {
         </Pressable>
       </View>
 
-      {players.map((player, index) => (
+      {players.map((player) => (
         <View key={player.id} style={styles.playerCard}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
@@ -217,6 +373,23 @@ export default function RoomScreen() {
               {player.is_ready ? "جاهز ✓" : "غير جاهز"}
             </Text>
           </View>
+
+          {isHost && player.user_id !== user?.id && (
+            <Pressable
+              onPress={() => handleKickPlayer(player.user_id)}
+              disabled={actionLoading}
+              style={{
+                backgroundColor: "#dc3545",
+                paddingHorizontal: 10,
+                paddingVertical: 8,
+                borderRadius: 8,
+                marginLeft: 8,
+                opacity: actionLoading ? 0.5 : 1,
+              }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "bold" }}>طرد</Text>
+            </Pressable>
+          )}
         </View>
       ))}
 
@@ -224,7 +397,7 @@ export default function RoomScreen() {
         <Text style={styles.waitingText}>في انتظار انضمام لاعب آخر...</Text>
       )}
 
-      {currentPlayer && room.status === "waiting" && (
+      {currentPlayer && (
         <Pressable
           style={[
             styles.secondaryButton,
@@ -244,6 +417,25 @@ export default function RoomScreen() {
         </Pressable>
       )}
 
+      {isHost &&
+        room.status === "playing" &&
+        room.game_type === "bus_complete" && (
+          <Pressable
+            style={[
+              styles.primaryButton,
+              (!allReady || actionLoading) && styles.disabled,
+            ]}
+            onPress={handleStartNextRound}
+            disabled={!allReady || actionLoading}
+          >
+            {actionLoading ? (
+              <ActivityIndicator color='#fff' />
+            ) : (
+              <Text style={styles.primaryText}>ابدأ الجولة التالية</Text>
+            )}
+          </Pressable>
+        )}
+
       {isHost && room.status === "waiting" && (
         <Pressable
           style={[
@@ -261,13 +453,22 @@ export default function RoomScreen() {
         </Pressable>
       )}
 
-      {room.status === "playing" && (
-        <View style={styles.playingCard}>
-          <Text style={styles.playingText}>
-            اللعبة بدأت! جاري تجهيز شاشة اللعب...
-          </Text>
-        </View>
-      )}
+      <Pressable
+        onPress={handleLeaveRoom}
+        disabled={actionLoading}
+        style={{
+          backgroundColor: "#dc3545",
+          padding: 14,
+          borderRadius: 10,
+          alignItems: "center",
+          marginTop: 12,
+          opacity: actionLoading ? 0.6 : 1,
+        }}
+      >
+        <Text style={{ color: "#fff", fontWeight: "bold" }}>
+          {actionLoading ? "جاري المغادرة..." : "مغادرة الغرفة"}
+        </Text>
+      </Pressable>
 
       {isHost && room.status === "waiting" && !allReady && (
         <Text style={styles.muted}>

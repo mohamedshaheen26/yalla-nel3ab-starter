@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -43,6 +43,9 @@ export default function BusCompleteScreen() {
   const [saving, setSaving] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const finishRequested = useRef(false);
+  const resultsNavigated = useRef(false);
+  const answersRef = useRef<BusAnswers>(emptyAnswers);
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadRound = useCallback(async () => {
     try {
@@ -70,26 +73,65 @@ export default function BusCompleteScreen() {
 
   const isFinished = Boolean(round?.ended_at);
 
+  useEffect(() => {
+    if (!isFinished || resultsNavigated.current) return;
+
+    resultsNavigated.current = true;
+
+    router.replace({
+      pathname: "/results/[id]",
+      params: { id },
+    });
+  }, [isFinished, id]);
+
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+
+  const saveAnswers = useCallback(
+    (value: BusAnswers) => {
+      const task = saveQueue.current.then(() => submitBusAnswers(id, value));
+
+      saveQueue.current = task.catch(() => {});
+
+      return task;
+    },
+    [id],
+  );
+
   const handleFinish = useCallback(async () => {
-    if (finishRequested.current || isFinished) return;
+    if (finishRequested.current || isFinished || saving) return;
 
     finishRequested.current = true;
     setFinishing(true);
 
     try {
+      if (autoSaveTimer.current) {
+        clearTimeout(autoSaveTimer.current);
+        autoSaveTimer.current = null;
+      }
+
+      // Wait for any previous auto-save operation
+      await saveQueue.current;
+
+      // Save the latest answers before finishing
+      await saveAnswers(answersRef.current);
+
+      // Finish the round
       await finishBusRound(id);
+
       await loadRound();
     } catch (error) {
       finishRequested.current = false;
 
       Alert.alert(
         "خطأ",
-        error instanceof Error ? error.message : "تعذر إنهاء الجولة",
+        error instanceof Error
+          ? error.message
+          : "تعذر حفظ الإجابات أو إنهاء الجولة",
       );
     } finally {
       setFinishing(false);
     }
-  }, [id, isFinished, loadRound]);
+  }, [id, isFinished, saving, saveAnswers, loadRound]);
 
   useEffect(() => {
     if (!round || isFinished) return;
@@ -116,19 +158,37 @@ export default function BusCompleteScreen() {
   }, [round, isFinished, handleFinish]);
 
   const handleChange = (category: keyof BusAnswers, value: string) => {
-    setAnswers((previous) => ({
-      ...previous,
+    const updatedAnswers = {
+      ...answersRef.current,
       [category]: value,
-    }));
+    };
+
+    answersRef.current = updatedAnswers;
+    setAnswers(updatedAnswers);
+
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current);
+    }
+
+    autoSaveTimer.current = setTimeout(() => {
+      void saveAnswers(answersRef.current).catch((error) => {
+        console.error("Auto save failed:", error);
+      });
+    }, 700);
   };
 
   const handleSubmit = async () => {
-    if (isFinished || saving) return;
+    if (isFinished || saving || finishing) return;
 
     try {
       setSaving(true);
 
-      await submitBusAnswers(id, answers);
+      if (autoSaveTimer.current) {
+        clearTimeout(autoSaveTimer.current);
+        autoSaveTimer.current = null;
+      }
+
+      await saveAnswers(answersRef.current);
 
       Alert.alert("تم الحفظ", "تم حفظ إجاباتك بنجاح");
     } catch (error) {
@@ -140,6 +200,14 @@ export default function BusCompleteScreen() {
       setSaving(false);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimer.current) {
+        clearTimeout(autoSaveTimer.current);
+      }
+    };
+  }, []);
 
   if (loading || !round) {
     return (
@@ -194,7 +262,7 @@ export default function BusCompleteScreen() {
           <Pressable
             style={[styles.saveButton, saving && styles.disabled]}
             onPress={handleSubmit}
-            disabled={saving}
+            disabled={saving || finishing}
           >
             {saving ? (
               <ActivityIndicator color='#fff' />
@@ -206,7 +274,7 @@ export default function BusCompleteScreen() {
           <Pressable
             style={[styles.finishButton, finishing && styles.disabled]}
             onPress={handleFinish}
-            disabled={finishing}
+            disabled={finishing || saving}
           >
             {finishing ? (
               <ActivityIndicator color='#fff' />

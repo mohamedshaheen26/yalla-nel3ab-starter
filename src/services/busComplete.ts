@@ -81,6 +81,25 @@ export async function startBusRound(
   return data;
 }
 
+export async function startNextBusRound(roomId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("start_next_bus_round", {
+    p_room_id: roomId,
+    p_letter: getRandomLetter(),
+    p_categories: BUS_CATEGORIES.map((category) => ({
+      id: category.id,
+      label: category.label,
+    })),
+  });
+
+  if (error) throw error;
+
+  if (!data) {
+    throw new Error("Next round was not created");
+  }
+
+  return data;
+}
+
 export async function getBusRound(roundId: string): Promise<BusRound> {
   const { data, error } = await supabase
     .from("game_rounds")
@@ -105,19 +124,33 @@ export async function submitBusAnswers(
     throw new Error("Authentication required");
   }
 
-  const { error } = await supabase.from("player_answers").upsert(
-    {
-      round_id: roundId,
-      user_id: userData.user.id,
-      answer_payload: answers,
-      submitted_at: new Date().toISOString(),
-    },
-    {
-      onConflict: "round_id,user_id",
-    },
-  );
+  console.log("Saving bus answers:", {
+    roundId,
+    userId: userData.user.id,
+    answers,
+  });
 
-  if (error) throw error;
+  const { data, error } = await supabase
+    .from("player_answers")
+    .upsert(
+      {
+        round_id: roundId,
+        user_id: userData.user.id,
+        answer_payload: answers,
+        submitted_at: new Date().toISOString(),
+      },
+      {
+        onConflict: "round_id,user_id",
+      },
+    )
+    .select();
+
+  if (error) {
+    console.error("Save answers error:", error);
+    throw error;
+  }
+
+  console.log("Answers saved successfully:", data);
 }
 
 export async function finishBusRound(roundId: string): Promise<void> {
@@ -165,6 +198,7 @@ export async function getActiveBusRound(roomId: string) {
     .from("game_rounds")
     .select("id")
     .eq("session_id", session.id)
+    .is("ended_at", null)
     .order("round_number", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -172,4 +206,143 @@ export async function getActiveBusRound(roomId: string) {
   if (roundError) throw roundError;
 
   return round?.id ?? null;
+}
+
+export type BusPlayerResult = {
+  userId: string;
+  displayName: string;
+  answers: Record<string, string>;
+  score: number;
+  categoryScores: Record<string, number>;
+};
+
+export async function getBusRoundResults(
+  roundId: string,
+): Promise<BusPlayerResult[]> {
+  const { data: round, error: roundError } = await supabase
+    .from("game_rounds")
+    .select("id, session_id, ended_at, payload")
+    .eq("id", roundId)
+    .single();
+
+  if (roundError) throw roundError;
+
+  if (!round.ended_at) {
+    throw new Error("الجولة لم تنتهِ بعد");
+  }
+
+  const { data: session, error: sessionError } = await supabase
+    .from("game_sessions")
+    .select("room_id")
+    .eq("id", round.session_id)
+    .single();
+
+  if (sessionError) throw sessionError;
+
+  const {
+    data: answerss,
+    error: answerssError,
+    count,
+  } = await supabase
+    .from("player_answers")
+    .select("id, round_id, user_id, answer_payload, score", { count: "exact" })
+    .eq("round_id", roundId);
+
+  console.log("ANSWERS ERROR:", answerssError);
+  console.log("ANSWERS COUNT:", count);
+  console.log("ANSWERS DATA:", answerss);
+
+  const { data: answers, error: answersError } = await supabase
+    .from("player_answers")
+    .select("user_id, answer_payload, score, category_scores")
+    .eq("round_id", roundId);
+
+  if (answersError) throw answersError;
+
+  console.log("Round answers:", answers);
+
+  const userIds = [...new Set((answers ?? []).map((answer) => answer.user_id))];
+
+  if (userIds.length === 0) {
+    return [];
+  }
+
+  const { data: players, error: playersError } = await supabase
+    .from("room_players")
+    .select("user_id, display_name")
+    .eq("room_id", session.room_id)
+    .in("user_id", userIds);
+
+  if (playersError) throw playersError;
+
+  console.log("Room players:", players);
+
+  const playersMap = new Map(
+    (players ?? []).map((player) => [player.user_id, player.display_name]),
+  );
+
+  return (answers ?? [])
+    .map((answer) => ({
+      userId: answer.user_id,
+      displayName: playersMap.get(answer.user_id) ?? "لاعب",
+      answers: answer.answer_payload as Record<string, string>,
+      score: answer.score ?? 0,
+      categoryScores: (answer.category_scores as Record<string, number>) ?? {},
+    }))
+    .sort((a, b) => b.score - a.score);
+}
+
+export type BusRoundContext = {
+  sessionId: string;
+  roomId: string;
+  hostId: string;
+  currentUserId: string;
+};
+
+export async function getBusRoundContext(
+  roundId: string,
+): Promise<BusRoundContext> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Authentication required");
+
+  const { data: round, error: roundError } = await supabase
+    .from("game_rounds")
+    .select("session_id")
+    .eq("id", roundId)
+    .single();
+
+  if (roundError) throw roundError;
+
+  const { data: session, error: sessionError } = await supabase
+    .from("game_sessions")
+    .select("room_id")
+    .eq("id", round.session_id)
+    .single();
+
+  if (sessionError) throw sessionError;
+
+  const { data: room, error: roomError } = await supabase
+    .from("rooms")
+    .select("id, host_id")
+    .eq("id", session.room_id)
+    .single();
+
+  if (roomError) throw roomError;
+
+  return {
+    sessionId: round.session_id,
+    roomId: room.id,
+    hostId: room.host_id,
+    currentUserId: userData.user.id,
+  };
+}
+
+export async function leaveRoom(roomId: string): Promise<void> {
+  const { error } = await supabase.rpc("leave_room", {
+    p_room_id: roomId,
+  });
+
+  if (error) throw error;
 }

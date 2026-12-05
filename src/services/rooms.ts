@@ -133,11 +133,11 @@ export async function startRoom(roomId: string): Promise<string> {
 }
 
 // Listen for room and player changes
-
 export function subscribeToRoom(roomId: string, onChange: () => void) {
   const channel = supabase
     .channel(`room-${roomId}`)
 
+    // Room changes
     .on(
       "postgres_changes",
       {
@@ -149,10 +149,21 @@ export function subscribeToRoom(roomId: string, onChange: () => void) {
       () => onChange(),
     )
 
+    // Player INSERT and UPDATE
     .on(
       "postgres_changes",
       {
-        event: "*",
+        event: "INSERT",
+        schema: "public",
+        table: "room_players",
+        filter: `room_id=eq.${roomId}`,
+      },
+      () => onChange(),
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
         schema: "public",
         table: "room_players",
         filter: `room_id=eq.${roomId}`,
@@ -160,6 +171,20 @@ export function subscribeToRoom(roomId: string, onChange: () => void) {
       () => onChange(),
     )
 
+    // Player DELETE - no filter supported
+    .on(
+      "postgres_changes",
+      {
+        event: "DELETE",
+        schema: "public",
+        table: "room_players",
+      },
+      (payload) => {
+        onChange();
+      },
+    )
+
+    // Game sessions
     .on(
       "postgres_changes",
       {
@@ -171,7 +196,7 @@ export function subscribeToRoom(roomId: string, onChange: () => void) {
       () => onChange(),
     )
 
-    // game_rounds لا يحتوي على room_id
+    // game_rounds does not contain room_id
     .on(
       "postgres_changes",
       {
@@ -193,4 +218,32 @@ export function subscribeToRoom(roomId: string, onChange: () => void) {
   return () => {
     void supabase.removeChannel(channel);
   };
+}
+
+export async function kickRoomPlayer(
+  roomId: string,
+  targetUserId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("kick_room_player", {
+    p_room_id: roomId,
+    p_target_user_id: targetUserId,
+  });
+
+  if (error) throw error;
+}
+
+export async function isRoomMember(
+  roomId: string,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("room_players")
+    .select("id")
+    .eq("room_id", roomId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return !!data;
 }
