@@ -1,0 +1,436 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { useAuth } from "@/providers/AuthProvider";
+import {
+  getRoom,
+  setRoomReady,
+  startRoom,
+  subscribeToRoom,
+  type Room,
+  type RoomPlayer,
+} from "@/services/rooms";
+import { colors } from "@/theme";
+
+import { getActiveBusRound, startBusRound } from "@/services/busComplete";
+
+export default function RoomScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+
+  const [room, setRoom] = useState<Room | null>(null);
+  const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadRoom = useCallback(async () => {
+    try {
+      const result = await getRoom(id);
+      setRoom(result.room);
+      setPlayers(result.players);
+
+      if (result.room.status === "playing") {
+        if (result.room.game_type === "bus_complete") {
+          const roundId = await getActiveBusRound(id);
+
+          if (roundId) {
+            router.replace({
+              pathname: "/game/[id]",
+              params: { id: roundId },
+            });
+          }
+        }
+      }
+
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "حدث خطأ أثناء تحميل الغرفة",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    console.log("Setting up room subscription:", id);
+
+    void loadRoom();
+
+    const unsubscribe = subscribeToRoom(id, () => {
+      console.log("Realtime event received!");
+      void loadRoom();
+    });
+
+    return () => {
+      console.log("Cleaning up room subscription:", id);
+      unsubscribe();
+    };
+  }, [id, loadRoom]);
+
+  const currentPlayer = players.find((player) => player.user_id === user?.id);
+
+  const isHost = room?.host_id === user?.id;
+
+  const allReady =
+    players.length >= 2 && players.every((player) => player.is_ready);
+
+  const handleToggleReady = async () => {
+    if (!room || !currentPlayer || actionLoading) return;
+
+    try {
+      setActionLoading(true);
+
+      await setRoomReady(room.id, !currentPlayer.is_ready);
+
+      await loadRoom();
+    } catch (err) {
+      Alert.alert(
+        "خطأ",
+        err instanceof Error ? err.message : "تعذر تحديث حالة الاستعداد",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleStartGame = async () => {
+    if (!room || !isHost || !allReady || actionLoading) return;
+
+    try {
+      setActionLoading(true);
+
+      const sessionId = await startRoom(room.id);
+
+      if (room.game_type === "bus_complete") {
+        const roundId = await startBusRound(sessionId);
+
+        router.replace({
+          pathname: "/game/[id]",
+          params: { id: roundId },
+        });
+      } else {
+        Alert.alert(
+          "بدأت اللعبة!",
+          `تم إنشاء جلسة اللعبة بنجاح.\nSession ID: ${sessionId}`,
+        );
+      }
+
+      await loadRoom();
+    } catch (err) {
+      Alert.alert(
+        "خطأ",
+        err instanceof Error ? err.message : "تعذر بدء اللعبة",
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const gameName =
+    room?.game_type === "bus_complete"
+      ? "أتوبيس كومبليت"
+      : room?.game_type === "spy"
+        ? "مين الجاسوس؟"
+        : (room?.game_type ?? "");
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size='large' color={colors.primary} />
+        <Text style={styles.muted}>جاري تحميل الغرفة...</Text>
+      </View>
+    );
+  }
+
+  if (!room) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error || "الغرفة غير موجودة"}</Text>
+
+        <Pressable style={styles.primaryButton} onPress={loadRoom}>
+          <Text style={styles.primaryText}>إعادة المحاولة</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.heading}>غرفة اللعب</Text>
+
+      <View style={styles.roomCard}>
+        <Text style={styles.muted}>كود الغرفة</Text>
+        <Text style={styles.roomCode}>{room.code}</Text>
+
+        <Text style={styles.gameName}>{gameName}</Text>
+
+        <Text style={styles.muted}>
+          {players.length} / {room.max_players} لاعبين
+        </Text>
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>اللاعبون</Text>
+
+        <Pressable onPress={loadRoom}>
+          <Text style={styles.refreshText}>تحديث</Text>
+        </Pressable>
+      </View>
+
+      {players.map((player, index) => (
+        <View key={player.id} style={styles.playerCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {player.display_name?.charAt(0) || "?"}
+            </Text>
+          </View>
+
+          <View style={styles.playerInfo}>
+            <Text style={styles.playerName}>
+              {player.display_name}
+              {player.user_id === user?.id ? " (أنت)" : ""}
+            </Text>
+
+            {player.is_host && (
+              <Text style={styles.hostLabel}>مضيف الغرفة</Text>
+            )}
+          </View>
+
+          <View
+            style={[
+              styles.readyBadge,
+              player.is_ready ? styles.ready : styles.notReady,
+            ]}
+          >
+            <Text style={styles.readyText}>
+              {player.is_ready ? "جاهز ✓" : "غير جاهز"}
+            </Text>
+          </View>
+        </View>
+      ))}
+
+      {players.length < 2 && (
+        <Text style={styles.waitingText}>في انتظار انضمام لاعب آخر...</Text>
+      )}
+
+      {currentPlayer && room.status === "waiting" && (
+        <Pressable
+          style={[
+            styles.secondaryButton,
+            currentPlayer.is_ready && styles.unreadyButton,
+            actionLoading && styles.disabled,
+          ]}
+          onPress={handleToggleReady}
+          disabled={actionLoading}
+        >
+          <Text style={styles.primaryText}>
+            {actionLoading
+              ? "جاري التنفيذ..."
+              : currentPlayer.is_ready
+                ? "إلغاء الاستعداد"
+                : "أنا جاهز"}
+          </Text>
+        </Pressable>
+      )}
+
+      {isHost && room.status === "waiting" && (
+        <Pressable
+          style={[
+            styles.primaryButton,
+            (!allReady || actionLoading) && styles.disabled,
+          ]}
+          onPress={handleStartGame}
+          disabled={!allReady || actionLoading}
+        >
+          {actionLoading ? (
+            <ActivityIndicator color='#fff' />
+          ) : (
+            <Text style={styles.primaryText}>ابدأ اللعبة</Text>
+          )}
+        </Pressable>
+      )}
+
+      {room.status === "playing" && (
+        <View style={styles.playingCard}>
+          <Text style={styles.playingText}>
+            اللعبة بدأت! جاري تجهيز شاشة اللعب...
+          </Text>
+        </View>
+      )}
+
+      {isHost && room.status === "waiting" && !allReady && (
+        <Text style={styles.muted}>
+          لازم يكون فيه لاعبان على الأقل وكل اللاعبين جاهزين لبدء اللعبة.
+        </Text>
+      )}
+
+      {error !== "" && <Text style={styles.error}>{error}</Text>}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexGrow: 1,
+    padding: 20,
+    paddingBottom: 40,
+    backgroundColor: colors.background,
+    gap: 16,
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: colors.background,
+    padding: 20,
+    gap: 14,
+  },
+  heading: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: "900",
+    marginTop: 20,
+  },
+  roomCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 22,
+    alignItems: "center",
+    gap: 8,
+  },
+  roomCode: {
+    color: colors.primary,
+    fontSize: 36,
+    fontWeight: "900",
+    letterSpacing: 7,
+  },
+  gameName: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  muted: {
+    color: colors.muted,
+    textAlign: "center",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: "900",
+  },
+  refreshText: {
+    color: colors.primary,
+    fontWeight: "800",
+  },
+  playerCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    gap: 12,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatarText: {
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "900",
+  },
+  playerInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  playerName: {
+    color: colors.text,
+    fontWeight: "800",
+  },
+  hostLabel: {
+    color: colors.muted,
+    fontSize: 12,
+  },
+  readyBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  ready: {
+    backgroundColor: "#dcfce7",
+  },
+  notReady: {
+    backgroundColor: "#fee2e2",
+  },
+  readyText: {
+    color: "#222",
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  waitingText: {
+    color: colors.muted,
+    textAlign: "center",
+    padding: 10,
+  },
+  primaryButton: {
+    backgroundColor: colors.primary,
+    padding: 17,
+    borderRadius: 15,
+    alignItems: "center",
+  },
+  secondaryButton: {
+    backgroundColor: "#16a34a",
+    padding: 17,
+    borderRadius: 15,
+    alignItems: "center",
+  },
+  unreadyButton: {
+    backgroundColor: "#64748b",
+  },
+  primaryText: {
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: 16,
+  },
+  disabled: {
+    opacity: 0.45,
+  },
+  error: {
+    color: "#dc2626",
+    textAlign: "center",
+  },
+  playingCard: {
+    backgroundColor: colors.surface,
+    padding: 18,
+    borderRadius: 14,
+  },
+  playingText: {
+    color: colors.primary,
+    textAlign: "center",
+    fontWeight: "900",
+  },
+});

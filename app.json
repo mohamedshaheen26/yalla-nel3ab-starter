@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "يلا نلعب",
+    "slug": "yalla-nel3ab",
+    "scheme": "yallanel3ab",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.yallanel3ab"
+    },
+    "android": {
+      "package": "com.example.yallanel3ab"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    }
+  }
+}
