@@ -20,17 +20,22 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState(false);
 
   async function submit(mode: "login" | "signup") {
-    if (!email.trim() || password.length < 6)
+    if (!email.trim() || password.length < 6) {
       return Alert.alert(t("error"), t("validation"));
+    }
+
     try {
       setBusy(true);
-      if (mode === "login") await signIn(email.trim(), password);
-      else await signUp(email.trim(), password);
-      Alert.alert(
-        t("success"),
-        mode === "signup" ? t("checkEmail") : t("welcomeBack"),
-      );
-      router.replace("/");
+
+      if (mode === "login") {
+        await signIn(email.trim(), password);
+
+        router.replace("/(tabs)");
+      } else {
+        await signUp(email.trim(), password);
+
+        Alert.alert(t("success"), t("checkEmail"));
+      }
     } catch (e) {
       Alert.alert(t("error"), e instanceof Error ? e.message : t("tryAgain"));
     } finally {
