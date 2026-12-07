@@ -1,6 +1,8 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Text, View } from "react-native";
 
+import { colors } from "@/theme";
+
 import { styles } from "../results.styles";
 
 export function EmptyResults() {
@@ -9,7 +11,7 @@ export function EmptyResults() {
       <MaterialCommunityIcons
         name='inbox-outline'
         size={40}
-        color='#82958A'
+        color={colors.muted}
       />
 
       <Text style={styles.empty}>لا توجد إجابات في هذه الجولة.</Text>

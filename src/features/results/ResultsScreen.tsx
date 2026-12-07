@@ -7,6 +7,7 @@ import {
 } from "react-native";
 
 import { computeRanks, roundHasWinner } from "@/lib/results";
+import { colors } from "@/theme";
 
 import { BackToRoomButton } from "./components/BackToRoomButton";
 import { EmptyResults } from "./components/EmptyResults";
@@ -31,7 +32,7 @@ export function ResultsScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size='large' color='#16A36A' />
+        <ActivityIndicator size='large' color={colors.primary} />
         <Text style={styles.muted}>جاري تحميل النتائج...</Text>
       </View>
     );

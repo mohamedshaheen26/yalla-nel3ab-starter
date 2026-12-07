@@ -1,6 +1,8 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Text, View } from "react-native";
 
+import { colors } from "@/theme";
+
 import type { BusPlayerResult } from "@/types/bus";
 
 import { styles } from "../results.styles";
@@ -28,7 +30,7 @@ export function WinnerBanner({
             <MaterialCommunityIcons
               name='handshake'
               size={20}
-              color='#12683F'
+              color={colors.primary}
             />
 
             <Text style={styles.winnerMessageText}>
@@ -44,7 +46,7 @@ export function WinnerBanner({
             <MaterialCommunityIcons
               name='party-popper'
               size={20}
-              color='#12683F'
+              color={colors.primary}
             />
 
             <Text style={styles.winnerMessageText}>
