@@ -26,6 +26,9 @@ export type HomeViewProps = {
   onJoin: () => void;
   onClearError: () => void;
   onCreateRoom: () => void;
+  // A visitor with no session gets the games to look at and nothing to press:
+  // playing starts from the sign-in card.
+  canPlay: boolean;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
   onOpenProfile: () => void;
@@ -44,6 +47,7 @@ export function HomeView({
   onJoin,
   onClearError,
   onCreateRoom,
+  canPlay,
   onToggleLanguage,
   onToggleTheme,
   onOpenProfile,
@@ -94,7 +98,7 @@ export function HomeView({
           </Card>
         ) : null}
 
-        {isDesktop ? null : (
+        {isDesktop || !canPlay ? null : (
           <>
             <JoinRow
               code={code}
@@ -113,7 +117,7 @@ export function HomeView({
 
         <InlineError message={joinError} />
 
-        <HeroCard onCreateRoom={onCreateRoom} />
+        <HeroCard onCreateRoom={canPlay ? onCreateRoom : undefined} />
 
         <Section title={t("moreGamesComing")} hint={t("comingSoonInApp")}>
           <View
@@ -225,7 +229,7 @@ function JoinRow({
   );
 }
 
-function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
+function HeroCard({ onCreateRoom }: { onCreateRoom?: () => void }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
@@ -258,13 +262,15 @@ function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
             {t("busHeroDesc")}
           </AppText>
 
-          <Button
-            label={t("startRoomWithFriends")}
-            icon='play-arrow'
-            onPress={onCreateRoom}
-            fullWidth={false}
-            style={{ marginTop: spacing.xs, minWidth: 220 }}
-          />
+          {onCreateRoom ? (
+            <Button
+              label={t("startRoomWithFriends")}
+              icon='play-arrow'
+              onPress={onCreateRoom}
+              fullWidth={false}
+              style={{ marginTop: spacing.xs, minWidth: 220 }}
+            />
+          ) : null}
         </View>
       </Card>
     );
@@ -293,12 +299,14 @@ function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
           {t("busHeroDesc")}
         </AppText>
 
-        <Button
-          label={t("startRoomWithFriends")}
-          icon='play-arrow'
-          onPress={onCreateRoom}
-          style={{ marginTop: spacing.xs }}
-        />
+        {onCreateRoom ? (
+          <Button
+            label={t("startRoomWithFriends")}
+            icon='play-arrow'
+            onPress={onCreateRoom}
+            style={{ marginTop: spacing.xs }}
+          />
+        ) : null}
       </View>
     </Card>
   );

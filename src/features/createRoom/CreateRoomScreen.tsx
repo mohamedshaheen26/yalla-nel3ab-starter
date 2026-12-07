@@ -1,8 +1,9 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
 
 import { ART } from "@/constants/art";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { fonts, radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
@@ -26,6 +27,7 @@ export function CreateRoomScreen() {
   const { colors, isDark } = useTheme();
   const isDesktop = useIsDesktop();
   const tabs = useBottomTabs();
+  const { user, loading: authLoading } = useAuth();
   const {
     roomName,
     setRoomName,
@@ -38,6 +40,12 @@ export function CreateRoomScreen() {
   } = useCreateRoom();
 
   const [note, setNote] = useState(false);
+
+  // The page is for a player who is already in: a link that lands here without a
+  // session goes to the sign-in card.
+  useEffect(() => {
+    if (!authLoading && !user) router.replace("/(auth)/login");
+  }, [authLoading, user]);
 
   const games: {
     art: number;

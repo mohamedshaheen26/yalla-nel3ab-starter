@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 
-import { useCreateRoomAction } from "@/features/createRoom/useCreateRoomAction";
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
 import { useAuth } from "@/providers/AuthProvider";
@@ -61,9 +60,11 @@ export function AppHeaderView({
   const compact = width < 1120;
 
   const { user } = useAuth();
-  // The bar's last slot: the player when there is an account behind them, and
-  // the way into one when they are playing as a guest.
-  const signedIn = Boolean(user && !user.is_anonymous);
+  // Signed in means there is a session, a guest's included: a guest came in
+  // through the sign-in card and can play. With no session the page only shows
+  // the games, so the room controls are not drawn at all and the bar's last slot
+  // is the way into the sign-in card.
+  const signedIn = Boolean(user);
 
   return (
     <View
@@ -105,7 +106,7 @@ export function AppHeaderView({
           gap: compact ? spacing.sm : 12,
         }}
       >
-        {isDesktop ? (
+        {isDesktop && signedIn ? (
           <JoinInline
             code={code}
             joining={joining}
@@ -114,7 +115,7 @@ export function AppHeaderView({
             onClearError={onClearError}
           />
         ) : null}
-        {isDesktop ? <CreateRoomPill onPress={onCreateRoom} /> : null}
+        {isDesktop && signedIn ? <CreateRoomPill onPress={onCreateRoom} /> : null}
 
         {/* The phone bar carries the player and nothing else; the theme and the
             language switches live on the desktop bar. */}
@@ -178,7 +179,6 @@ export function AppHeader() {
   const { t, language, toggleLanguage } = useLanguage();
   const { toggleScheme } = useTheme();
   const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
-  const startRoom = useCreateRoomAction();
 
   return (
     <AppHeaderView
@@ -189,7 +189,7 @@ export function AppHeader() {
       onChangeCode={changeCode}
       onJoin={() => void handleJoinRoom()}
       onClearError={clearError}
-      onCreateRoom={() => void startRoom()}
+      onCreateRoom={() => router.push("/create-room")}
       languageLabel={language === "ar" ? "EN" : "عربي"}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}

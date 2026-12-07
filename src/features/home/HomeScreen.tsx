@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 
-import { useCreateRoomAction } from "@/features/createRoom/useCreateRoomAction";
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
 import { useAuth } from "@/providers/AuthProvider";
@@ -11,12 +10,11 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { HomeView } from "./HomeView";
 
 export function HomeScreen() {
-  const { displayName, signOut } = useAuth();
+  const { user, displayName, signOut } = useAuth();
   const { t, toggleLanguage } = useLanguage();
   const { toggleScheme } = useTheme();
   const { avatarKey } = useAvatar();
   const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
-  const startRoom = useCreateRoomAction();
 
   const { message: notice, clear: clearNotice } = useFlashMessage();
 
@@ -32,7 +30,9 @@ export function HomeScreen() {
       onChangeCode={changeCode}
       onJoin={() => void handleJoinRoom()}
       onClearError={clearError}
-      onCreateRoom={() => void startRoom()}
+      onCreateRoom={() => router.push("/create-room")}
+      // With no session the page only shows the games; the way in is the bar.
+      canPlay={Boolean(user)}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
       onOpenProfile={() => router.push("/profile")}

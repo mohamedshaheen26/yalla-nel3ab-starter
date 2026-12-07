@@ -270,9 +270,11 @@ word: it made a visitor choose between playing as a guest and signing in before 
 anything. The bar's last slot carries "تسجيل الدخول" in the place where a player with an account
 has their picture and name, and signing out leaves the player on the home page, signed out.
 
-Opening the app creates nothing. The guest account is made the first time a visitor presses "أنشئ
-غرفة" or joins a room with a code, so a browser that only reads the page leaves no row behind; the
-guest's name is settled before the room screen opens, so a new room is named after them.
+A visitor with no session only looks: the join field, the create-room button and the hero's "ابدأ
+غرفة مع أصحابك" are not drawn for them, on the phone and on the web, and a link to the room builder
+or to a room sends them to the sign-in card. Playing starts there, with a real account or with
+"العب كضيف", which makes the guest account. A guest is a session like any other, so the room
+controls come back for them.
 
 The one thing the welcome screen did that nothing does now is ask a guest for their name. A guest
 starts as "لاعب XXXX" taken from the account id, and the account page is where they change it.

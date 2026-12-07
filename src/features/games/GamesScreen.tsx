@@ -1,5 +1,7 @@
+import { router } from "expo-router";
+
 import { ART } from "@/constants/art";
-import { useCreateRoomAction } from "@/features/createRoom/useCreateRoomAction";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
 import { AppText } from "@/ui/AppText";
@@ -13,7 +15,8 @@ import { Image, View } from "react-native";
 
 export function GamesScreen() {
   const { t } = useLanguage();
-  const startRoom = useCreateRoomAction();
+  // A visitor with no session only looks: the way to a room is the sign-in card.
+  const { user } = useAuth();
 
   return (
     <Screen scroll edges={["top"]} bleedTop={<AppHeader />}>
@@ -38,11 +41,13 @@ export function GamesScreen() {
             <AppText variant='bodyMd' tone='muted'>
               {t("busHeroDesc")}
             </AppText>
-            <Button
-              label={t("startRoomWithFriends")}
-              icon='play-arrow'
-              onPress={() => void startRoom()}
-            />
+            {user ? (
+              <Button
+                label={t("startRoomWithFriends")}
+                icon='play-arrow'
+                onPress={() => router.push("/create-room")}
+              />
+            ) : null}
           </View>
         </Card>
 

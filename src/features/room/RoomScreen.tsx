@@ -7,6 +7,7 @@ import {
   normalizeCustomCategories,
 } from "@/lib/categories";
 import { setFlashMessage } from "@/lib/flash";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
@@ -28,6 +29,7 @@ const noop = () => {};
 export function RoomScreen() {
   const { t, language, toggleLanguage } = useLanguage();
   const { toggleScheme } = useTheme();
+  const { loading: authLoading } = useAuth();
   const {
     user,
     room,
@@ -46,6 +48,12 @@ export function RoomScreen() {
     handleLeaveRoom,
     handleKickPlayer,
   } = useRoom();
+
+  // A room link opened without a session goes to the sign-in card: the room has
+  // nothing to show a visitor who is not in.
+  useEffect(() => {
+    if (!authLoading && !user) router.replace("/(auth)/login");
+  }, [authLoading, user]);
 
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const [durationSeconds, setDurationSeconds] = useState(60);
