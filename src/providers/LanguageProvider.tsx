@@ -59,6 +59,9 @@ const translations = {
     soon: "قريباً",
     home: "الرئيسية",
     games: "كل الألعاب",
+    // The phone's bar has room for the short name; the nav and the page keep the
+    // full one.
+    gamesTab: "الألعاب",
     profile: "حسابي",
     gamesLibrary: "مكتبة الألعاب",
     drawGuess: "ارسم وخمّن",
@@ -295,6 +298,7 @@ const translations = {
     soon: "Coming soon",
     home: "Home",
     games: "All games",
+    gamesTab: "Games",
     profile: "Profile",
     gamesLibrary: "Game library",
     drawGuess: "Draw & Guess",

@@ -7,8 +7,10 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { fonts, radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
-import { Button, IconButton } from "@/ui/Button";
+import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
+import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -20,9 +22,10 @@ import { useCreateRoom } from "./useCreateRoom";
 // The create-room screen from the design: pick the game, name the room, keep or
 // regenerate its code, then open it. The round rules live in the room itself.
 export function CreateRoomScreen() {
-  const { t, language, toggleLanguage } = useLanguage();
-  const { colors, isDark, toggleScheme } = useTheme();
+  const { t, language } = useLanguage();
+  const { colors, isDark } = useTheme();
   const isDesktop = useIsDesktop();
+  const tabs = useBottomTabs();
   const {
     roomName,
     setRoomName,
@@ -77,286 +80,239 @@ export function CreateRoomScreen() {
     router.replace("/games");
   };
 
+  // The phone's bar is drawn here too, on a screen that sits outside the tab
+  // navigator: the design keeps it under the form, with the games tab lit.
+  const goTab = (key: string) => {
+    if (key === "index") router.navigate("/");
+    else if (key === "games") router.navigate("/games");
+    else router.navigate("/profile");
+  };
+
   return (
-    <Screen scroll edges={["top"]}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: spacing.sm,
-          paddingHorizontal: isDesktop ? spacing.lg : spacing.md,
-          paddingVertical: isDesktop ? spacing.md : spacing.sm,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.outlineVariant,
-          backgroundColor: colors.containerLowest,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: isDesktop ? spacing.md : spacing.sm,
-            flexShrink: 1,
-          }}
-        >
-          {isDesktop ? (
-            <Pressable
-              accessibilityRole='button'
-              onPress={goBack}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.sm,
-                paddingHorizontal: spacing.md,
-                paddingVertical: 6,
-                borderRadius: radius.base,
-                borderWidth: 1,
-                borderColor: colors.outlineVariant,
-                backgroundColor: colors.containerLow,
-              }}
-            >
-              <Icon
-                name={language === "ar" ? "arrow-forward" : "arrow-back"}
-                size={18}
-              />
-              <AppText variant='labelLg'>{t("backToGames")}</AppText>
-            </Pressable>
-          ) : (
-            <IconButton
-              icon={language === "ar" ? "arrow-forward" : "arrow-back"}
-              label={t("backToGames")}
-              onPress={goBack}
-            />
-          )}
-
-          {isDesktop ? (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.sm,
-                paddingStart: spacing.md,
-                borderStartWidth: 1,
-                borderStartColor: colors.outlineVariant,
-                flexShrink: 1,
-              }}
-            >
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: radius.md,
-                  backgroundColor: colors.primary,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Icon name='add-circle' size={24} tone='onPrimary' />
-              </View>
-              <View style={{ flexShrink: 1 }}>
-                <AppText variant='titleLg' numberOfLines={1}>
-                  {t("createRoomTitle")}
-                </AppText>
-                <AppText variant='labelMd' tone='muted' numberOfLines={1}>
-                  {t("createRoomHeaderHint")}
-                </AppText>
-              </View>
-            </View>
-          ) : (
-            <AppText variant='titleMd' numberOfLines={1}>
-              {t("createRoomTitle")}
-            </AppText>
-          )}
-        </View>
-
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-          <IconButton
-            icon={isDark ? "light-mode" : "dark-mode"}
-            label={isDark ? t("light") : t("dark")}
-            tone='muted'
-            onPress={toggleScheme}
-          />
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={t("changeLanguage")}
-            onPress={toggleLanguage}
+    <View style={{ flex: 1 }}>
+      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? (
+          // On the web the page wears the shared app bar, so the screen's own
+          // heading moves into the page, the way games and profile do it.
+          <View
             style={{
-              paddingHorizontal: spacing.sm,
-              paddingVertical: 4,
-              borderRadius: radius.full,
-              backgroundColor: colors.containerLow,
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.lg,
+              gap: 2,
             }}
           >
-            <AppText variant='labelMd' tone='muted'>
-              {language === "ar" ? "EN" : "عربي"}
+            <AppText variant='headlineMd'>{t("createRoomTitle")}</AppText>
+            <AppText variant='bodyMd' tone='muted'>
+              {t("createRoomHeaderHint")}
             </AppText>
-          </Pressable>
-        </View>
-      </View>
+          </View>
+        ) : (
+          // On the phone the bar is the design's: the way back and the title,
+          // with the title kept in the middle of the bar.
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.outlineVariant,
+              backgroundColor: colors.containerLowest,
+            }}
+          >
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={t("backToGames")}
+              onPress={goBack}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: colors.outlineVariant,
+                backgroundColor: colors.containerLowest,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Icon name={language === "ar" ? "arrow-forward" : "arrow-back"} size={18} />
+            </Pressable>
+            <View style={{ flex: 1, alignItems: "center", paddingEnd: 36 }}>
+              <AppText variant='titleMd' numberOfLines={1}>
+                {t("createRoomTitle")}
+              </AppText>
+            </View>
+          </View>
+        )}
 
-      <View
-        style={{
-          paddingHorizontal: isDesktop ? spacing.lg : spacing.md,
-          paddingTop: isDesktop ? spacing.xl : 20,
-          paddingBottom: spacing.lg,
-          gap: isDesktop ? spacing.xl : 20,
-        }}
-      >
         <View
           style={{
-            flexDirection: isDesktop ? "row" : "column",
-            alignItems: "flex-start",
+            paddingHorizontal: isDesktop ? spacing.lg : spacing.md,
+            paddingTop: isDesktop ? spacing.xl : 20,
+            paddingBottom: spacing.lg,
             gap: isDesktop ? spacing.xl : 20,
           }}
         >
-          <View style={{ flex: isDesktop ? 7 : undefined, gap: spacing.md, alignSelf: "stretch" }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: spacing.sm,
-              }}
-            >
-              <AppText variant={isDesktop ? "headlineMd" : "titleMd"}>
-                {t("pickGameStep")}
-              </AppText>
-              <Badge label={t("busComplete")} tone='success' />
-            </View>
-
-            <View
-              style={
-                isDesktop
-                  ? { flexDirection: "row", flexWrap: "wrap", gap: spacing.md }
-                  : { gap: 10 }
-              }
-            >
-              {games.map((game) => (
-                <GameCard
-                  key={game.title}
-                  art={game.art}
-                  title={game.title}
-                  desc={game.desc}
-                  available={game.available}
-                  selected={game.available}
-                  isDesktop={isDesktop}
-                  onPress={() => setNote(!game.available)}
-                />
-              ))}
-            </View>
-
-            {note ? (
+          <View
+            style={{
+              flexDirection: isDesktop ? "row" : "column",
+              alignItems: "flex-start",
+              gap: isDesktop ? spacing.xl : 20,
+            }}
+          >
+            <View style={{ flex: isDesktop ? 7 : undefined, gap: spacing.md, alignSelf: "stretch" }}>
               <View
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
+                  justifyContent: "space-between",
                   gap: spacing.sm,
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: 12,
-                  borderRadius: radius.base,
-                  backgroundColor: colors.warningContainer,
-                  borderWidth: 1,
-                  borderColor: colors.warning,
                 }}
               >
-                <Icon name='info-outline' size={18} color={colors.onWarningContainer} />
-                <AppText variant='labelMd' style={{ flex: 1, color: colors.onWarningContainer }}>
-                  {t("comingSoonNote")}
+                <AppText variant={isDesktop ? "headlineMd" : "titleMd"}>
+                  {t("pickGameStep")}
                 </AppText>
+                <Badge label={t("busComplete")} tone='success' />
               </View>
-            ) : null}
-          </View>
 
-          <View style={{ flex: isDesktop ? 5 : undefined, alignSelf: "stretch" }}>
-            <Card style={{ padding: spacing.lg, gap: 20, borderRadius: radius.xl }}>
-              <AppText variant='titleLg'>{t("roomDetailsStep")}</AppText>
+              <View
+                style={
+                  isDesktop
+                    ? { flexDirection: "row", flexWrap: "wrap", gap: spacing.md }
+                    : { gap: 10 }
+                }
+              >
+                {games.map((game) => (
+                  <GameCard
+                    key={game.title}
+                    art={game.art}
+                    title={game.title}
+                    desc={game.desc}
+                    available={game.available}
+                    selected={game.available}
+                    isDesktop={isDesktop}
+                    onPress={() => setNote(!game.available)}
+                  />
+                ))}
+              </View>
 
-              <View style={{ gap: spacing.sm }}>
-                <AppText variant='labelMd' tone='muted'>
-                  {t("roomNameLabel")}
-                </AppText>
-                <TextInput
-                  value={roomName}
-                  onChangeText={setRoomName}
-                  placeholder={t("roomNameLabel")}
-                  placeholderTextColor={colors.onSurfaceVariant}
+              {note ? (
+                <View
                   style={{
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                    borderRadius: radius.md,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: 12,
+                    borderRadius: radius.base,
+                    backgroundColor: colors.warningContainer,
                     borderWidth: 1,
-                    borderColor: colors.outlineVariant,
-                    backgroundColor: colors.containerLow,
-                    color: colors.onSurface,
-                    textAlign: "auto",
-                    fontSize: 14,
-                    fontFamily: fonts.body,
+                    borderColor: colors.warning,
                   }}
-                />
-              </View>
+                >
+                  <Icon name='info-outline' size={18} color={colors.onWarningContainer} />
+                  <AppText variant='labelMd' style={{ flex: 1, color: colors.onWarningContainer }}>
+                    {t("comingSoonNote")}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
 
-              <View style={{ gap: spacing.sm }}>
-                <AppText variant='labelMd' tone='muted'>
-                  {t("roomCodeLabel")}
-                </AppText>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <View style={{ flex: isDesktop ? 5 : undefined, alignSelf: "stretch" }}>
+              <Card style={{ padding: spacing.lg, gap: 20, borderRadius: radius.xl }}>
+                <AppText variant='titleLg'>{t("roomDetailsStep")}</AppText>
+
+                <View style={{ gap: spacing.sm }}>
+                  <AppText variant='labelMd' tone='muted'>
+                    {t("roomNameLabel")}
+                  </AppText>
                   <TextInput
-                    value={code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code}
-                    onChangeText={changeCode}
-                    autoCapitalize='characters'
+                    value={roomName}
+                    onChangeText={setRoomName}
+                    placeholder={t("roomNameLabel")}
+                    placeholderTextColor={colors.onSurfaceVariant}
                     style={{
-                      flex: 1,
-                      minWidth: 0,
-                      paddingVertical: 8,
                       paddingHorizontal: 14,
+                      paddingVertical: 10,
                       borderRadius: radius.md,
                       borderWidth: 1,
                       borderColor: colors.outlineVariant,
                       backgroundColor: colors.containerLow,
-                      color: isDark ? colors.onSurface : colors.primary,
-                      textAlign: "center",
-                      writingDirection: "ltr",
-                      fontSize: 24,
-                      letterSpacing: 0.5,
-                      fontFamily: "JetBrainsMono_700Bold",
+                      color: colors.onSurface,
+                      textAlign: "auto",
+                      fontSize: 14,
+                      fontFamily: fonts.body,
                     }}
                   />
-                  <Pressable
-                    accessibilityRole='button'
-                    accessibilityLabel={t("generateCode")}
-                    onPress={regenerateCode}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 6,
-                      paddingHorizontal: 14,
-                      paddingVertical: 12,
-                      borderRadius: radius.md,
-                      borderWidth: 1,
-                      borderColor: colors.outlineVariant,
-                      backgroundColor: colors.containerLowest,
-                    }}
-                  >
-                    <Icon name='refresh' size={18} />
-                    <AppText variant='labelMd'>{t("generateCode")}</AppText>
-                  </Pressable>
                 </View>
-              </View>
 
-              <InlineError message={error} />
+                <View style={{ gap: spacing.sm }}>
+                  <AppText variant='labelMd' tone='muted'>
+                    {t("roomCodeLabel")}
+                  </AppText>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                    <TextInput
+                      value={code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code}
+                      onChangeText={changeCode}
+                      autoCapitalize='characters'
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        paddingVertical: 8,
+                        paddingHorizontal: 14,
+                        borderRadius: radius.md,
+                        borderWidth: 1,
+                        borderColor: colors.outlineVariant,
+                        backgroundColor: colors.containerLow,
+                        color: isDark ? colors.onSurface : colors.primary,
+                        textAlign: "center",
+                        writingDirection: "ltr",
+                        fontSize: 24,
+                        letterSpacing: 0.5,
+                        fontFamily: "JetBrainsMono_700Bold",
+                      }}
+                    />
+                    <Pressable
+                      accessibilityRole='button'
+                      accessibilityLabel={t("generateCode")}
+                      onPress={regenerateCode}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                        paddingHorizontal: 14,
+                        paddingVertical: 12,
+                        borderRadius: radius.md,
+                        borderWidth: 1,
+                        borderColor: colors.outlineVariant,
+                        backgroundColor: colors.containerLowest,
+                      }}
+                    >
+                      <Icon name='refresh' size={18} />
+                      <AppText variant='labelMd'>{t("generateCode")}</AppText>
+                    </Pressable>
+                  </View>
+                </View>
 
-              <Button
-                label={t("saveAndEnterRoom")}
-                icon='check-circle'
-                loading={loading}
-                onPress={handleCreateRoom}
-              />
-            </Card>
+                <InlineError message={error} />
+
+                <Button
+                  label={t("saveAndEnterRoom")}
+                  icon='check-circle'
+                  loading={loading}
+                  onPress={handleCreateRoom}
+                />
+              </Card>
+            </View>
           </View>
         </View>
-      </View>
-    </Screen>
+      </Screen>
+
+      {isDesktop ? null : (
+        <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />
+      )}
+    </View>
   );
 }
 

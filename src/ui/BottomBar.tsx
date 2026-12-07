@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useLanguage, type TranslationKey } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
@@ -11,6 +12,28 @@ export type BottomTab = {
   label: string;
   icon: IconName;
 };
+
+// The three tabs the phone's bar carries. The tab navigator draws them, and a
+// screen outside it that still shows the bar (create-room) reads the same list.
+export const BOTTOM_TABS: {
+  name: string;
+  labelKey: TranslationKey;
+  icon: IconName;
+}[] = [
+  { name: "index", labelKey: "home", icon: "home" },
+  { name: "games", labelKey: "gamesTab", icon: "sports-esports" },
+  { name: "profile", labelKey: "profile", icon: "person" },
+];
+
+export function useBottomTabs(): BottomTab[] {
+  const { t } = useLanguage();
+
+  return BOTTOM_TABS.map((tab) => ({
+    key: tab.name,
+    label: t(tab.labelKey),
+    icon: tab.icon,
+  }));
+}
 
 // The design's bottom bar: icon over a label, the active tab on a tinted pill.
 // It is drawn here rather than by the navigator so the same component can be

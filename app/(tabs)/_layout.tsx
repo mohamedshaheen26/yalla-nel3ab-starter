@@ -1,28 +1,17 @@
 import { Tabs } from "expo-router";
 import { View } from "react-native";
 
-import { useLanguage, type TranslationKey } from "@/providers/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useIsDesktop } from "@/theme/breakpoints";
-import { BottomBarView, type BottomTab } from "@/ui/BottomBar";
-import type { IconName } from "@/ui/Icon";
-
-const TABS: { name: string; labelKey: TranslationKey; icon: IconName }[] = [
-  { name: "index", labelKey: "home", icon: "home" },
-  { name: "games", labelKey: "games", icon: "sports-esports" },
-  { name: "profile", labelKey: "profile", icon: "person" },
-];
+import { BOTTOM_TABS, BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 
 export default function TabsLayout() {
   const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
 
-  const tabs: BottomTab[] = TABS.map((tab) => ({
-    key: tab.name,
-    label: t(tab.labelKey),
-    icon: tab.icon,
-  }));
+  const tabs = useBottomTabs();
 
   return (
     <View style={{ flex: 1 }}>
@@ -47,7 +36,7 @@ export default function TabsLayout() {
               )
         }
       >
-        {TABS.map((tab) => (
+        {BOTTOM_TABS.map((tab) => (
           <Tabs.Screen key={tab.name} name={tab.name} options={{ title: t(tab.labelKey) }} />
         ))}
       </Tabs>

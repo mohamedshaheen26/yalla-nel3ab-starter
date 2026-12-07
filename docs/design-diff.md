@@ -172,3 +172,13 @@ Room, results and create-room keep their own headers, which come from their expo
 The phone's player is not a menu: tapping the avatar and name goes straight to the account
 page, and it carries no chevron that would promise a dropdown. The menu with حسابي and
 تسجيل الخروج stays on the desktop bar.
+
+Create-room wears the app bar on the web. The screen's own header, with the way back and
+the title, is the phone's; on a wide window the shared bar from home, games and profile
+takes its place, and the screen's title and hint move into the page above the two columns.
+The theme and language switches the export draws in the phone's header are gone from it:
+they live in the app bar on the web and on the account screen.
+
+The phone's tab bar is drawn on create-room too, with the games tab lit, as the export
+draws it. Its games tab reads الألعاب, the short name, because the bar has room for that
+one; the nav and the games page keep كل الألعاب.
