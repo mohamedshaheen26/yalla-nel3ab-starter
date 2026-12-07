@@ -10,6 +10,7 @@
 --
 -- Safe to run on a live database: the column defaults to an empty object, so
 -- existing rows read as "no totals yet" until the backfill fills them in.
+-- New matches stay up to date on their own through the trigger below.
 
 alter table public.game_sessions
   add column if not exists player_totals jsonb not null default '{}'::jsonb;
@@ -68,6 +69,37 @@ begin
   where id = p_session_id;
 end;
 $function$;
+
+-- Keep the stored totals in step with the answers, whatever client writes them.
+create or replace function public.sync_match_totals()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_session_id uuid;
+begin
+  select gr.session_id
+  into v_session_id
+  from public.game_rounds gr
+  where gr.id = coalesce(new.round_id, old.round_id);
+
+  if v_session_id is not null then
+    update public.game_sessions
+    set player_totals = public.match_totals_for(v_session_id)
+    where id = v_session_id;
+  end if;
+
+  return null;
+end;
+$function$;
+
+drop trigger if exists player_answers_sync_match_totals on public.player_answers;
+
+create trigger player_answers_sync_match_totals
+after insert or update or delete on public.player_answers
+for each row execute function public.sync_match_totals();
 
 -- Fill in the totals for matches played before this migration. Safe to run more
 -- than once: it only touches matches whose totals are still empty.
