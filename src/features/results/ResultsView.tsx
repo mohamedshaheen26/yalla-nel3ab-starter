@@ -61,8 +61,14 @@ export function ResultsView({
   const ranks = computeRanks(results.map((player) => player.score));
   const hasWinner = roundHasWinner(results[0]?.score ?? 0);
 
+  // The card label follows the rank, not the card's position, so a tie reads
+  // as two first places instead of a first and a second.
+  const placeFor = (rank: number) =>
+    rank === 2 ? t("placeSecond") : rank === 3 ? t("placeThird") : t("placeFirst");
+
   const podium = hasWinner
-    ? results.slice(0, 3).map((player) => ({
+    ? results.slice(0, 3).map((player, index) => ({
+        label: placeFor(ranks[index] ?? index + 1),
         userId: player.userId,
         name: withYouTag(player.displayName, player.userId === currentUserId, t("you")),
         avatarKey: player.avatarKey,
@@ -126,7 +132,7 @@ export function ResultsView({
             }}
           >
             <AppText variant='titleMd'>{t("roundAnswers", { letter })}</AppText>
-            <Badge label={`${selected?.score ?? 0}+`} tone='muted' />
+            <Badge label={String(selected?.score ?? 0)} tone='muted' />
           </View>
 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>

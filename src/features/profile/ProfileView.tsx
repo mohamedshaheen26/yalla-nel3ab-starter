@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
-import { roundsWord } from "@/lib/plural";
+import { matchesWord, roundsWord } from "@/lib/plural";
 import { useLanguage } from "@/providers/LanguageProvider";
 import type { ProfileStats, RecentMatch } from "@/services/profile";
 import { radius, spacing } from "@/theme";
@@ -231,7 +231,7 @@ export function ProfileView({
               />
               <StatCard
                 value={stats ? formatNumber(stats.matches) : "—"}
-                label={t("matches")}
+                label={stats ? matchesWord(stats.matches, language) : t("matches")}
               />
             </View>
           </View>

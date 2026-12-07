@@ -14,3 +14,18 @@ export function roundsWord(count: number, language: string) {
 
   return value === 1 ? "round" : "rounds";
 }
+
+// How a count of matches reads next to its number, by the same four-step
+// Arabic rule as roundsWord. The wins label stays the bare word on purpose.
+export function matchesWord(count: number, language: string) {
+  const value = Math.abs(count);
+
+  if (language === "ar") {
+    if (value === 1) return "مباراة";
+    if (value === 2) return "مباراتين";
+    if (value >= 3 && value <= 10) return "مباريات";
+    return "مباراة";
+  }
+
+  return value === 1 ? "match" : "matches";
+}

@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
 import { roundsWord } from "@/lib/plural";
-import { roundHasWinner } from "@/lib/results";
+import { computeRanks, roundHasWinner } from "@/lib/results";
 import { withYouTag } from "@/lib/youTag";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
@@ -65,7 +65,20 @@ export function FinalResultsView({
   // is what crowns the winner, so it is the podium that goes.
   const hasWinner = roundHasWinner(players[0]?.total ?? 0);
 
-  const podium = (hasWinner ? players.slice(0, 3) : []).map((player) => ({
+  // The label follows the rank the player finished in, so two players tied on
+  // the top total are both champions.
+  const ranks = computeRanks(players.map((player) => player.total));
+  const placeFor = (rank: number) =>
+    rank === 1
+      ? t("championShort")
+      : rank === 2
+        ? t("placeSecond")
+        : rank === 3
+          ? t("placeThird")
+          : t("championShort");
+
+  const podium = (hasWinner ? players.slice(0, 3) : []).map((player, index) => ({
+    label: placeFor(ranks[index] ?? index + 1),
     userId: player.userId,
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
     avatarKey: player.avatarKey,
@@ -92,7 +105,7 @@ export function FinalResultsView({
           </View>
         ) : null}
         {podium.length > 0 ? (
-          <ResultPodium entries={podium} firstLabel={t("championShort")} />
+          <ResultPodium entries={podium} />
         ) : players.length > 0 ? (
           <Card style={{ gap: spacing.xs, alignItems: "center" }}>
             <Icon name='sentiment-neutral' size={28} tone='muted' />
