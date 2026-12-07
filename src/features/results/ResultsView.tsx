@@ -65,6 +65,7 @@ export function ResultsView({
     ? results.slice(0, 3).map((player) => ({
         userId: player.userId,
         name: withYouTag(player.displayName, player.userId === currentUserId, t("you")),
+        avatarKey: player.avatarKey,
         score: player.score,
         correct: Object.values(player.categoryScores).filter((points) => points > 0).length,
       }))

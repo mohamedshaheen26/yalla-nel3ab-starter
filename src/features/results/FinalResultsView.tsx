@@ -51,6 +51,7 @@ export function FinalResultsView({
   const podium = players.slice(0, 3).map((player) => ({
     userId: player.userId,
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
+    avatarKey: player.avatarKey,
     score: player.total,
     correct: player.correct,
   }));

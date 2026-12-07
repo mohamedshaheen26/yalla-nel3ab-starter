@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { defaultAvatarKey } from "@/lib/avatar";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -10,6 +11,7 @@ import { Icon } from "@/ui/Icon";
 export type PodiumEntry = {
   userId: string;
   name: string;
+  avatarKey?: string | null;
   score: number;
   // How many answers counted for this player, for the line under the name.
   correct?: number;
@@ -31,7 +33,7 @@ export function ResultPodium({
     <View
       style={{
         flexDirection: "row",
-        alignItems: "stretch",
+        alignItems: "flex-end",
         justifyContent: "center",
         gap: spacing.sm,
       }}
@@ -56,6 +58,10 @@ function PodiumCard({
   const { t, language } = useLanguage();
 
   const featured = place === 1;
+
+  // The three cards step down in height: the winner's is the tallest, then the
+  // second, then the third, so the places read before the numbers do.
+  const height = place === 1 ? 288 : place === 2 ? 258 : 232;
   const label =
     labelOverride ??
     (place === 1 ? t("placeFirst") : place === 2 ? t("placeSecond") : t("placeThird"));
@@ -68,6 +74,8 @@ function PodiumCard({
     <View
       style={{
         flex: 1,
+        minHeight: height,
+        justifyContent: "center",
         alignItems: "center",
         paddingVertical: spacing.md,
         paddingHorizontal: spacing.sm,
@@ -107,7 +115,10 @@ function PodiumCard({
           borderColor: featured ? colors.primary : colors.outlineVariant,
         }}
       >
-        <Avatar size={featured ? 56 : 44} />
+        <Avatar
+          avatarKey={entry.avatarKey ?? defaultAvatarKey(entry.userId)}
+          size={featured ? 56 : 44}
+        />
 
         <View
           style={{

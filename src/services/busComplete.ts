@@ -5,6 +5,7 @@ import {
   roomCategories,
 } from "@/lib/categories";
 import { pickUnusedLetter } from "@/lib/letters";
+import { avatarKeysFor } from "@/lib/playerAvatars";
 import { isRoundEndMode } from "@/lib/roundEndMode";
 import { supabase } from "@/lib/supabase";
 import type {
@@ -400,6 +401,8 @@ export async function getBusRoundResults(
     }
   });
 
+  const avatars = await avatarKeysFor(roster.map((player) => player.userId));
+
   return roster
     .map((player) => {
       const answer = answersMap.get(player.userId);
@@ -407,6 +410,7 @@ export async function getBusRoundResults(
       return {
         userId: player.userId,
         displayName: player.displayName,
+        avatarKey: avatars.get(player.userId) ?? null,
         answers: (answer?.answer_payload as Record<string, string>) ?? {},
         score: answer?.score ?? 0,
         categoryScores:

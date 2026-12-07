@@ -1,3 +1,4 @@
+import { avatarKeysFor } from "@/lib/playerAvatars";
 import { supabase } from "@/lib/supabase";
 
 export type FinalRound = {
@@ -15,6 +16,8 @@ export type FinalPlayer = {
   total: number;
   // How many answers counted over the whole match, for the podium's sub-line.
   correct: number;
+  // The avatar the player picked, read from their profile with the results.
+  avatarKey?: string | null;
 };
 
 export type FinalResults = {
@@ -107,6 +110,12 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
     player.correct += Object.values(row.category_scores ?? {}).filter(
       (points) => points > 0,
     ).length;
+  });
+
+  const avatars = await avatarKeysFor(playerList.map((player) => player.userId));
+
+  playerList.forEach((player) => {
+    player.avatarKey = avatars.get(player.userId) ?? null;
   });
 
   return {

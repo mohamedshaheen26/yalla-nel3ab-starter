@@ -43,6 +43,8 @@ export type BusRound = {
 export type BusPlayerResult = {
   userId: string;
   displayName: string;
+  // The avatar the player picked, read from their profile with the results.
+  avatarKey?: string | null;
   answers: Record<string, string>;
   score: number;
   categoryScores: Record<string, number>;
