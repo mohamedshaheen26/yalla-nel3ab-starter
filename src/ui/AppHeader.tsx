@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } fr
 
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
+import { formatRoomCode } from "@/lib/roomCode";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
@@ -302,7 +303,7 @@ function JoinInline({
             setFocused(false);
             onClearError();
           }}
-          placeholder='JMA - 482'
+          placeholder={formatRoomCode("JMA482")}
           placeholderTextColor={colors.onSurfaceVariant}
           autoCapitalize='characters'
           autoCorrect={false}

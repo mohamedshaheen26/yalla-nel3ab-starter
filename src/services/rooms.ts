@@ -55,8 +55,9 @@ function isMissingRoomParams(error: { code?: string; message?: string }) {
   );
 }
 
-// Join an existing room using its code. Codes are shown as "JMA-482" and stored
-// as "JMA482", so the dash is dropped before the lookup.
+// Join an existing room using its code. Codes are written as "JMA482"; a code
+// handed out earlier with a dash in it still normalises to the same six
+// characters before the lookup.
 export async function joinRoom(code: string): Promise<string> {
   const normalizedCode = normalizeRoomCode(code);
 

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
 
 import { ART } from "@/constants/art";
+import { formatRoomCode } from "@/lib/roomCode";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme";
@@ -215,16 +216,19 @@ function JoinRow({
               setFocused(false);
               onClearError();
             }}
-            placeholder='JMA-482'
+            placeholder={formatRoomCode("JMA482")}
             placeholderTextColor={colors.onSurfaceVariant}
             autoCapitalize='characters'
             autoCorrect={false}
             maxLength={6}
             style={{
               flex: 1,
+              minWidth: 0,
               height: "100%",
               color: colors.onSurface,
-              textAlign: "auto",
+              // A code is Latin in either language, and left-aligned it stays
+              // inside the field instead of running out over its edge.
+              textAlign: "left",
               fontSize: 16,
               letterSpacing: 2,
             }}

@@ -105,7 +105,9 @@ Deliberate deviations:
 - The code is written without a dash. The design draws "JMA-482", but he had the dash dropped
   because it rides along when the code is copied and then breaks the paste. The database and every
   room so far already used the six characters on their own, and the join field still accepts a code
-  typed either way, so a code handed out before the change keeps working.
+  typed either way, so a code handed out before the change keeps working. The sample code in both
+  join fields, the phone's row and the bar's pill, is drawn by that same formatter, so a placeholder
+  cannot put the dash back.
 - The mobile export draws the bottom tab bar on this screen, and the app does too, with the games
   tab lit, the same as the room, the round and its two results screens.
 - "مين الجاسوس؟" is not in the export's four games, so it can no longer be created from
