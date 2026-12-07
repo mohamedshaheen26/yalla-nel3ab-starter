@@ -88,7 +88,6 @@ export function ProfileScreen() {
   return (
     <ProfileView
       playerName={displayName ?? t("player")}
-      playerTag={(user?.id ?? "").slice(-6).toUpperCase() || "—"}
       isGuest={Boolean(user?.is_anonymous)}
       avatarKey={avatarKey}
       draftName={draftName}

@@ -182,3 +182,7 @@ they live in the app bar on the web and on the account screen.
 The phone's tab bar is drawn on create-room too, with the games tab lit, as the export
 draws it. Its games tab reads الألعاب, the short name, because the bar has room for that
 one; the nav and the games page keep كل الألعاب.
+
+The account page's name stands alone. The export puts a short code, the player's tag, in a
+pill beside the name; it is gone, by his call, so the identity card shows the name and the
+level and nothing else.

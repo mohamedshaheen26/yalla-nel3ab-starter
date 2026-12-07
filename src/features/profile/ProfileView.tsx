@@ -17,7 +17,6 @@ import { AppHeader } from "@/ui/AppHeader";
 
 export type ProfileViewProps = {
   playerName: string;
-  playerTag: string;
   isGuest: boolean;
   avatarKey: string | null;
   draftName: string;
@@ -41,7 +40,6 @@ export type ProfileViewProps = {
 
 export function ProfileView({
   playerName,
-  playerTag,
   avatarKey,
   draftName,
   saving,
@@ -84,23 +82,9 @@ export function ProfileView({
             <Avatar avatarKey={avatarKey} size={72} emphasis />
 
             <View style={{ flex: 1, gap: 2 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-                <AppText variant='titleLg' numberOfLines={1}>
-                  {playerName}
-                </AppText>
-                <View
-                  style={{
-                    paddingHorizontal: spacing.sm,
-                    paddingVertical: 2,
-                    borderRadius: radius.full,
-                    backgroundColor: colors.primary,
-                  }}
-                >
-                  <AppText variant='labelSm' style={{ color: colors.onPrimary, writingDirection: "ltr" }}>
-                    #{playerTag}
-                  </AppText>
-                </View>
-              </View>
+              <AppText variant='titleLg' numberOfLines={1}>
+                {playerName}
+              </AppText>
 
               <AppText variant='labelSm' tone='muted'>
                 {t("levelLabel", { level: level })}</AppText>
