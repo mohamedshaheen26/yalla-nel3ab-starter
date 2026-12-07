@@ -1,17 +1,17 @@
-import { View } from "react-native";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 
 import { computeRanks, rankLabel, roundHasWinner } from "@/lib/results";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
-import { Screen, Section } from "@/ui/Screen";
+import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import type { BusPlayerResult, RoomCategory } from "@/types/bus";
 
@@ -36,7 +36,6 @@ export function ResultsView({
   categories,
   currentUserId,
   error,
-  onRetry,
   onBackToRoom,
   onFinalResults,
 }: ResultsViewProps) {
@@ -54,20 +53,22 @@ export function ResultsView({
       }))
     : [];
 
+  // The answers card shows one player at a time, picked from the tabs.
+  const [selectedId, setSelectedId] = useState<string | undefined>(currentUserId);
+  const selected =
+    results.find((player) => player.userId === selectedId) ?? results[0] ?? undefined;
+
   return (
     <Screen scroll edges={["top"]}>
       <ScreenHeader
         title={t("roundResults")}
-        subtitle={t("roundEnded", { number: roundNumber })}
         onBack={onBackToRoom}
-        actions={<Badge label={letter} tone='primary' />}
+        actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
       />
 
-      <View style={{ padding: spacing.md, gap: spacing.lg }}>
+      <View style={{ padding: spacing.md, gap: spacing.md }}>
         {podium.length > 0 ? (
-          <Card raised style={{ gap: spacing.md }}>
-            <ResultPodium entries={podium} />
-          </Card>
+          <ResultPodium entries={podium} />
         ) : (
           <Card style={{ gap: spacing.xs, alignItems: "center" }}>
             <Icon name='sentiment-neutral' size={28} tone='muted' />
@@ -80,77 +81,108 @@ export function ResultsView({
           </Card>
         )}
 
-        <Section title={t("roundAnswers", { letter })}>
-          {results.map((player, index) => (
-            <Card key={player.userId} style={{ gap: spacing.sm }}>
-              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
-                <Avatar size={40} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant='titleMd' numberOfLines={1}>
+        <Card style={{ gap: spacing.md }}>
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <AppText variant='titleMd'>{t("roundAnswers", { letter })}</AppText>
+            <Badge label={`${selected?.score ?? 0}+`} tone='muted' />
+          </View>
+
+          <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs }}>
+            {results.map((player) => {
+              const active = player.userId === selected?.userId;
+
+              return (
+                <Pressable
+                  key={player.userId}
+                  accessibilityRole='button'
+                  onPress={() => setSelectedId(player.userId)}
+                  style={{
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: 6,
+                    borderRadius: radius.full,
+                    backgroundColor: active ? colors.primary : colors.containerLow,
+                  }}
+                >
+                  <AppText
+                    variant='labelMd'
+                    style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}
+                  >
                     {player.displayName}
                     {player.userId === currentUserId ? ` ${t("you")}` : ""}
                   </AppText>
-                  <AppText variant='labelSm' tone='muted'>
-                    {rankLabel(ranks[index], player.score)}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={{ gap: spacing.xs }}>
+            {categories.map((category) => {
+              const value = (selected?.answers[category.id] ?? "").trim();
+              const points = selected?.categoryScores[category.id] ?? 0;
+
+              return (
+                <View
+                  key={category.id}
+                  style={{
+                    flexDirection: "row-reverse",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: spacing.sm,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm,
+                    borderRadius: radius.md,
+                    borderWidth: 1,
+                    borderColor: colors.outlineVariant,
+                  }}
+                >
+                  <AppText variant='labelMd' numberOfLines={1} style={{ flex: 1 }}>
+                    {category.label}: {value || t("notWritten")}
                   </AppText>
+
+                  <PointsChip points={points} />
                 </View>
-                <Badge
-                  label={`${player.score} ${t("points")}`}
-                  tone={player.score > 0 ? "success" : "muted"}
-                />
-              </View>
-
-              <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs }}>
-                {categories.map((category) => {
-                  const value = (player.answers[category.id] ?? "").trim();
-
-                  return (
-                    <View
-                      key={category.id}
-                      style={{
-                        flexDirection: "row-reverse",
-                        alignItems: "center",
-                        gap: spacing.xs,
-                        paddingHorizontal: spacing.sm,
-                        paddingVertical: 4,
-                        borderRadius: radius.full,
-                        backgroundColor: value ? colors.container : colors.containerLow,
-                        borderWidth: 1,
-                        borderColor: value ? colors.secondary : colors.outlineVariant,
-                      }}
-                    >
-                      <AppText variant='labelSm' tone='muted'>
-                        {category.label}
-                      </AppText>
-                      <AppText
-                        variant='labelMd'
-                        style={{ color: value ? colors.onSurface : colors.onSurfaceVariant }}
-                      >
-                        {value || t("notWritten")}
-                      </AppText>
-                    </View>
-                  );
-                })}
-              </View>
-            </Card>
-          ))}
-        </Section>
+              );
+            })}
+          </View>
+        </Card>
 
         <InlineError message={error} />
 
         <View style={{ gap: spacing.sm }}>
-          <AppText variant='titleMd' align='center'>
-            {t("readyForNextRound")}
-          </AppText>
-          <Button label={t("backToRoom")} icon='meeting-room' onPress={onBackToRoom} />
-          <Button
-            label={t("showFinalResults")}
-            variant='secondary'
-            icon='leaderboard'
-            onPress={onFinalResults}
-          />
+          <Button label={t("showFinalResults")} icon='leaderboard' onPress={onFinalResults} />
+          <Button label={t("backToRoom")} variant='secondary' icon='meeting-room' onPress={onBackToRoom} />
         </View>
       </View>
     </Screen>
+  );
+}
+
+// The points a single answer earned: +10 on its own, +5 when someone else wrote
+// the same thing, 0 when it is wrong or empty.
+function PointsChip({ points }: { points: number }) {
+  const { colors } = useTheme();
+
+  const background = points >= 10 ? colors.successContainer : points > 0 ? colors.warningContainer : colors.containerLow;
+  const color = points >= 10 ? colors.onSuccessContainer : points > 0 ? colors.onWarningContainer : colors.onSurfaceVariant;
+
+  return (
+    <View
+      style={{
+        paddingHorizontal: spacing.sm,
+        paddingVertical: 2,
+        borderRadius: radius.full,
+        backgroundColor: background,
+      }}
+    >
+      <AppText variant='monoMd' align='center' style={{ color }}>
+        {points}+
+      </AppText>
+    </View>
   );
 }

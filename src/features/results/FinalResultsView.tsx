@@ -5,13 +5,11 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
-import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
-import { Screen, Section } from "@/ui/Screen";
+import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 
 import { ResultPodium } from "./components/ResultPodium";
@@ -38,7 +36,6 @@ export function FinalResultsView({
   const { t } = useLanguage();
   const { colors } = useTheme();
 
-  const champion = players[0];
   const podium = players.slice(0, 3).map((player) => ({
     userId: player.userId,
     name: player.name,
@@ -49,126 +46,111 @@ export function FinalResultsView({
     <Screen scroll edges={["top"]}>
       <ScreenHeader
         title={t("finalResults")}
-        subtitle={t("matchEnded")}
         onBack={onBackToRoom}
+        actions={<Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />}
       />
 
-      <View style={{ padding: spacing.md, gap: spacing.lg }}>
-        <Card raised style={{ gap: spacing.sm, alignItems: "center" }}>
-          <Icon name='emoji-events' size={28} tone='accent' />
-          <AppText variant='labelMd' tone='muted'>
-            {t("champion")}
-          </AppText>
-          <AppText variant='headline' align='center'>
-            {champion?.name ?? t("noResults")}
-          </AppText>
-          <Badge label={`${champion?.total ?? 0} ${t("points")}`} tone='success' />
-          <AppText variant='bodyMd' tone='muted' align='center'>
-            {t("totalOfRoundsHint")}
-          </AppText>
-        </Card>
+      <View style={{ padding: spacing.md, gap: spacing.md }}>
+        {podium.length > 0 ? <ResultPodium entries={podium} firstLabel={t("championShort")} /> : null}
 
-        {podium.length > 0 ? (
-          <Card style={{ gap: spacing.md }}>
-            <ResultPodium entries={podium} />
-          </Card>
-        ) : null}
+        <Card style={{ gap: spacing.md }}>
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <AppText variant='titleMd'>{t("totalOfRounds", { count: rounds.length })}</AppText>
+            <Badge label={t("total")} tone='muted' />
+          </View>
 
-        <Section title={t("totalOfRounds")}>
-          <Card padded={false} style={{ overflow: "hidden" }}>
-            <View
-              style={{
-                flexDirection: "row-reverse",
-                alignItems: "center",
-                paddingHorizontal: spacing.md,
-                paddingVertical: spacing.sm,
-                backgroundColor: colors.container,
-                gap: spacing.xs,
-              }}
-            >
-              <AppText variant='labelSm' tone='muted' style={{ flex: 1 }}>
-                {t("player")}
-              </AppText>
-              {rounds.map((round) => (
-                <AppText
-                  key={round.id}
-                  variant='labelSm'
-                  tone='muted'
-                  align='center'
-                  style={{ width: 34 }}
-                >
-                  {t("roundShort", { number: round.number })}
-                </AppText>
-              ))}
-              <AppText variant='labelSm' tone='muted' align='center' style={{ width: 46 }}>
-                {t("total")}
-              </AppText>
-            </View>
+          <View style={{ gap: spacing.sm }}>
+            {players.map((player, index) => {
+              const isWinner = index === 0;
 
-            {players.map((player, index) => (
-              <View
-                key={player.userId}
-                style={{
-                  flexDirection: "row-reverse",
-                  alignItems: "center",
-                  gap: spacing.xs,
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: spacing.sm,
-                  borderTopWidth: index === 0 ? 0 : 1,
-                  borderTopColor: colors.outlineVariant,
-                }}
-              >
+              return (
                 <View
+                  key={player.userId}
                   style={{
-                    flex: 1,
                     flexDirection: "row-reverse",
                     alignItems: "center",
                     gap: spacing.xs,
+                    paddingHorizontal: spacing.sm,
+                    paddingVertical: spacing.sm,
+                    borderRadius: radius.md,
+                    borderWidth: 1,
+                    borderColor: isWinner ? colors.primary : colors.outlineVariant,
+                    backgroundColor: isWinner ? colors.containerLow : "transparent",
                   }}
                 >
-                  <Avatar size={26} />
-                  <AppText variant='labelMd' numberOfLines={1} style={{ flexShrink: 1 }}>
+                  <View
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: radius.full,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: isWinner ? colors.primary : colors.containerLow,
+                    }}
+                  >
+                    <AppText
+                      variant='labelSm'
+                      align='center'
+                      style={{ color: isWinner ? colors.onPrimary : colors.onSurfaceVariant }}
+                    >
+                      {index + 1}
+                    </AppText>
+                  </View>
+
+                  <AppText variant='labelMd' numberOfLines={1} style={{ flex: 1 }}>
                     {player.name}
                     {player.userId === currentUserId ? ` ${t("you")}` : ""}
                   </AppText>
-                </View>
 
-                {rounds.map((round) => (
-                  <AppText
-                    key={round.id}
-                    variant='monoMd'
-                    align='center'
-                    tone='muted'
-                    style={{ width: 34 }}
+                  {rounds.map((round) => (
+                    <View
+                      key={round.id}
+                      style={{
+                        minWidth: 26,
+                        paddingHorizontal: 4,
+                        paddingVertical: 2,
+                        borderRadius: radius.sm,
+                        backgroundColor: colors.containerLow,
+                      }}
+                    >
+                      <AppText variant='monoMd' align='center' tone='muted'>
+                        {player.perRound[round.id] ?? 0}
+                      </AppText>
+                    </View>
+                  ))}
+
+                  <View
+                    style={{
+                      minWidth: 40,
+                      paddingHorizontal: spacing.xs,
+                      paddingVertical: 2,
+                      borderRadius: radius.sm,
+                      backgroundColor: isWinner ? colors.primary : colors.successContainer,
+                    }}
                   >
-                    {player.perRound[round.id] ?? 0}
-                  </AppText>
-                ))}
-
-                <View
-                  style={{
-                    width: 46,
-                    alignItems: "center",
-                    paddingVertical: 2,
-                    borderRadius: radius.sm,
-                    backgroundColor: colors.container,
-                  }}
-                >
-                  <AppText variant='monoMd' align='center' tone='accent'>
-                    {player.total}
-                  </AppText>
+                    <AppText
+                      variant='monoMd'
+                      align='center'
+                      style={{ color: isWinner ? colors.onPrimary : colors.onSuccessContainer }}
+                    >
+                      {player.total}
+                    </AppText>
+                  </View>
                 </View>
-              </View>
-            ))}
-          </Card>
-        </Section>
+              );
+            })}
+          </View>
+        </Card>
 
         <InlineError message={error} />
 
         <View style={{ gap: spacing.sm }}>
-          <AppText variant='titleMd' align='center'>
-            {t("replayHint")}
-          </AppText>
           <Button label={t("playNewMatch")} icon='refresh' onPress={onNewMatch} />
           <Button label={t("backToRoom")} variant='secondary' icon='meeting-room' onPress={onBackToRoom} />
           {error ? <Button label={t("retry")} variant='ghost' onPress={onRetry} /> : null}
