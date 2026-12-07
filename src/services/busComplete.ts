@@ -1,33 +1,20 @@
+import { BUS_CATEGORIES } from "@/constants/busCategories";
 import {
-  BUS_CATEGORIES,
   categoriesFor,
   categoriesFromPayload,
   normalizeCategoryIds,
-  type BusCategory,
-} from "@/lib/busCategories";
+} from "@/lib/categories";
 import { pickUnusedLetter } from "@/lib/letters";
+import { isRoundEndMode } from "@/lib/roundEndMode";
 import { supabase } from "@/lib/supabase";
-import { isRoundEndMode, type RoundEndMode } from "@/services/rooms";
-
-export { BUS_CATEGORIES, type BusCategory, type BusCategoryId } from "@/lib/busCategories";
-
-export type BusAnswers = Record<string, string>;
-
-
-export type BusRound = {
-  id: string;
-  session_id: string;
-  round_number: number;
-  payload: {
-    letter: string;
-    categories: BusCategory[];
-    duration_seconds: number;
-    state: "active" | "finished";
-  };
-  started_at: string;
-  ended_at: string | null;
-  round_position?: number;
-};
+import type {
+  BusAnswers,
+  BusCategory,
+  BusPlayerResult,
+  BusRound,
+  BusRoundContext,
+} from "@/types/bus";
+import type { RoundEndMode } from "@/types/room";
 
 export function getRandomLetter(): string {
   return pickUnusedLetter([]);
@@ -335,14 +322,6 @@ export async function getActiveBusRound(roomId: string) {
   return round?.id ?? null;
 }
 
-export type BusPlayerResult = {
-  userId: string;
-  displayName: string;
-  answers: Record<string, string>;
-  score: number;
-  categoryScores: Record<string, number>;
-};
-
 export async function getBusRoundResults(
   roundId: string,
 ): Promise<BusPlayerResult[]> {
@@ -419,13 +398,6 @@ export async function getBusRoundResults(
     })
     .sort((a, b) => b.score - a.score);
 }
-
-export type BusRoundContext = {
-  sessionId: string;
-  roomId: string;
-  hostId: string;
-  currentUserId: string;
-};
 
 export async function getBusRoundContext(
   roundId: string,

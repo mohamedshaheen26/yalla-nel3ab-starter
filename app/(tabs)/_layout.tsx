@@ -1,44 +1,9 @@
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Tabs } from "expo-router";
-import { StyleSheet, Text, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { TabItem } from "@/features/tabs/components/TabItem";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
-
-const TAB_ICONS = {
-  index: "home",
-  games: "gamepad-variant",
-  profile: "account",
-} as const;
-
-type TabName = keyof typeof TAB_ICONS;
-
-// The built-in tab label is squeezed to a few pixels tall on web, which clips
-// it, so the icon and the label are drawn together as one tab icon instead.
-function TabItem({
-  name,
-  label,
-  color,
-}: {
-  name: TabName;
-  label: string;
-  color: ColorValue;
-}) {
-  return (
-    <View style={styles.item}>
-      <MaterialCommunityIcons
-        name={TAB_ICONS[name]}
-        size={20}
-        color={color as string}
-      />
-
-      <Text numberOfLines={1} style={[styles.label, { color }]}>
-        {label}
-      </Text>
-    </View>
-  );
-}
 
 export default function TabsLayout() {
   const { t } = useLanguage();
@@ -92,15 +57,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  item: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  label: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: "700",
-  },
-});

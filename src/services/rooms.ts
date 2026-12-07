@@ -1,66 +1,12 @@
 import { supabase } from "@/lib/supabase";
-
-export type GameType =
-  | "bus_complete"
-  | "spy"
-  | "draw_guess"
-  | "trivia"
-  | "mafia";
-
-// How a Bus Complete round ends: by the countdown, by the bus button, or both.
-export type RoundEndMode = "timer" | "bus" | "both";
-
-export const ROUND_END_MODE_LABELS: Record<RoundEndMode, string> = {
-  timer: "بالوقت",
-  bus: "بأتوبيس كومبليت",
-  both: "بالوقت أو أتوبيس كومبليت",
-};
-
-// Shorter labels for the three-choice row in the create-room screen.
-export const ROUND_END_MODE_SHORT_LABELS: Record<RoundEndMode, string> = {
-  timer: "بالوقت",
-  bus: "بأتوبيس",
-  both: "الاتنين",
-};
-
-export function isRoundEndMode(value: unknown): value is RoundEndMode {
-  return value === "timer" || value === "bus" || value === "both";
-}
-
-// Which Bus Complete categories a room plays with. Missing until the
-// room_round_categories.sql migration is run.
-export type RoomCategoryId = string;
-
-export type RoomPlayer = {
-  id: string;
-  room_id: string;
-  user_id: string;
-  display_name: string;
-  is_host: boolean;
-  is_ready: boolean;
-  joined_at: string;
-};
-
-export type Room = {
-  id: string;
-  code: string;
-  host_id: string;
-  game_type: GameType;
-  status: "waiting" | "playing" | "finished" | "cancelled";
-  max_players: number;
-  is_private: boolean;
-  // Missing until the room_round_end_mode.sql migration is run.
-  round_end_mode?: RoundEndMode | null;
-  round_categories?: RoomCategoryId[] | null;
-  created_at: string;
-  started_at: string | null;
-  finished_at: string | null;
-};
-
-export type CreateRoomResult = {
-  roomId: string;
-  roomCode: string;
-};
+import type {
+  CreateRoomResult,
+  GameType,
+  Room,
+  RoomPlayer,
+  RoundEndMode,
+  RoomCategoryId,
+} from "@/types/room";
 
 // Create a new room
 export async function createRoom(
