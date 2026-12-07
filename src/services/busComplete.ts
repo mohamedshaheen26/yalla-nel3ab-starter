@@ -1,3 +1,4 @@
+import { pickUnusedLetter } from "@/lib/letters";
 import { supabase } from "@/lib/supabase";
 
 export const BUS_CATEGORIES = [
@@ -31,42 +32,57 @@ export type BusRound = {
 };
 
 export function getRandomLetter(): string {
-  const letters = [
-    "أ",
-    "ب",
-    "ت",
-    "ج",
-    "ح",
-    "خ",
-    "د",
-    "ر",
-    "ز",
-    "س",
-    "ش",
-    "ص",
-    "ط",
-    "ع",
-    "ف",
-    "ق",
-    "ك",
-    "ل",
-    "م",
-    "ن",
-    "ه",
-    "و",
-    "ي",
-  ];
+  return pickUnusedLetter([]);
+}
 
-  return letters[Math.floor(Math.random() * letters.length)];
+// The active game session of a room, or null when there is none.
+async function getActiveBusSessionId(roomId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("game_sessions")
+    .select("id")
+    .eq("room_id", roomId)
+    .eq("status", "active")
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data?.id ?? null;
+}
+
+// Letters already played in this session, oldest first.
+async function getUsedLetters(sessionId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("game_rounds")
+    .select("payload, round_number")
+    .eq("session_id", sessionId)
+    .order("round_number", { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .map((round) => (round.payload as { letter?: string } | null)?.letter)
+    .filter((letter): letter is string => typeof letter === "string" && letter !== "");
+}
+
+// The letter for the next round of a session: one that has not been played in
+// it yet, so a round never repeats a letter of an earlier round.
+async function pickLetterForSession(sessionId: string): Promise<string> {
+  const used = await getUsedLetters(sessionId);
+
+  return pickUnusedLetter(used, used[used.length - 1]);
 }
 
 export async function startBusRound(
   sessionId: string,
-  letter = getRandomLetter(),
+  letter?: string,
 ): Promise<string> {
+  const chosen = letter ?? (await pickLetterForSession(sessionId));
+
   const { data, error } = await supabase.rpc("start_bus_round", {
     p_session_id: sessionId,
-    p_letter: letter,
+    p_letter: chosen,
     p_categories: BUS_CATEGORIES.map((category) => ({
       id: category.id,
       label: category.label,
@@ -83,9 +99,24 @@ export async function startBusRound(
 }
 
 export async function startNextBusRound(roomId: string): Promise<string> {
+  // The database function takes the letter from the client, so the letter is
+  // picked here from the rounds this session already played.
+  let chosen = getRandomLetter();
+
+  try {
+    const sessionId = await getActiveBusSessionId(roomId);
+
+    if (sessionId) {
+      chosen = await pickLetterForSession(sessionId);
+    }
+  } catch (err) {
+    // A failed lookup should not block the round: fall back to a random letter.
+    console.warn("Could not read the used letters:", err);
+  }
+
   const { data, error } = await supabase.rpc("start_next_bus_round", {
     p_room_id: roomId,
-    p_letter: getRandomLetter(),
+    p_letter: chosen,
     p_categories: BUS_CATEGORIES.map((category) => ({
       id: category.id,
       label: category.label,
