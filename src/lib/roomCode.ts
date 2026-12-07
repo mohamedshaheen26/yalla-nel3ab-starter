@@ -1,7 +1,7 @@
-// Room codes as the design writes them: three letters, a dash, three digits
-// ("JMA-482"). The dash is presentation only. The database, the join lookup and
-// the old rooms all use the six characters on their own, so everything is stored
-// and compared without it.
+// Room codes: three letters and three digits ("MPF426"). They are written and
+// copied without a dash, because the dash travels with the code when someone
+// copies it and then breaks the paste. The database, the join lookup and the old
+// rooms all use the six characters on their own.
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const DIGITS = "23456789";
 
@@ -24,8 +24,8 @@ export function generateRoomCode() {
   return code;
 }
 
+// One place decides how a code reads on screen, so the invite card, the create
+// form and anything added later cannot drift apart again.
 export function formatRoomCode(value: string) {
-  const code = normalizeRoomCode(value);
-
-  return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code;
+  return normalizeRoomCode(value);
 }

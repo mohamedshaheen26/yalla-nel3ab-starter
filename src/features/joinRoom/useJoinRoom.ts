@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 
 import { joinErrorMessage } from "@/lib/joinRoomError";
+import { normalizeRoomCode } from "@/lib/roomCode";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { joinRoom } from "@/services/rooms";
 
@@ -13,7 +14,9 @@ export function useJoinRoom() {
   const [error, setError] = useState("");
 
   const handleJoinRoom = async () => {
-    const normalizedCode = code.trim().toUpperCase();
+    // A code handed out before the dash was dropped still has it, so the dash is
+    // stripped here too, not only as the field is typed.
+    const normalizedCode = normalizeRoomCode(code);
 
     if (normalizedCode.length !== 6) {
       setError(t("invalidRoomCode"));
@@ -45,12 +48,7 @@ export function useJoinRoom() {
   const clearError = useCallback(() => setError(""), []);
 
   const changeCode = (value: string) => {
-    setCode(
-      value
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, 6),
-    );
+    setCode(normalizeRoomCode(value));
     setError("");
   };
 

@@ -102,10 +102,12 @@ The screen was rebuilt from these four exports, which arrived after the first pa
    live in the room screen, which already has them, so nothing is lost.
 
 Deliberate deviations:
-- The code is shown as "JMA-482" but stored as six characters, like every room so far;
-  the join field accepts either form.
-- The mobile export draws the bottom tab bar on this screen; the app's create-room is a
-  stack route like the room and round screens, which do not have one either.
+- The code is written without a dash. The design draws "JMA-482", but he had the dash dropped
+  because it rides along when the code is copied and then breaks the paste. The database and every
+  room so far already used the six characters on their own, and the join field still accepts a code
+  typed either way, so a code handed out before the change keeps working.
+- The mobile export draws the bottom tab bar on this screen, and the app does too, with the games
+  tab lit, the same as the room, the round and its two results screens.
 - "مين الجاسوس؟" is not in the export's four games, so it can no longer be created from
   this screen. Say the word and it goes back as a fifth card.
 - Rooms had no name and create_room made up the code. supabase/room_name_and_code.sql

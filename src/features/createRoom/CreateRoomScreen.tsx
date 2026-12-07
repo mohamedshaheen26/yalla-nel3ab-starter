@@ -259,7 +259,7 @@ export function CreateRoomScreen() {
                   </AppText>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                     <TextInput
-                      value={code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code}
+                      value={code}
                       onChangeText={changeCode}
                       autoCapitalize='characters'
                       style={{
