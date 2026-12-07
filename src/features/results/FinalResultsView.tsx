@@ -144,10 +144,13 @@ export function FinalResultsView({
                 {t("player")}
               </AppText>
 
-              {rounds.map((round) => (
+              {rounds.map((round, index) => (
                 <View key={round.id} style={{ minWidth: 26, paddingHorizontal: 4 }}>
                   <AppText variant='labelSm' tone='muted' align='center'>
-                    {`${language === "ar" ? "ج" : "R"}${round.number}`}
+                    {/* The round's place in the match, not its stored number:
+                        the first round of a session is stored as round 2, so
+                        the stored number would label a five-round match 2 to 6. */}
+                    {`${language === "ar" ? "ج" : "R"}${index + 1}`}
                   </AppText>
                 </View>
               ))}
