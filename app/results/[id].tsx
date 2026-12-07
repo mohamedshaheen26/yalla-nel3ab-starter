@@ -12,6 +12,7 @@ import Toast from "react-native-toast-message";
 
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { supabase } from "@/lib/supabase";
+import { useLanguage } from "@/providers/LanguageProvider";
 import {
   BUS_CATEGORIES,
   getBusRoundContext,
@@ -24,7 +25,7 @@ function rankLabel(rank: number, score: number) {
   // A player with no points is not ranked, so a round where nobody scored does
   // not read as a first place.
   if (score === 0) return "من غير نقاط";
-  if (rank === 1) return "المركز الأول 🏆";
+  if (rank === 1) return "المركز الأول";
   if (rank === 2) return "المركز الثاني";
   if (rank === 3) return "المركز الثالث";
   return "مشارك";
@@ -32,6 +33,7 @@ function rankLabel(rank: number, score: number) {
 
 export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { language } = useLanguage();
 
   const [results, setResults] = useState<BusPlayerResult[]>([]);
   const [roundContext, setRoundContext] = useState<BusRoundContext | null>(
@@ -221,10 +223,18 @@ export default function ResultsScreen() {
               </Text>
             ) : winners.length > 1 ? (
               <>
-                <Text style={styles.winnerMessageText}>
-                  🤝 تعادل!{" "}
-                  {winners.map((player) => player.displayName).join(" و ")}
-                </Text>
+                <View style={styles.winnerRow}>
+                  <MaterialCommunityIcons
+                    name='handshake'
+                    size={20}
+                    color='#12683F'
+                  />
+
+                  <Text style={styles.winnerMessageText}>
+                    تعادل!{" "}
+                    {winners.map((player) => player.displayName).join(" و ")}
+                  </Text>
+                </View>
 
                 <Text style={styles.winnerScore}>
                   كل واحد حقق {topScore} نقطة
@@ -232,9 +242,17 @@ export default function ResultsScreen() {
               </>
             ) : (
               <>
-                <Text style={styles.winnerMessageText}>
-                  🎉 مبروك للفائز {results[0].displayName}!
-                </Text>
+                <View style={styles.winnerRow}>
+                  <MaterialCommunityIcons
+                    name='party-popper'
+                    size={20}
+                    color='#12683F'
+                  />
+
+                  <Text style={styles.winnerMessageText}>
+                    مبروك للفائز {results[0].displayName}!
+                  </Text>
+                </View>
 
                 <Text style={styles.winnerScore}>
                   حقق {results[0].score} نقطة
@@ -268,9 +286,19 @@ export default function ResultsScreen() {
             <View style={styles.playerInfo}>
               <Text style={styles.playerName}>{player.displayName}</Text>
 
-              <Text style={styles.playerRank}>
-                {rankLabel(ranks[index], player.score)}
-              </Text>
+              <View style={styles.playerRankRow}>
+                {player.score > 0 && ranks[index] === 1 && (
+                  <MaterialCommunityIcons
+                    name='trophy'
+                    size={13}
+                    color='#B98A1E'
+                  />
+                )}
+
+                <Text style={styles.playerRank}>
+                  {rankLabel(ranks[index], player.score)}
+                </Text>
+              </View>
             </View>
 
             <View style={styles.scoreBox}>
@@ -280,55 +308,48 @@ export default function ResultsScreen() {
             </View>
           </View>
 
-          {!player.hasAnswers && (
-            <View style={styles.noAnswers}>
-              <MaterialCommunityIcons
-                name='inbox-outline'
-                size={22}
-                color='#82958A'
-              />
+          <View style={styles.answers}>
+            {BUS_CATEGORIES.map((category) => {
+              const answer = player.answers[category.id] ?? "";
 
-              <Text style={styles.noAnswersText}>
-                مكتبش أي إجابة في الجولة دي
-              </Text>
-            </View>
-          )}
+              const points = player.categoryScores?.[category.id] ?? 0;
 
-          {player.hasAnswers && (
-            <View style={styles.answers}>
-              {BUS_CATEGORIES.map((category) => {
-                const answer = player.answers[category.id] ?? "";
+              return (
+                <View key={category.id} style={styles.answerRow}>
+                  <View style={styles.answerInfo}>
+                    <Text style={styles.categoryName}>{category.label}</Text>
 
-                const points = player.categoryScores?.[category.id] ?? 0;
-
-                return (
-                  <View key={category.id} style={styles.answerRow}>
-                    <View style={styles.answerInfo}>
-                      <Text style={styles.categoryName}>{category.label}</Text>
-
-                      <Text style={styles.answerText}>{answer || "—"}</Text>
-                    </View>
-
-                    <View
+                    <Text
                       style={[
-                        styles.pointsBadge,
-                        points > 0 ? styles.positivePoints : styles.zeroPoints,
+                        styles.answerText,
+                        // A lone dash has no direction of its own, so it would
+                        // sit on the wrong side; align the value with the text.
+                        { textAlign: language === "ar" ? "right" : "left" },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.categoryPoints,
-                          points === 0 && styles.zeroPointsText,
-                        ]}
-                      >
-                        {points} نقطة
-                      </Text>
-                    </View>
+                      {answer || "-"}
+                    </Text>
                   </View>
-                );
-              })}
-            </View>
-          )}
+
+                  <View
+                    style={[
+                      styles.pointsBadge,
+                      points > 0 ? styles.positivePoints : styles.zeroPoints,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryPoints,
+                        points === 0 && styles.zeroPointsText,
+                      ]}
+                    >
+                      {points} نقطة
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         </View>
       ))}
 
@@ -347,7 +368,11 @@ export default function ResultsScreen() {
       {/* العودة إلى الغرفة */}
       <View style={styles.actionsContainer}>
         <Pressable style={styles.secondaryButton} onPress={handleBackToRoom}>
-          <Text style={styles.actionButtonText}>🏠 العودة إلى الغرفة</Text>
+          <View style={styles.actionButtonRow}>
+            <MaterialCommunityIcons name='home' size={18} color='#FFFFFF' />
+
+            <Text style={styles.actionButtonText}>العودة إلى الغرفة</Text>
+          </View>
         </Pressable>
       </View>
     </ScrollView>
@@ -451,6 +476,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 28,
   },
+  winnerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
   winnerMessageText: {
     color: "#12683F",
     fontSize: 17,
@@ -517,10 +547,15 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#203B2C",
   },
+  playerRankRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+  },
   playerRank: {
     fontSize: 12,
     color: "#82958A",
-    marginTop: 4,
   },
   scoreBox: {
     backgroundColor: "#E7F6ED",
@@ -584,20 +619,6 @@ const styles = StyleSheet.create({
   zeroPointsText: {
     color: "#89948D",
   },
-  noAnswers: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#EDF1EE",
-    paddingTop: 14,
-    paddingBottom: 4,
-  },
-  noAnswersText: {
-    color: "#82958A",
-    fontSize: 14,
-    fontWeight: "700",
-  },
   emptyCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
@@ -638,6 +659,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     minHeight: 56,
+  },
+  actionButtonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   actionButtonText: {
     color: "#FFFFFF",

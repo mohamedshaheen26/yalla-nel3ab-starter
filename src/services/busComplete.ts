@@ -222,8 +222,6 @@ export type BusPlayerResult = {
   answers: Record<string, string>;
   score: number;
   categoryScores: Record<string, number>;
-  // false when the player sent no answers in this round
-  hasAnswers: boolean;
 };
 
 export async function getBusRoundResults(
@@ -291,21 +289,13 @@ export async function getBusRoundResults(
     .map((player) => {
       const answer = answersMap.get(player.userId);
 
-      const playerAnswers =
-        (answer?.answer_payload as Record<string, string>) ?? {};
-
-      const hasAnswers = Object.values(playerAnswers).some(
-        (value) => typeof value === "string" && value.trim().length > 0,
-      );
-
       return {
         userId: player.userId,
         displayName: player.displayName,
-        answers: playerAnswers,
+        answers: (answer?.answer_payload as Record<string, string>) ?? {},
         score: answer?.score ?? 0,
         categoryScores:
           (answer?.category_scores as Record<string, number>) ?? {},
-        hasAnswers,
       };
     })
     .sort((a, b) => b.score - a.score);
