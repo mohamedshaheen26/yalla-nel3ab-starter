@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { GENERATED_GUEST_NAME } from "@/constants/guestName";
 import { applyProfileAvatar, defaultAvatarKey } from "@/lib/avatar";
 import { guestDisplayName } from "@/lib/guestName";
+import { markOAuthReturn } from "@/lib/oauthReturn";
 import { supabase } from "@/lib/supabase";
 
 type AuthContextValue = {
@@ -221,6 +222,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }
   async function signInWithGoogle() {
+    // The trip back lands on the app's own address; the note is what tells that
+    // load to finish on the home page.
+    markOAuthReturn();
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {

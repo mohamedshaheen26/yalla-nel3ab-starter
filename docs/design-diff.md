@@ -262,3 +262,14 @@ password is saved, at his word, so the export's success note is not shown. The c
 from a recovery link does not know it, and Supabase does not ask for it, so the export's "كلمة
 المرور الحالية" is gone from the card in every case. A link that arrives without a session says it
 has expired and offers a new one, which the export has no frame for.
+
+## The welcome screen is the way in
+
+The app opens on the welcome screen, signed in or not, on the phone and on the web: the site used
+to send a signed-in visitor straight to the home page, and he wants the welcome screen instead.
+The one load that still finishes on the home page is the return trip from Google, because the
+player has just signed in there and the welcome screen is where they set out from.
+
+On a wide window the welcome card was as wide as the page column. It now keeps the account cards'
+448 and their corner and padding, under the same brand bar as the sign-in card it leads to, so the
+first screen reads as the same kind of object. The phone frame is untouched.

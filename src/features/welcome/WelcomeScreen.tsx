@@ -6,13 +6,19 @@ import { MAX_NAME_LENGTH } from "@/constants/welcome";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
+import { BrandBar } from "@/ui/BrandBar";
 import { Button, IconButton, LogoBadge } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
+
+// The width of the account cards, so the welcome card reads as the same kind of
+// object instead of stretching across a wide window.
+const CARD_WIDTH = 448;
 
 // The first screen: play as a guest (optionally with a name), or sign in.
 export function WelcomeScreen() {
@@ -26,6 +32,17 @@ export function WelcomeScreen() {
   const [error, setError] = useState("");
 
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
+
+  // The card keeps the width of the account cards on a wide window, and takes
+  // the same corner and padding there.
+  const cardStyle = {
+    width: "100%" as const,
+    maxWidth: CARD_WIDTH,
+    gap: spacing.md,
+    borderRadius: isDesktop ? radius.xl : radius.lg,
+    padding: isDesktop ? spacing.xl : spacing.md,
+  };
 
   async function continueAsGuest(displayName?: string) {
     try {
@@ -49,36 +66,52 @@ export function WelcomeScreen() {
   }
 
   return (
-    <Screen scroll edges={["top", "bottom"]}>
+    <Screen
+      scroll
+      edges={["top", "bottom"]}
+      contentStyle={{ flexGrow: 1 }}
+      bleedTop={isDesktop ? <BrandBar /> : null}
+    >
+      {isDesktop ? null : (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: spacing.md,
+          }}
+        >
+          <LogoBadge size={44} />
+
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+            <IconButton
+              icon={isDark ? "dark-mode" : "light-mode"}
+              label={t("appearance")}
+              onPress={toggleScheme}
+              tone='muted'
+            />
+            <Button
+              label={language === "ar" ? "EN" : "عربي"}
+              variant='secondary'
+              fullWidth={false}
+              onPress={toggleLanguage}
+              style={{ minWidth: 76, minHeight: 40 }}
+            />
+          </View>
+        </View>
+      )}
+
       <View
         style={{
-          flexDirection: "row",
+          paddingHorizontal: isDesktop ? spacing.lg : spacing.md,
+          paddingVertical: isDesktop ? 40 : spacing.md,
+          gap: spacing.lg,
+          flex: 1,
           alignItems: "center",
-          justifyContent: "space-between",
-          padding: spacing.md,
+          justifyContent: "center",
         }}
       >
-        <LogoBadge size={44} />
-
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-          <IconButton
-            icon={isDark ? "dark-mode" : "light-mode"}
-            label={t("appearance")}
-            onPress={toggleScheme}
-            tone='muted'
-          />
-          <Button
-            label={language === "ar" ? "EN" : "عربي"}
-            variant='secondary'
-            fullWidth={false}
-            onPress={toggleLanguage}
-            style={{ minWidth: 76, minHeight: 40 }}
-          />
-        </View>
-      </View>
-
-      <View style={{ padding: spacing.md, gap: spacing.lg, flex: 1, justifyContent: "center" }}>
-        <View style={{ alignItems: "center", gap: spacing.sm }}>
+        <View style={{ width: "100%", maxWidth: CARD_WIDTH, alignItems: "center", gap: spacing.sm }}>
           <AppText variant='displayLg' align='center'>
             {t("appName")}
           </AppText>
@@ -88,7 +121,7 @@ export function WelcomeScreen() {
         </View>
 
         {askingName ? (
-          <Card style={{ gap: spacing.md }}>
+          <Card style={cardStyle}>
             <View style={{ gap: 2 }}>
               <AppText variant='titleLg'>{t("whatsYourName")}</AppText>
               <AppText variant='labelMd' tone='muted'>
@@ -143,7 +176,7 @@ export function WelcomeScreen() {
             />
           </Card>
         ) : (
-          <Card style={{ gap: spacing.md }}>
+          <Card style={cardStyle}>
             <Button
               label={t("playAsGuest")}
               icon='bolt'
