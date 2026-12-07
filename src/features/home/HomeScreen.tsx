@@ -10,7 +10,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { HomeView } from "./HomeView";
 
 export function HomeScreen() {
-  const { displayName } = useAuth();
+  const { displayName, signOut } = useAuth();
   const { t, toggleLanguage } = useLanguage();
   const { toggleScheme } = useTheme();
   const { avatarKey } = useAvatar();
@@ -33,6 +33,10 @@ export function HomeScreen() {
       onCreateRoom={() => router.push("/create-room")}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
+      onOpenProfile={() => router.push("/profile")}
+      onSignOut={() => {
+        void signOut().then(() => router.replace("/(auth)"));
+      }}
     />
   );
 }

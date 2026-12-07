@@ -9,17 +9,22 @@ import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
 import { Screen, Section } from "@/ui/Screen";
-import { ScreenHeader } from "@/ui/ScreenHeader";
+import { AppHeader } from "@/ui/AppHeader";
 import { Image, View } from "react-native";
 
 export function GamesScreen() {
   const { t } = useLanguage();
 
   return (
-    <Screen scroll edges={["top"]}>
-      <ScreenHeader title={t("gamesLibrary")} subtitle={t("chooseGame")} nav />
-
+    <Screen scroll edges={["top"]} bleedTop={<AppHeader />}>
       <View style={{ padding: spacing.md, gap: spacing.lg }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant='headlineMd'>{t("gamesLibrary")}</AppText>
+          <AppText variant='bodyMd' tone='muted'>
+            {t("chooseGame")}
+          </AppText>
+        </View>
+
         <Card padded={false} raised style={{ overflow: "hidden" }}>
           <Image source={ART.busHero} style={{ width: "100%", aspectRatio: 512 / 286 }} resizeMode='cover' />
           <View style={{ padding: spacing.md, gap: spacing.sm }}>

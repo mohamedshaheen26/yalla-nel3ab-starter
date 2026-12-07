@@ -24,17 +24,14 @@ export function DesktopNav() {
   // Narrower desktop windows tighten the track so the bar keeps one line.
   const compact = width < 1120;
 
+  // Only the two places a player goes back to. The account page and signing out
+  // live in the player menu at the end of the bar.
   const tabs: { key: string; label: string; path: string; icon: IconName }[] = [
     { key: "index", label: t("home"), path: "/", icon: "home" },
     { key: "games", label: t("games"), path: "/games", icon: "grid-view" },
-    { key: "profile", label: t("profile"), path: "/profile", icon: "person-outline" },
   ];
 
-  const activeKey = pathname.startsWith("/games")
-    ? "games"
-    : pathname.startsWith("/profile")
-      ? "profile"
-      : "index";
+  const activeKey = pathname.startsWith("/games") ? "games" : "index";
 
   return (
     <View

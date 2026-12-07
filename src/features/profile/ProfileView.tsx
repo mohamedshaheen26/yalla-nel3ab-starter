@@ -13,7 +13,7 @@ import { Badge } from "@/ui/Chip";
 import { Icon, type IconName } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen, Section } from "@/ui/Screen";
-import { ScreenHeader } from "@/ui/ScreenHeader";
+import { AppHeader } from "@/ui/AppHeader";
 
 export type ProfileViewProps = {
   playerName: string;
@@ -70,24 +70,15 @@ export function ProfileView({
   const level = 1 + Math.floor((stats?.points ?? 0) / 400);
 
   return (
-    <Screen scroll edges={["top"]}>
-      <ScreenHeader
-        title={t("profile")}
-        subtitle={t("profileSubtitle")}
-        nav
-        actions={
-          <>
-            <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>
-              <AppText variant='labelMd' tone='muted'>
-                {languageLabel}
-              </AppText>
-            </Pressable>
-            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
-          </>
-        }
-      />
-
+    <Screen scroll edges={["top"]} bleedTop={<AppHeader />}>
       <View style={{ padding: spacing.md, gap: spacing.lg }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant='headlineMd'>{t("profile")}</AppText>
+          <AppText variant='bodyMd' tone='muted'>
+            {t("profileSubtitle")}
+          </AppText>
+        </View>
+
         <Card style={{ gap: spacing.md }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <Avatar avatarKey={avatarKey} size={72} emphasis />

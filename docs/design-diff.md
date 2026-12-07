@@ -154,3 +154,17 @@ The active tab's pill was a solid primary fill with a primary icon on top of it,
 icon disappeared. It is now the design's own treatment: a 10% primary wash with the icon
 and the label in the primary colour (the readable tint of it on the dark surface). The
 label also moved to the design's label-md size.
+
+## The player menu and the nav
+
+He asked for the avatar's menu to stay, holding حسابي and تسجيل الخروج, and for حسابي to
+leave the nav. The nav is now two items, الرئيسية and كل الألعاب; the account page and
+signing out are in the menu under the avatar. The phone's bottom bar still has all three,
+because the phone header carries no menu of its own.
+
+## One header everywhere
+
+The games page was carrying only a title and the nav, so it now uses the same bar as home:
+brand, nav, join field, create room, theme and language, player. Its title and subtitle
+moved into the page as the heading above the cards, and the profile page does the same.
+Room, results and create-room keep their own headers, which come from their exports.
