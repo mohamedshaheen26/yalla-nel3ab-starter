@@ -37,6 +37,7 @@ The publishable/anon key is intended for client apps. Never put a `service_role`
    - `supabase/room_round_categories.sql` - which categories a room plays
    - `supabase/room_round_duration.sql` - round length, per room
    - `supabase/room_custom_categories.sql` - categories the host types himself
+   - `supabase/room_rounds_per_match.sql` - how many rounds a match lasts
 6. Copy the Project URL and publishable (or legacy anon) key into `.env`.
 
 ## 4) Run
