@@ -6,6 +6,10 @@ name: Android APK
 on:
   push:
     branches: [main]
+  # Also build on pull requests, so a change can be tried on a phone before it
+  # is merged. Remove this block if the extra minutes are not wanted.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
