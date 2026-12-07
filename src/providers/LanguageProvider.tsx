@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { readString, writeString } from "@/lib/storage";
+
 const translations = {
   ar: {
     appName: "يلا نلعب",
@@ -145,12 +147,24 @@ const LanguageContext = createContext<{
   toggleLanguage: () => void;
 } | null>(null);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("ar");
+const LANGUAGE_STORAGE_KEY = "language";
 
-  // Keep the web document in sync with the UI language: Arabic reads right to
-  // left, English left to right.
+function readStoredLanguage(): Language {
+  const stored = readString(LANGUAGE_STORAGE_KEY);
+
+  return stored === "ar" || stored === "en" ? stored : "ar";
+}
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  // Read the saved choice on the first render, so a refresh keeps the language
+  // instead of falling back to Arabic.
+  const [language, setLanguage] = useState<Language>(readStoredLanguage);
+
   useEffect(() => {
+    writeString(LANGUAGE_STORAGE_KEY, language);
+
+    // Keep the web document in sync with the UI language: Arabic reads right
+    // to left, English left to right.
     if (typeof document === "undefined") return;
 
     document.documentElement.lang = language;
