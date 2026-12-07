@@ -2,11 +2,13 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 
 import { joinErrorMessage } from "@/lib/joinRoomError";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { joinRoom } from "@/services/rooms";
 
 export function useJoinRoom() {
   const { t } = useLanguage();
+  const { signInAsGuest } = useAuth();
 
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,6 +27,10 @@ export function useJoinRoom() {
     try {
       setLoading(true);
       setError("");
+
+      // Joining is the first thing a visitor does that needs an account, so the
+      // guest one is made here rather than when the page opens.
+      await signInAsGuest();
 
       const roomId = await joinRoom(normalizedCode);
 

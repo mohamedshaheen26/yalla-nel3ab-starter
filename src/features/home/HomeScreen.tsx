@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 
+import { useCreateRoomAction } from "@/features/createRoom/useCreateRoomAction";
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
 import { useAuth } from "@/providers/AuthProvider";
@@ -15,6 +16,7 @@ export function HomeScreen() {
   const { toggleScheme } = useTheme();
   const { avatarKey } = useAvatar();
   const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
+  const startRoom = useCreateRoomAction();
 
   const { message: notice, clear: clearNotice } = useFlashMessage();
 
@@ -30,7 +32,7 @@ export function HomeScreen() {
       onChangeCode={changeCode}
       onJoin={() => void handleJoinRoom()}
       onClearError={clearError}
-      onCreateRoom={() => router.push("/create-room")}
+      onCreateRoom={() => void startRoom()}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
       onOpenProfile={() => router.push("/profile")}

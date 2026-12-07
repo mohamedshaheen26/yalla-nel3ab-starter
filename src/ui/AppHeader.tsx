@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } from "react-native";
 
+import { useCreateRoomAction } from "@/features/createRoom/useCreateRoomAction";
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
 import { useAuth } from "@/providers/AuthProvider";
@@ -177,6 +178,7 @@ export function AppHeader() {
   const { t, language, toggleLanguage } = useLanguage();
   const { toggleScheme } = useTheme();
   const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
+  const startRoom = useCreateRoomAction();
 
   return (
     <AppHeaderView
@@ -187,7 +189,7 @@ export function AppHeader() {
       onChangeCode={changeCode}
       onJoin={() => void handleJoinRoom()}
       onClearError={clearError}
-      onCreateRoom={() => router.push("/create-room")}
+      onCreateRoom={() => void startRoom()}
       languageLabel={language === "ar" ? "EN" : "عربي"}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}

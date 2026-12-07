@@ -266,10 +266,12 @@ has expired and offers a new one, which the export has no frame for.
 
 The app opens on the home page, on the phone and on the web, and the welcome screen is gone, at his
 word: it made a visitor choose between playing as a guest and signing in before they had seen
-anything. A visitor with no account is signed in as a guest on the way to the page, so the room
-buttons work at once, and the bar's last slot carries "تسجيل الدخول" in the place where a player
-with an account has their picture and name. Signing out puts the player back on the home page as a
-new guest rather than on an empty screen.
+anything. The bar's last slot carries "تسجيل الدخول" in the place where a player with an account
+has their picture and name, and signing out leaves the player on the home page, signed out.
+
+Opening the app creates nothing. The guest account is made the first time a visitor presses "أنشئ
+غرفة" or joins a room with a code, so a browser that only reads the page leaves no row behind; the
+guest's name is settled before the room screen opens, so a new room is named after them.
 
 The one thing the welcome screen did that nothing does now is ask a guest for their name. A guest
 starts as "لاعب XXXX" taken from the account id, and the account page is where they change it.

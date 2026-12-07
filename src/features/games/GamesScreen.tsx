@@ -1,6 +1,5 @@
-import { router } from "expo-router";
-
 import { ART } from "@/constants/art";
+import { useCreateRoomAction } from "@/features/createRoom/useCreateRoomAction";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
 import { AppText } from "@/ui/AppText";
@@ -14,6 +13,7 @@ import { Image, View } from "react-native";
 
 export function GamesScreen() {
   const { t } = useLanguage();
+  const startRoom = useCreateRoomAction();
 
   return (
     <Screen scroll edges={["top"]} bleedTop={<AppHeader />}>
@@ -41,7 +41,7 @@ export function GamesScreen() {
             <Button
               label={t("startRoomWithFriends")}
               icon='play-arrow'
-              onPress={() => router.push("/create-room")}
+              onPress={() => void startRoom()}
             />
           </View>
         </Card>

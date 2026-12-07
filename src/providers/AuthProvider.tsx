@@ -26,10 +26,6 @@ type AuthContextValue = {
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Guards the first guest sign-in against a second pass that starts before the
-// first one has landed.
-let startingGuest = false;
-
 // Every account has a profile row: the database trigger writes one when the
 // account is made, and this repairs an account that was made before it.
 async function ensureProfileRow(user: User) {
@@ -120,58 +116,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-
-      // The app opens on the home page, so a visitor who has never signed in
-      // starts as a guest and can play at once; the bar offers the way into a
-      // real account.
-      if (!data.session && !startingGuest) {
-        startingGuest = true;
-        try {
-          await signInAsGuest();
-        } finally {
-          startingGuest = false;
-        }
-      }
-
-      const { data: current } = await supabase.auth.getSession();
-
-      setSession(current.session);
+    // Nothing is created when the app opens: a visitor who only looks at the
+    // home page leaves no account behind, and the guest one is made at the
+    // first room action instead.
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session);
       setLoading(false);
 
-      if (current.session?.user) {
-        await ensureGuestDisplayName(current.session.user);
-        setDisplayName(await loadProfile(current.session.user));
+      if (data.session?.user) {
+        await ensureProfileRow(data.session.user);
+        await ensureGuestDisplayName(data.session.user);
+        setDisplayName(await loadProfile(data.session.user));
       }
-    })();
-
+    });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       setLoading(false);
 
-      if (!nextSession) {
-        // Signed out from the player menu: the app stays usable, so the player
-        // comes back as a guest rather than landing on a dead screen. Deferred,
-        // because the client does not take another call from inside this one.
-        setDisplayName(null);
-        setTimeout(() => {
-          void signInAsGuest().catch(() => undefined);
-        }, 0);
-        return;
-      }
-
       // A new account gets its row here too, so the name and the avatar are on
       // the account from the first moment it is signed in.
       void (async () => {
-        if (nextSession.user) await ensureProfileRow(nextSession.user);
+        if (nextSession?.user) await ensureProfileRow(nextSession.user);
 
-        const name = await loadProfile(nextSession.user);
+        const name = await loadProfile(nextSession?.user ?? null);
 
         // A name the player typed a moment ago outranks a read that started
         // before it was saved, so an empty read only clears the name when
         // nobody is signed in.
         if (name) setDisplayName(name);
+        else if (!nextSession?.user) setDisplayName(null);
       })();
     });
     return () => listener.subscription.unsubscribe();
@@ -193,6 +166,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data.user) {
       await ensureProfileRow(data.user);
       await ensureGuestDisplayName(data.user);
+      // The name is on the account before the screen that asked for a guest
+      // opens, so a new room is named after the player who is making it.
+      setDisplayName(await loadProfile(data.user));
     }
   }
 
