@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Toast from "react-native-toast-message";
 
 import { gameNameFor } from "@/lib/gameName";
 import { useAuth } from "@/providers/AuthProvider";
@@ -20,18 +19,29 @@ import {
 } from "@/services/rooms";
 import type { Room, RoomPlayer } from "@/types/room";
 
-import { useRoomEvents } from "./useRoomEvents";
+function errorText(error: unknown) {
+  if (error && typeof error === "object" && "message" in error) {
+    const message = (error as { message?: unknown }).message;
 
+    if (typeof message === "string" && message) return message;
+  }
+
+  return "";
+}
+
+// Room state, the realtime subscription behind it, and the host actions. Every
+// failure lands in `error` for the screen to show in place, so nothing here
+// depends on a toast that can outlive the screen.
 export function useRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { syncPlayers } = useRoomEvents();
 
   const [room, setRoom] = useState<Room | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
+  const [kicked, setKicked] = useState(false);
   const kickedRef = useRef(false);
 
   const loadRoom = useCallback(async () => {
@@ -43,16 +53,8 @@ export function useRoom() {
       if (!isMember) {
         if (!kickedRef.current) {
           kickedRef.current = true;
-
-          Toast.show({
-            type: "error",
-            text1: "تم إخراجك من الغرفة",
-            text2: "لم تعد عضوًا في هذه الغرفة.",
-            visibilityTime: 2500,
-            onHide: () => {
-              router.replace("/");
-            },
-          });
+          setKicked(true);
+          setError("تم إخراجك من الغرفة");
         }
 
         return;
@@ -61,8 +63,6 @@ export function useRoom() {
       const result = await getRoom(id);
 
       if (kickedRef.current) return;
-
-      syncPlayers(result.room, result.players);
 
       setRoom(result.room);
       setPlayers(result.players);
@@ -84,33 +84,25 @@ export function useRoom() {
       setError("");
     } catch (err) {
       if (!kickedRef.current) {
-        setError(
-          err instanceof Error ? err.message : "حدث خطأ أثناء تحميل الغرفة",
-        );
+        setError(errorText(err) || "حدث خطأ أثناء تحميل الغرفة");
       }
     } finally {
       setLoading(false);
     }
-  }, [id, user?.id, syncPlayers]);
+  }, [id, user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
 
     kickedRef.current = false;
 
-    console.log("Setting up room subscription:", id);
-
     void loadRoom();
 
     const unsubscribe = subscribeToRoom(id, () => {
-      if (!kickedRef.current) {
-        console.log("Realtime event received!");
-        void loadRoom();
-      }
+      if (!kickedRef.current) void loadRoom();
     });
 
     return () => {
-      console.log("Cleaning up room subscription:", id);
       unsubscribe();
     };
   }, [id, user?.id, loadRoom]);
@@ -127,16 +119,13 @@ export function useRoom() {
 
     try {
       setActionLoading(true);
+      setError("");
 
       await setRoomReady(room.id, !currentPlayer.is_ready);
 
       await loadRoom();
     } catch (err) {
-      Toast.show({
-        type: "error",
-        text1: "خطأ",
-        text2: err instanceof Error ? err.message : "تعذر تحديث حالة الاستعداد",
-      });
+      setError(errorText(err) || "تعذر تحديث حالة الاستعداد");
     } finally {
       setActionLoading(false);
     }
@@ -147,6 +136,7 @@ export function useRoom() {
 
     try {
       setActionLoading(true);
+      setError("");
 
       const sessionId = await startRoom(room.id);
 
@@ -157,21 +147,11 @@ export function useRoom() {
           pathname: "/game/[id]",
           params: { id: roundId },
         });
-      } else {
-        Toast.show({
-          type: "success",
-          text1: "بدأت اللعبة!",
-          text2: `تم إنشاء جلسة اللعبة بنجاح. Session ID: ${sessionId}`,
-        });
       }
 
       await loadRoom();
     } catch (err) {
-      Toast.show({
-        type: "error",
-        text1: "خطأ",
-        text2: err instanceof Error ? err.message : "تعذر بدء اللعبة",
-      });
+      setError(errorText(err) || "تعذر بدء اللعبة");
     } finally {
       setActionLoading(false);
     }
@@ -182,6 +162,7 @@ export function useRoom() {
 
     try {
       setActionLoading(true);
+      setError("");
 
       const roundId = await startNextBusRound(room.id);
 
@@ -190,11 +171,7 @@ export function useRoom() {
         params: { id: roundId },
       });
     } catch (err) {
-      Toast.show({
-        type: "error",
-        text1: "خطأ",
-        text2: err instanceof Error ? err.message : "تعذر بدء الجولة التالية",
-      });
+      setError(errorText(err) || "تعذر بدء الجولة التالية");
     } finally {
       setActionLoading(false);
     }
@@ -211,9 +188,7 @@ export function useRoom() {
 
       router.replace("/");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "حدث خطأ أثناء مغادرة الغرفة",
-      );
+      setError(errorText(err) || "حدث خطأ أثناء مغادرة الغرفة");
     } finally {
       setActionLoading(false);
     }
@@ -230,7 +205,7 @@ export function useRoom() {
 
       await loadRoom();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "حدث خطأ أثناء طرد اللاعب");
+      setError(errorText(err) || "حدث خطأ أثناء طرد اللاعب");
     } finally {
       setActionLoading(false);
     }
@@ -243,6 +218,7 @@ export function useRoom() {
     loading,
     actionLoading,
     error,
+    kicked,
     currentPlayer,
     isHost,
     allReady,

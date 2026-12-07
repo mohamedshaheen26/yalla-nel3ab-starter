@@ -1,40 +1,46 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { View } from "react-native";
 
 import { categoriesFromPayload } from "@/lib/categories";
-import { colors } from "@/theme";
+import { useAuth } from "@/providers/AuthProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { spacing } from "@/theme";
+import { AppText } from "@/ui/AppText";
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Screen } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
 
-import { CategoryInput } from "./components/CategoryInput";
-import { FinishButton } from "./components/FinishButton";
-import { FinishedCard } from "./components/FinishedCard";
-import { GameHeading } from "./components/GameHeading";
-import { LetterCard } from "./components/LetterCard";
-import { SaveBadge } from "./components/SaveBadge";
-import { TimerCard } from "./components/TimerCard";
-import { styles } from "./game.styles";
+import { GameView } from "./GameView";
 import { useAnswerAutosave } from "./useAnswerAutosave";
 import { useBusRound } from "./useBusRound";
 import { useFinishRound } from "./useFinishRound";
+import { useFriendsProgress } from "./useFriendsProgress";
 import { useRoundTimer } from "./useRoundTimer";
 
 export function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const { t } = useLanguage();
 
-  const { round, answers, setAnswers, answersRef, loading, endMode, loadRound } =
-    useBusRound(id);
+  const {
+    round,
+    answers,
+    setAnswers,
+    answersRef,
+    loading,
+    error: roundError,
+    endMode,
+    loadRound,
+  } = useBusRound(id);
 
   const { saveStatus, saveQueue, saveAnswers, handleChange, clearAutoSave } =
     useAnswerAutosave(id, answersRef, setAnswers);
 
   const isFinished = Boolean(round?.ended_at);
 
-  const { finishing, handleFinish } = useFinishRound({
+  const { finishing, error: finishError, handleFinish } = useFinishRound({
     id,
     isFinished,
     answersRef,
@@ -51,6 +57,8 @@ export function GameScreen() {
     onExpire: handleFinish,
   });
 
+  const { friends, roomId } = useFriendsProgress(id, user?.id);
+
   const resultsNavigated = useRef(false);
 
   useEffect(() => {
@@ -64,56 +72,59 @@ export function GameScreen() {
     });
   }, [isFinished, id]);
 
-  if (loading || !round) {
+  const exit = () => {
+    if (roomId) {
+      router.replace({ pathname: "/room/[id]", params: { id: roomId } });
+      return;
+    }
+
+    router.replace("/");
+  };
+
+  if (!round) {
     return (
-      <View style={styles.center}>
-        {loading && <ActivityIndicator size='large' color={colors.primary} />}
-        <Text style={styles.muted}>
-          {loading ? "جاري تحميل الجولة..." : "تعذر العثور على الجولة"}
-        </Text>
-      </View>
+      <Screen edges={["top"]}>
+        <ScreenHeader title={t("busComplete")} onBack={exit} />
+        <View style={{ padding: spacing.md, gap: spacing.md }}>
+          <Card style={{ gap: spacing.sm, alignItems: "center" }}>
+            <AppText variant='titleMd' align='center'>
+              {loading ? t("loadingRound") : roundError || t("roundMissing")}
+            </AppText>
+            {loading ? null : (
+              <Button label={t("retry")} variant='secondary' onPress={() => void loadRound()} />
+            )}
+          </Card>
+        </View>
+      </Screen>
     );
   }
 
+  const categories = categoriesFromPayload(round.payload.categories);
+  const filled = categories.filter(
+    (category) => (answers[category.id] ?? "").trim().length > 0,
+  ).length;
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <GameHeading />
-
-      <LetterCard
-        letter={round.payload.letter}
-        roundNumber={round.round_position ?? round.round_number}
-      />
-
-      {!isFinished && <SaveBadge status={saveStatus} />}
-
-      {endMode !== "bus" && (
-        <TimerCard
-          remaining={remaining}
-          isFinished={isFinished}
-          endMode={endMode}
-        />
-      )}
-
-      <Text style={styles.sectionTitle}>اكتب إجاباتك</Text>
-
-      {categoriesFromPayload(round.payload?.categories).map((category) => (
-        <CategoryInput
-          key={category.id}
-          label={category.label}
-          value={answers[category.id]}
-          letter={round.payload.letter}
-          editable={!isFinished}
-          onChange={(value) => handleChange(category.id, value)}
-        />
-      ))}
-
-      {!isFinished ? (
-        endMode !== "timer" && (
-          <FinishButton finishing={finishing} onPress={handleFinish} />
-        )
-      ) : (
-        <FinishedCard />
-      )}
-    </ScrollView>
+    <GameView
+      letter={round.payload.letter}
+      roundNumber={round.round_position ?? round.round_number}
+      remaining={remaining}
+      endMode={endMode}
+      categories={categories}
+      answers={answers}
+      filled={filled}
+      total={categories.length}
+      saveStatus={saveStatus}
+      finishing={finishing}
+      error={finishError}
+      isFinished={isFinished}
+      friends={friends}
+      onChange={handleChange}
+      onExit={exit}
+      onBus={handleFinish}
+      onShowResults={() =>
+        router.replace({ pathname: "/results/[id]", params: { id } })
+      }
+    />
   );
 }

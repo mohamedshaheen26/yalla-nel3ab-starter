@@ -1,43 +1,45 @@
-import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import Toast from "react-native-toast-message";
+import { router, useLocalSearchParams } from "expo-router";
 
 import { supabase } from "@/lib/supabase";
 import {
+  getBusRound,
   getBusRoundCategories,
   getBusRoundContext,
   getBusRoundResults,
 } from "@/services/busComplete";
-import type { BusCategory, BusPlayerResult, BusRoundContext } from "@/types/bus";
+import type { BusCategory, BusPlayerResult, BusRound, BusRoundContext } from "@/types/bus";
 
 // Loads the round's results and keeps them fresh while players' answers land.
 export function useRoundResults() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [results, setResults] = useState<BusPlayerResult[]>([]);
-  const [roundContext, setRoundContext] = useState<BusRoundContext | null>(
-    null,
-  );
+  const [roundContext, setRoundContext] = useState<BusRoundContext | null>(null);
   const [categories, setCategories] = useState<BusCategory[]>([]);
-
+  const [round, setRound] = useState<BusRound | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadResults = useCallback(async () => {
     try {
-      const [resultsData, contextData, categoriesData] = await Promise.all([
+      const [resultsData, contextData, categoriesData, roundData] = await Promise.all([
         getBusRoundResults(id),
         getBusRoundContext(id),
         getBusRoundCategories(id),
+        getBusRound(id),
       ]);
 
       setResults(resultsData);
       setRoundContext(contextData);
       setCategories(categoriesData);
+      setRound(roundData);
       setError("");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "حدث خطأ أثناء تحميل النتائج",
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message?: unknown }).message ?? "")
+          : "حدث خطأ أثناء تحميل النتائج",
       );
     } finally {
       setLoading(false);
@@ -68,26 +70,33 @@ export function useRoundResults() {
     };
   }, [id, loadResults]);
 
-  // العودة للغرفة - لجميع اللاعبين
-  const handleBackToRoom = () => {
-    if (!roundContext) {
-      Toast.show({ type: "error", text1: "خطأ", text2: "تعذر تحديد الغرفة" });
-      return;
-    }
+  const handleBackToRoom = useCallback(() => {
+    if (!roundContext) return;
 
     router.replace({
       pathname: "/room/[id]",
       params: { id: roundContext.roomId },
     });
-  };
+  }, [roundContext]);
+
+  const handleFinalResults = useCallback(() => {
+    if (!roundContext) return;
+
+    router.push({
+      pathname: "/final-results/[id]",
+      params: { id: roundContext.sessionId },
+    });
+  }, [roundContext]);
 
   return {
     results,
+    round,
     roundContext,
     categories,
     loading,
     error,
     loadResults,
     handleBackToRoom,
+    handleFinalResults,
   };
 }

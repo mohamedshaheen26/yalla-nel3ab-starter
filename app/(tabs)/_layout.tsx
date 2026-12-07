@@ -1,59 +1,47 @@
 import { Tabs } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TabItem } from "@/features/tabs/components/TabItem";
-import { useLanguage } from "@/providers/LanguageProvider";
-import { colors } from "@/theme";
+import { useLanguage, type TranslationKey } from "@/providers/LanguageProvider";
+import { useTheme } from "@/theme/ThemeProvider";
+import { BottomBarView, type BottomTab } from "@/ui/BottomBar";
+import type { IconName } from "@/ui/Icon";
+
+const TABS: { name: string; labelKey: TranslationKey; icon: IconName }[] = [
+  { name: "index", labelKey: "home", icon: "home" },
+  { name: "games", labelKey: "games", icon: "sports-esports" },
+  { name: "profile", labelKey: "profile", icon: "person" },
+];
 
 export default function TabsLayout() {
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
+  const tabs: BottomTab[] = TABS.map((tab) => ({
+    key: tab.name,
+    label: t(tab.labelKey),
+    icon: tab.icon,
+  }));
 
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
-        tabBarShowLabel: false,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 60 + insets.bottom,
-          paddingTop: 8,
-          paddingBottom: 8 + insets.bottom,
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
       }}
+      tabBar={({ state, navigateToTab }) => (
+        <BottomBarView
+          tabs={tabs}
+          activeKey={state.routes[state.index]?.name ?? "index"}
+          onPress={(key) => {
+            const route = state.routes.find((item) => item.name === key);
+
+            if (route) navigateToTab(route.key);
+          }}
+        />
+      )}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t("home"),
-          headerTitle: t("appName"),
-          tabBarIcon: ({ color }) => (
-            <TabItem name='index' label={t("home")} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="games"
-        options={{
-          title: t("games"),
-          tabBarIcon: ({ color }) => (
-            <TabItem name='games' label={t("games")} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t("profile"),
-          tabBarIcon: ({ color }) => (
-            <TabItem name='profile' label={t("profile")} color={color} />
-          ),
-        }}
-      />
+      {TABS.map((tab) => (
+        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: t(tab.labelKey) }} />
+      ))}
     </Tabs>
   );
 }

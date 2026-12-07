@@ -1,105 +1,60 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { View } from "react-native";
 
-import { computeRanks, roundHasWinner } from "@/lib/results";
-import { colors } from "@/theme";
+import { useAuth } from "@/providers/AuthProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { spacing } from "@/theme";
+import { AppText } from "@/ui/AppText";
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Screen } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
 
-import { BackToRoomButton } from "./components/BackToRoomButton";
-import { EmptyResults } from "./components/EmptyResults";
-import { PlayerResultCard } from "./components/PlayerResultCard";
-import { Podium } from "./components/Podium";
-import { ResultsHeader } from "./components/ResultsHeader";
-import { SummaryCard } from "./components/SummaryCard";
-import { WinnerBanner } from "./components/WinnerBanner";
-import { styles } from "./results.styles";
+import { ResultsView } from "./ResultsView";
 import { useRoundResults } from "./useRoundResults";
 
 export function ResultsScreen() {
+  const { user } = useAuth();
+  const { t } = useLanguage();
   const {
     results,
+    round,
     categories,
     loading,
     error,
     loadResults,
     handleBackToRoom,
+    handleFinalResults,
   } = useRoundResults();
 
-  if (loading) {
+  if (!round && (loading || error)) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size='large' color={colors.primary} />
-        <Text style={styles.muted}>جاري تحميل النتائج...</Text>
-      </View>
+      <Screen edges={["top"]}>
+        <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
+        <View style={{ padding: spacing.md, gap: spacing.md }}>
+          <Card style={{ gap: spacing.sm, alignItems: "center" }}>
+            <AppText variant='titleMd' align='center'>
+              {loading ? t("loadingResults") : error || t("noResults")}
+            </AppText>
+            {loading ? null : (
+              <Button label={t("retry")} variant='secondary' onPress={() => void loadResults()} />
+            )}
+          </Card>
+        </View>
+      </Screen>
     );
   }
-
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
-
-        <Pressable style={styles.primaryButton} onPress={loadResults}>
-          <Text style={styles.actionButtonText}>إعادة المحاولة</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  // Equal scores share a rank (1, 1, 3 ...) so a tie is not reported as a win.
-  const ranks = computeRanks(results.map((player) => player.score));
-
-  const topScore = results[0]?.score ?? 0;
-
-  // A player who wrote nothing must never win, so a round where nobody scored
-  // has no winner at all.
-  const hasWinner = roundHasWinner(topScore);
-
-  const winners = hasWinner
-    ? results.filter((player) => player.score === topScore)
-    : [];
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <ResultsHeader />
-
-      {results.length > 0 && (
-        <>
-          <SummaryCard playerCount={results.length} />
-
-          {hasWinner && <Podium results={results} ranks={ranks} />}
-
-          <WinnerBanner
-            results={results}
-            winners={winners}
-            topScore={topScore}
-            hasWinner={hasWinner}
-          />
-        </>
-      )}
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>ترتيب اللاعبين</Text>
-
-        <Text style={styles.playerCount}>{results.length} لاعبين</Text>
-      </View>
-
-      {results.map((player, index) => (
-        <PlayerResultCard
-          key={player.userId}
-          player={player}
-          rank={ranks[index]}
-          categories={categories}
-        />
-      ))}
-
-      {results.length === 0 && <EmptyResults />}
-
-      <BackToRoomButton onPress={handleBackToRoom} />
-    </ScrollView>
+    <ResultsView
+      letter={round?.payload.letter ?? ""}
+      roundNumber={round?.round_position ?? round?.round_number ?? 1}
+      results={results}
+      categories={categories}
+      currentUserId={user?.id}
+      error={error}
+      onRetry={() => void loadResults()}
+      onBackToRoom={handleBackToRoom}
+      onFinalResults={handleFinalResults}
+    />
   );
 }

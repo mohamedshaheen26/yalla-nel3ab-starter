@@ -1,15 +1,25 @@
-import { useLanguage } from "@/providers/LanguageProvider";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import { View } from "react-native";
 
-import { CategoryPicker } from "./components/CategoryPicker";
-import { GameOptionRow } from "./components/GameOptionRow";
-import { RoundEndModePicker } from "./components/RoundEndModePicker";
-import { styles } from "./createRoom.styles";
+import { BUS_CATEGORIES } from "@/constants/busCategories";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { radius, spacing } from "@/theme";
+import { useTheme } from "@/theme/ThemeProvider";
+import { AppText } from "@/ui/AppText";
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Badge, Chip } from "@/ui/Chip";
+import { Icon } from "@/ui/Icon";
+import { InlineError } from "@/ui/InlineError";
+import { Screen, Section } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
+import { Segmented } from "@/ui/Segmented";
+
 import { useCreateRoom } from "./useCreateRoom";
 
 export function CreateRoomScreen() {
   const { t } = useLanguage();
-
+  const { colors } = useTheme();
   const {
     selected,
     setSelected,
@@ -17,48 +27,155 @@ export function CreateRoomScreen() {
     setEndMode,
     categoryIds,
     loading,
-    options,
+    error,
     toggleCategory,
     handleCreateRoom,
   } = useCreateRoom();
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>{t("createRoom")}</Text>
-      <Text style={styles.sub}>{t("chooseGame")}</Text>
+    <Screen scroll edges={["top"]}>
+      <ScreenHeader
+        title={t("createRoom")}
+        subtitle={t("chooseGame")}
+        onBack={() => router.back()}
+      />
 
-      {options.map((item) => (
-        <GameOptionRow
-          key={item.id}
-          option={item}
-          selected={selected === item.id}
-          onPress={() => setSelected(item.id)}
-        />
-      ))}
+      <View style={{ padding: spacing.md, gap: spacing.lg }}>
+        <Section title={t("popularGames")}>
+          <GameOption
+            title={t("busComplete")}
+            desc={t("busDesc")}
+            icon='directions-bus'
+            selected={selected === "bus_complete"}
+            onPress={() => setSelected("bus_complete")}
+          />
+          <GameOption
+            title={t("spy")}
+            desc={t("spyDesc")}
+            icon='visibility-off'
+            soon
+          />
+        </Section>
 
-      <Text style={styles.settingLabel}>الجولة تخلص إمتى؟</Text>
+        <Section title={t("roundEndMode")} hint={t("roundEndHint")}>
+          <Segmented
+            value={endMode}
+            onChange={setEndMode}
+            options={[
+              { value: "timer", label: t("endByTimer"), icon: "timer" },
+              { value: "bus", label: t("endByBus"), icon: "directions-bus" },
+              { value: "both", label: t("endByBoth"), icon: "bolt" },
+            ]}
+          />
+          <AppText variant='labelSm' tone='muted'>
+            {endMode === "timer"
+              ? t("endByTimerHint")
+              : endMode === "bus"
+                ? t("endByBusHint")
+                : t("endByBothHint")}
+          </AppText>
+        </Section>
 
-      <RoundEndModePicker endMode={endMode} onChange={setEndMode} />
+        <Section title={t("categoriesTitle")} hint={t("categoriesHint")}>
+          <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
+            {BUS_CATEGORIES.map((category) => (
+              <Chip
+                key={category.id}
+                label={category.label}
+                selected={categoryIds.includes(category.id)}
+                onPress={() => toggleCategory(category.id)}
+              />
+            ))}
+          </View>
+          <AppText variant='labelSm' tone='muted'>
+            {t("categoriesSelectedCount", { count: categoryIds.length })}
+          </AppText>
+        </Section>
 
-      <Text style={styles.settingLabel}>الفئات اللي هتلعبها</Text>
+        <InlineError message={error} />
 
-      <CategoryPicker categoryIds={categoryIds} onToggle={toggleCategory} />
+        <View style={{ gap: spacing.sm }}>
+          <Button
+            label={t("createRoom")}
+            icon='add'
+            loading={loading}
+            onPress={handleCreateRoom}
+          />
+          <AppText variant='labelSm' tone='muted' align='center'>
+            {t("roomMvpNote")}
+          </AppText>
+        </View>
+      </View>
+    </Screen>
+  );
+}
 
-      <Text style={styles.footnote}>لازم تختار فئة واحدة على الأقل</Text>
+function GameOption({
+  title,
+  desc,
+  icon,
+  selected,
+  soon,
+  onPress,
+}: {
+  title: string;
+  desc: string;
+  icon: Parameters<typeof Icon>[0]["name"];
+  selected?: boolean;
+  soon?: boolean;
+  onPress?: () => void;
+}) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
 
-      <Pressable
-        style={[styles.primary, loading && styles.disabled]}
-        onPress={handleCreateRoom}
-        disabled={loading}
+  return (
+    <Card
+      padded={false}
+      emphasis={selected}
+      style={{ opacity: soon ? 0.6 : 1 }}
+    >
+      <View
+        style={{
+          flexDirection: "row-reverse",
+          alignItems: "center",
+          gap: spacing.md,
+          padding: spacing.md,
+        }}
       >
-        {loading ? (
-          <ActivityIndicator color='#fff' />
-        ) : (
-          <Text style={styles.primaryText}>{t("createRoom")}</Text>
-        )}
-      </Pressable>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: radius.md,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: selected ? colors.primary : colors.container,
+          }}
+        >
+          <Icon name={icon} size={22} color={selected ? colors.onPrimary : colors.onSurfaceVariant} />
+        </View>
 
-      <Text style={styles.footnote}>{t("roomMvpNote")}</Text>
-    </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant='titleMd'>{title}</AppText>
+          <AppText variant='labelSm' tone='muted' numberOfLines={2}>
+            {desc}
+          </AppText>
+        </View>
+
+        {soon ? (
+          <Badge label={t("soon")} tone='muted' />
+        ) : selected ? (
+          <Badge label={t("chosen")} tone='success' />
+        ) : (
+          <Button
+            label={t("chooseGame")}
+            variant='secondary'
+            fullWidth={false}
+            onPress={onPress}
+            style={{ minWidth: 92, minHeight: 40 }}
+          />
+        )}
+      </View>
+    </Card>
   );
 }

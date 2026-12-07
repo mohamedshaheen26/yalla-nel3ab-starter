@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import Toast from "react-native-toast-message";
 
 import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -12,8 +11,6 @@ import {
 import type { BusCategoryId } from "@/types/bus";
 import type { GameType, RoundEndMode } from "@/types/room";
 
-import type { GameOption } from "./components/GameOptionRow";
-
 export function useCreateRoom() {
   const { t } = useLanguage();
 
@@ -23,11 +20,7 @@ export function useCreateRoom() {
     DEFAULT_BUS_CATEGORY_IDS,
   );
   const [loading, setLoading] = useState(false);
-
-  const options: GameOption[] = [
-    { id: "bus_complete", label: t("busComplete"), icon: "bus" },
-    { id: "spy", label: t("spy"), icon: "incognito" },
-  ];
+  const [error, setError] = useState("");
 
   // At least one category has to stay picked.
   const toggleCategory = (categoryId: BusCategoryId) => {
@@ -50,30 +43,28 @@ export function useCreateRoom() {
 
     try {
       setLoading(true);
+      setError("");
 
       const result = await createRoom(selected, 8);
 
       try {
         await setRoomRoundEndMode(result.roomId, endMode);
         await setRoomRoundCategories(result.roomId, categoryIds);
-      } catch (error) {
+      } catch (settingsError) {
         // The room exists either way; without the migration it keeps "both".
-        console.warn("Could not save the round end mode:", error);
+        console.warn("Could not save the room settings:", settingsError);
       }
 
       router.push({
         pathname: "/room/[id]",
         params: { id: result.roomId },
       });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t("tryAgain");
-
-      Toast.show({
-        type: "error",
-        text1: t("error"),
-        text2: message,
-        visibilityTime: 3000,
-      });
+    } catch (err) {
+      setError(
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message?: unknown }).message ?? "") || t("tryAgain")
+          : t("tryAgain"),
+      );
     } finally {
       setLoading(false);
     }
@@ -86,7 +77,7 @@ export function useCreateRoom() {
     setEndMode,
     categoryIds,
     loading,
-    options,
+    error,
     toggleCategory,
     handleCreateRoom,
   };
