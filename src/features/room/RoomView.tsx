@@ -54,7 +54,7 @@ export type RoomViewProps = {
   onStartNextRound: () => void;
   onLeave: () => void;
   // Asks before leaving the room; false means there was nothing to guard.
-  onRequestLeave: (destination?: string) => boolean;
+  onRequestLeave: (destination?: string, after?: () => void | Promise<void>) => boolean;
   onKick: (userId: string) => void;
   onRefresh: () => void;
   onCopyLink: () => void;
@@ -110,7 +110,7 @@ export function RoomView({
   if (!room) {
     return (
       <View style={{ flex: 1 }}>
-        <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}>
           {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />}
           <View style={{ padding: spacing.md, gap: spacing.md }}>
             <Card style={{ gap: spacing.sm, alignItems: "center" }}>
@@ -213,7 +213,7 @@ export function RoomView({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}>
         {/* The phone keeps the room's own bar, the way back and the title and
             nothing else: the code is already large in the invite card, and the
             two switches live on the account page. The web wears the site bar. */}

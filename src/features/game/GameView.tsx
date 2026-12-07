@@ -41,7 +41,7 @@ export type GameViewProps = {
   onFinishMe: () => void;
   friends?: FriendProgress[];
   // Asks before leaving the room; false means there was nothing to guard.
-  onRequestLeave: (destination?: string) => boolean;
+  onRequestLeave: (destination?: string, after?: () => void | Promise<void>) => boolean;
   onChange: (category: string, value: string) => void;
   onBus: () => void;
   onShowResults: () => void;
@@ -159,7 +159,7 @@ export function GameView({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll edges={["top", "bottom"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+      <Screen scroll edges={["top", "bottom"]} bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}>
         {isDesktop ? null : (
           <View
             style={{

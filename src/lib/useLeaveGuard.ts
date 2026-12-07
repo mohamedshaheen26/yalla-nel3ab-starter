@@ -19,22 +19,31 @@ export function useLeaveGuard({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const destinationRef = useRef("/");
+  // What the player meant to do besides leaving, such as signing out. It runs
+  // after the leave and before the move, so the order stays the one he asked
+  // for even though the dialog came in between.
+  const afterRef = useRef<(() => void | Promise<void>) | null>(null);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
-  const requestLeave = useCallback((destination = "/") => {
-    if (!enabledRef.current) return false;
+  const requestLeave = useCallback(
+    (destination = "/", after?: () => void | Promise<void>) => {
+      if (!enabledRef.current) return false;
 
-    destinationRef.current = destination;
-    setAsking(true);
+      destinationRef.current = destination;
+      afterRef.current = after ?? null;
+      setAsking(true);
 
-    return true;
-  }, []);
+      return true;
+    },
+    [],
+  );
 
   // A cancelled question forgets where the player was headed, so the next one
   // starts from the plain way out again.
   const cancel = useCallback(() => {
     destinationRef.current = "/";
+    afterRef.current = null;
     setAsking(false);
   }, []);
 
@@ -43,6 +52,11 @@ export function useLeaveGuard({
 
     try {
       await onLeave();
+
+      const after = afterRef.current;
+      afterRef.current = null;
+      if (after) await after();
+
       setAsking(false);
       router.replace(destinationRef.current);
     } catch (err) {

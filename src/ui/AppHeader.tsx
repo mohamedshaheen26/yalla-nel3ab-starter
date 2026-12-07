@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } fr
 
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
+import { useCurrentRoom } from "@/lib/useCurrentRoom";
 import { formatRoomCode } from "@/lib/roomCode";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -35,6 +36,8 @@ export function AppHeaderView({
   onToggleTheme,
   onOpenProfile,
   onSignOut,
+  inRoom,
+  onNavigate,
 }: {
   playerName: string;
   avatarKey?: string | null;
@@ -49,6 +52,11 @@ export function AppHeaderView({
   onToggleTheme: () => void;
   onOpenProfile: () => void;
   onSignOut: () => void;
+  // True while the player already sits in a room: the header stops offering a
+  // second one and the page says why.
+  inRoom?: boolean;
+  // The screen's leave guard, when there is one to respect.
+  onNavigate?: (path: string) => void;
 }) {
   const { t } = useLanguage();
   const { colors, isDark } = useTheme();
@@ -96,7 +104,7 @@ export function AppHeaderView({
 
       <View style={{ flex: 1, minWidth: spacing.sm }} />
 
-      {isDesktop ? <DesktopNav /> : null}
+      {isDesktop ? <DesktopNav onNavigate={onNavigate} /> : null}
 
       {isDesktop ? <View style={{ flex: 1, minWidth: spacing.sm }} /> : null}
 
@@ -114,9 +122,10 @@ export function AppHeaderView({
             onChangeCode={onChangeCode}
             onJoin={onJoin}
             onClearError={onClearError}
+            disabled={inRoom}
           />
         ) : null}
-        {isDesktop && signedIn ? <CreateRoomPill onPress={onCreateRoom} /> : null}
+        {isDesktop && signedIn ? <CreateRoomPill onPress={onCreateRoom} disabled={inRoom} /> : null}
 
         {/* The phone bar carries the player and nothing else while there is a
             player: their switches live on the account page. A visitor has no
@@ -177,12 +186,28 @@ export function AppHeaderView({
 
 // The bar wired to the app's own state, for the screens that do not carry it
 // themselves.
-export function AppHeader() {
+export function AppHeader({
+  onRequestLeave,
+}: {
+  // Handed in by a screen that is holding a live round, so every way out of the
+  // header asks first, exactly like the phone's tab bar.
+  onRequestLeave?: (destination?: string, after?: () => void | Promise<void>) => boolean;
+} = {}) {
   const { displayName, signOut } = useAuth();
   const { avatarKey } = useAvatar();
   const { t, language, toggleLanguage } = useLanguage();
   const { toggleScheme } = useTheme();
   const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
+  const { room } = useCurrentRoom();
+
+  // One way out for every control in the bar, so none of them can skip the
+  // question the tab bar asks.
+  const go = (destination: string, after?: () => void | Promise<void>) => {
+    if (onRequestLeave?.(destination, after)) return;
+
+    if (after) void after();
+    router.push(destination as never);
+  };
 
   return (
     <AppHeaderView
@@ -193,14 +218,14 @@ export function AppHeader() {
       onChangeCode={changeCode}
       onJoin={() => void handleJoinRoom()}
       onClearError={clearError}
-      onCreateRoom={() => router.push("/create-room")}
+      onCreateRoom={() => go("/create-room")}
       languageLabel={language === "ar" ? "EN" : "عربي"}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
-      onOpenProfile={() => router.push("/profile")}
-      onSignOut={() => {
-        void signOut().then(() => router.replace("/(tabs)"));
-      }}
+      onOpenProfile={() => go("/profile")}
+      onSignOut={() => go("/(tabs)", () => signOut())}
+      inRoom={Boolean(room)}
+      onNavigate={go}
     />
   );
 }
@@ -269,12 +294,14 @@ function JoinInline({
   onChangeCode,
   onJoin,
   onClearError,
+  disabled,
 }: {
   code: string;
   joining: boolean;
   onChangeCode: (value: string) => void;
   onJoin: () => void;
   onClearError: () => void;
+  disabled?: boolean;
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -282,7 +309,7 @@ function JoinInline({
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, opacity: disabled ? 0.5 : 1 }}>
       <View
         style={{
           alignItems: "center",
@@ -298,6 +325,7 @@ function JoinInline({
         <TextInput
           value={code}
           onChangeText={onChangeCode}
+          editable={!disabled}
           onFocus={() => setFocused(true)}
           onBlur={() => {
             setFocused(false);
@@ -323,8 +351,8 @@ function JoinInline({
       <Pressable
         accessibilityRole='button'
         accessibilityLabel={t("join")}
-        onPress={joining ? undefined : onJoin}
-        disabled={joining}
+        onPress={joining || disabled ? undefined : onJoin}
+        disabled={joining || disabled}
         style={{
           height: 40,
           paddingHorizontal: spacing.md,
@@ -350,7 +378,7 @@ function JoinInline({
 }
 
 // The header's own way into a new room, next to the join field.
-function CreateRoomPill({ onPress }: { onPress: () => void }) {
+function CreateRoomPill({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
 
@@ -358,7 +386,8 @@ function CreateRoomPill({ onPress }: { onPress: () => void }) {
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={t("createRoomCta")}
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
+      disabled={disabled}
       style={{
         flexDirection: "row",
         alignItems: "center",
@@ -367,6 +396,7 @@ function CreateRoomPill({ onPress }: { onPress: () => void }) {
         paddingHorizontal: spacing.md,
         borderRadius: radius.full,
         backgroundColor: colors.primary,
+        opacity: disabled ? 0.5 : 1,
       }}
     >
       <AppText variant='labelLg' tone='onPrimary' numberOfLines={1}>
