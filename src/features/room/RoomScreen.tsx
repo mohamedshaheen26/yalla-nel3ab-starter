@@ -12,6 +12,7 @@ import {
   setRoomCustomCategories,
   setRoomRoundCategories,
   setRoomRoundDuration,
+  setRoomRoundsPerMatch,
   setRoomRoundEndMode,
 } from "@/services/rooms";
 import type { RoomCategory } from "@/types/bus";
@@ -47,6 +48,9 @@ export function RoomScreen() {
 
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const [durationSeconds, setDurationSeconds] = useState(60);
+  // 0 means the room has no limit, which is how rooms played before the
+  // rounds-per-match migration. The stepper starts at 5 for a new room.
+  const [roundsPerMatch, setRoundsPerMatch] = useState(5);
   const [categoryIds, setCategoryIds] = useState<string[]>(
     normalizeCategoryIds(null),
   );
@@ -61,6 +65,7 @@ export function RoomScreen() {
 
     setEndMode(room.round_end_mode ?? "both");
     setDurationSeconds(room.round_duration_seconds ?? 60);
+    setRoundsPerMatch(room.rounds_per_match && room.rounds_per_match > 0 ? room.rounds_per_match : 5);
     setCategoryIds(normalizeCategoryIds(room.round_categories));
     setCustomCategories(normalizeCustomCategories(room.custom_categories));
   }, [room]);
@@ -111,6 +116,29 @@ export function RoomScreen() {
       }
     },
     [room, durationSeconds, settingsSaving, t],
+  );
+
+  const changeRounds = useCallback(
+    async (rounds: number) => {
+      if (!room || settingsSaving) return;
+
+      const previous = roundsPerMatch;
+
+      setRoundsPerMatch(rounds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomRoundsPerMatch(room.id, rounds);
+      } catch (err) {
+        setRoundsPerMatch(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the rounds per match:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, roundsPerMatch, settingsSaving, t],
   );
 
   const toggleCategory = useCallback(
@@ -254,12 +282,14 @@ export function RoomScreen() {
         kicked={kicked}
         endMode={endMode}
         durationSeconds={durationSeconds}
+        roundsPerMatch={roundsPerMatch}
         categoryIds={categoryIds}
         customCategories={customCategories}
         settingsSaving={false}
         linkCopied={false}
         onChangeEndMode={noop}
         onChangeDuration={noop}
+        onChangeRounds={noop}
         onToggleCategory={noop}
         onAddCustomCategory={noop}
         onRemoveCustomCategory={noop}
@@ -290,12 +320,14 @@ export function RoomScreen() {
       kicked={kicked}
       endMode={endMode}
       durationSeconds={durationSeconds}
+      roundsPerMatch={roundsPerMatch}
       categoryIds={categoryIds}
       customCategories={customCategories}
       settingsSaving={settingsSaving}
       linkCopied={linkCopied}
       onChangeEndMode={changeEndMode}
       onChangeDuration={changeDuration}
+      onChangeRounds={changeRounds}
       onToggleCategory={toggleCategory}
       onAddCustomCategory={addCustomCategory}
       onRemoveCustomCategory={removeCustomCategory}

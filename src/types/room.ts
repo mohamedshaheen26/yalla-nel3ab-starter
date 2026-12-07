@@ -41,6 +41,8 @@ export type Room = {
   custom_categories?: RoomCategory[] | null;
   // Missing until the room_round_duration.sql migration is run.
   round_duration_seconds?: number | null;
+  // Missing until the room_rounds_per_match.sql migration is run. 0 = no limit.
+  rounds_per_match?: number | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;

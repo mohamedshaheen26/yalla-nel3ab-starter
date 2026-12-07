@@ -32,12 +32,14 @@ export type RoomViewProps = {
   kicked: boolean;
   endMode: RoundEndMode;
   durationSeconds: number;
+  roundsPerMatch: number;
   categoryIds: string[];
   customCategories: RoomCategory[];
   settingsSaving: boolean;
   linkCopied: boolean;
   onChangeEndMode: (mode: RoundEndMode) => void;
   onChangeDuration: (seconds: number) => void;
+  onChangeRounds: (rounds: number) => void;
   onToggleCategory: (id: string) => void;
   onAddCustomCategory: (label: string) => void;
   onRemoveCustomCategory: (id: string) => void;
@@ -65,12 +67,14 @@ export function RoomView({
   kicked,
   endMode,
   durationSeconds,
+  roundsPerMatch,
   categoryIds,
   customCategories,
   settingsSaving,
   linkCopied,
   onChangeEndMode,
   onChangeDuration,
+  onChangeRounds,
   onToggleCategory,
   onAddCustomCategory,
   onRemoveCustomCategory,
@@ -180,11 +184,13 @@ export function RoomView({
           <HostSettings
             endMode={endMode}
             durationSeconds={durationSeconds}
+            roundsPerMatch={roundsPerMatch}
             categoryIds={categoryIds}
             customCategories={customCategories}
             saving={settingsSaving}
             onChangeEndMode={onChangeEndMode}
             onChangeDuration={onChangeDuration}
+            onChangeRounds={onChangeRounds}
             onToggleCategory={onToggleCategory}
             onAddCustomCategory={onAddCustomCategory}
             onRemoveCustomCategory={onRemoveCustomCategory}
@@ -193,6 +199,7 @@ export function RoomView({
           <PlayerSettings
             endMode={endMode}
             durationSeconds={durationSeconds}
+            roundsPerMatch={roundsPerMatch}
             categoryIds={categoryIds}
             customCategories={customCategories}
           />
@@ -383,22 +390,26 @@ function PlayerRow({
 function HostSettings({
   endMode,
   durationSeconds,
+  roundsPerMatch,
   categoryIds,
   customCategories,
   saving,
   onChangeEndMode,
   onChangeDuration,
+  onChangeRounds,
   onToggleCategory,
   onAddCustomCategory,
   onRemoveCustomCategory,
 }: {
   endMode: RoundEndMode;
   durationSeconds: number;
+  roundsPerMatch: number;
   categoryIds: string[];
   customCategories: RoomCategory[];
   saving: boolean;
   onChangeEndMode: (mode: RoundEndMode) => void;
   onChangeDuration: (seconds: number) => void;
+  onChangeRounds: (rounds: number) => void;
   onToggleCategory: (id: string) => void;
   onAddCustomCategory: (label: string) => void;
   onRemoveCustomCategory: (id: string) => void;
@@ -459,6 +470,25 @@ function HostSettings({
               disabled={saving}
             />
           </View>
+
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: spacing.sm,
+            }}
+          >
+            <AppText variant='bodyMd'>{t("roundsCount")}</AppText>
+            <Stepper
+              value={roundsPerMatch}
+              onChange={onChangeRounds}
+              min={1}
+              max={20}
+              step={1}
+              disabled={saving}
+            />
+          </View>
           <AppText variant='labelSm' tone='muted'>
             {t("roundDurationHint")}
           </AppText>
@@ -509,11 +539,13 @@ function HostSettings({
 function PlayerSettings({
   endMode,
   durationSeconds,
+  roundsPerMatch,
   categoryIds,
   customCategories,
 }: {
   endMode: RoundEndMode;
   durationSeconds: number;
+  roundsPerMatch: number;
   categoryIds: string[];
   customCategories: RoomCategory[];
 }) {
@@ -536,6 +568,11 @@ function PlayerSettings({
         <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
           <AppText variant='bodyMd'>{t("roundDuration")}</AppText>
           <Badge label={`${durationSeconds} ${t("secondsShort")}`} tone='primary' />
+        </View>
+
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+          <AppText variant='bodyMd'>{t("roundsCount")}</AppText>
+          <Badge label={String(roundsPerMatch)} tone='primary' />
         </View>
 
         <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>

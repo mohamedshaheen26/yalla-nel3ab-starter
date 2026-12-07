@@ -119,6 +119,20 @@ export async function setRoomRoundDuration(
   if (error) throw error;
 }
 
+// How many rounds a match lasts. The room_rounds_per_match.sql migration owns
+// the column; 0 means no limit.
+export async function setRoomRoundsPerMatch(
+  roomId: string,
+  rounds: number,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_rounds_per_match", {
+    p_room_id: roomId,
+    p_rounds: rounds,
+  });
+
+  if (error) throw error;
+}
+
 // The categories the host typed himself, from room_custom_categories.sql.
 export async function setRoomCustomCategories(
   roomId: string,

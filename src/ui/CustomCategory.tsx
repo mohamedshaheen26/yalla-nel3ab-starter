@@ -67,7 +67,7 @@ export function AddCategoryRow({
   const { colors } = useTheme();
 
   return (
-    <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+    <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, width: "100%" }}>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -79,6 +79,7 @@ export function AddCategoryRow({
         onSubmitEditing={onAdd}
         style={{
           flex: 1,
+          minWidth: 0,
           height: 44,
           paddingHorizontal: spacing.md,
           borderRadius: radius.md,
@@ -97,7 +98,7 @@ export function AddCategoryRow({
         fullWidth={false}
         disabled={disabled || value.trim().length === 0}
         onPress={onAdd}
-        style={{ minWidth: 96, minHeight: 44 }}
+        style={{ minWidth: 84, minHeight: 44, flexShrink: 0 }}
       />
     </View>
   );
