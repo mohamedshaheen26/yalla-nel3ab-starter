@@ -51,19 +51,12 @@ s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
   rounds_per_match.
 - Create-room should pass 5 by default so a new room is a five-round match.
 
-**Round results (s26)**
-1. Podium: three cards, first place centred with a primary border and a larger avatar,
-   "الأول" / "الثاني" / "الثالث" pills, the score in large primary mono, a rank badge on
-   the avatar. The app renders rows instead.
-2. Answers card: design has player tabs (كريم (أنت) / ندى / يوسف / سلمى) that show one
-   player's answers at a time, each row with a points chip at the left ("10+", "5+"), and
-   a "45+" badge in the card header. The app stacks every player's answers.
-
-**Final results (s27)**
-1. Same podium, with a "البطل" pill on the winner.
-2. The totals table: "مجموع الجولات (5 جولات)" with a "المجموع" chip, five per-round score
-   chips plus the total per row (winner row pink, others green). The app's rows are
-   simpler.
+**Round results and final results: fixed.** Podium cards (winner centred, primary border,
+big primary mono score, place pill, numbered avatar badge), player tabs showing one
+player at a time with +10 / +5 / +0 chips, the "البطل" pill on the final podium, the
+per-round totals table with the winner's row outlined, and the language and theme pills
+in both headers. The round screen's primary button now starts the next round through
+start_next_bus_round.
 
 **Profile (s28)**
 1. Header: avatar tile at the right, "حسابي" with "العبها! • الملف الشخصي" under it, EN and
