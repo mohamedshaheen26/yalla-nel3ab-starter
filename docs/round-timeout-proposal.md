@@ -1,5 +1,8 @@
 # A round that ends when its clock runs out, without a client
 
+> Approved and written up as SQL: run `supabase/close_overdue_bus_rounds.sql`.
+> The notes below are the reasoning behind it.
+
 ## What happens now
 
 The countdown lives in the players' browsers. `useRoundTimer` counts down from
