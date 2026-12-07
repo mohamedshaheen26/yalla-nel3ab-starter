@@ -1,14 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { BUS_CATEGORIES } from "@/constants/busCategories";
-import { useAvatar } from "@/lib/avatar";
 import { formatRoomCode } from "@/lib/roomCode";
-import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
-import { CONTENT_MAX_WIDTH, useIsDesktop } from "@/theme/breakpoints";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { withYouTag } from "@/lib/youTag";
 import { AppHeader } from "@/ui/AppHeader";
@@ -214,11 +212,11 @@ export function RoomView({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen
-        scroll
-        edges={["top"]}
-        bleedTop={<RoomHeader room={room} onBack={() => onRequestLeave("/")} />}
-      >
+      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {/* The phone keeps the room's own bar, the way back and the title and
+            nothing else: the code is already large in the invite card, and the
+            two switches live on the account page. The web wears the site bar. */}
+        {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={() => onRequestLeave("/")} />}
         <View
           style={{
             paddingHorizontal: isDesktop ? spacing.lg : spacing.md,
@@ -256,178 +254,6 @@ export function RoomView({
 
 function hostName(players: RoomPlayer[]) {
   return players.find((player) => player.is_host)?.display_name ?? "صاحب الغرفة";
-}
-
-// The room's own bar, the way the design draws it: the way back and the room's
-// name on the phone, and on the web also the line under the name, the code, the
-// two switches and the player. It runs edge to edge above the page column.
-function RoomHeader({ room, onBack }: { room: Room; onBack: () => void }) {
-  const { t, language, toggleLanguage } = useLanguage();
-  const { colors, isDark, toggleScheme } = useTheme();
-  const isDesktop = useIsDesktop();
-  const { user, displayName } = useAuth();
-  const { avatarKey } = useAvatar();
-  const { width } = useWindowDimensions();
-
-  const columnWidth = Math.min(CONTENT_MAX_WIDTH, Math.max(0, width - spacing.xl * 2));
-  const signedIn = Boolean(user);
-  const backIcon: IconName = language === "ar" ? "arrow-forward" : "arrow-back";
-
-  return (
-    <View
-      style={{
-        width: "100%",
-        borderBottomWidth: 1,
-        borderBottomColor: colors.outlineVariant,
-        backgroundColor: colors.containerLowest,
-      }}
-    >
-      <View
-        style={{
-          width: isDesktop ? columnWidth : "100%",
-          maxWidth: CONTENT_MAX_WIDTH,
-          alignSelf: "center",
-          flexDirection: "row",
-          alignItems: "center",
-          gap: isDesktop ? spacing.md : spacing.sm,
-          paddingHorizontal: isDesktop ? 0 : spacing.md,
-          paddingVertical: isDesktop ? spacing.md : spacing.sm,
-        }}
-      >
-        {isDesktop ? (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={t("backToGames")}
-            onPress={onBack}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: colors.outlineVariant,
-              backgroundColor: colors.containerLowest,
-              flexShrink: 0,
-            }}
-          >
-            <Icon name={backIcon} size={20} />
-            <AppText variant='labelLg' numberOfLines={1}>
-              {t("backToGames")}
-            </AppText>
-          </Pressable>
-        ) : (
-          <IconButton icon={backIcon} label={t("backToGames")} onPress={onBack} />
-        )}
-
-        <View style={{ flexShrink: 1, gap: 2 }}>
-          <AppText variant={isDesktop ? "titleLg" : "titleMd"} numberOfLines={2}>
-            {t("roomTitle")}
-          </AppText>
-          {isDesktop ? (
-            <AppText variant='labelSm' tone='muted' numberOfLines={1}>
-              {t("roomSubtitle")}
-            </AppText>
-          ) : null}
-        </View>
-
-        <View style={{ flex: 1, minWidth: spacing.sm }} />
-
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <HeaderSwitch
-            icon={isDark ? "light-mode" : "dark-mode"}
-            label={t("theme")}
-            onPress={toggleScheme}
-          />
-          <HeaderSwitch
-            label={language === "ar" ? "EN" : "عربي"}
-            onPress={toggleLanguage}
-            mono
-          />
-
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              paddingHorizontal: isDesktop ? spacing.md : spacing.sm,
-              paddingVertical: isDesktop ? 6 : 4,
-              borderRadius: radius.full,
-              borderWidth: 1,
-              borderColor: colors.outlineVariant,
-              backgroundColor: colors.container,
-            }}
-          >
-            {isDesktop ? (
-              <AppText variant='labelMd' tone='muted' numberOfLines={1}>
-                {t("roomCodeShort")}
-              </AppText>
-            ) : null}
-            <AppText variant='monoMd' tone='primary' numberOfLines={1}>
-              {formatRoomCode(room.code)}
-            </AppText>
-          </View>
-
-          {isDesktop && signedIn ? (
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={displayName ?? t("player")}
-              onPress={() => router.push("/profile")}
-              style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, flexShrink: 0 }}
-            >
-              <Avatar avatarKey={avatarKey} size={36} />
-              <AppText variant='labelMd' numberOfLines={1} style={{ maxWidth: 110 }}>
-                {displayName ?? t("player")}
-              </AppText>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-// A small round switch in the room's bar: the theme and the language.
-function HeaderSwitch({
-  icon,
-  label,
-  mono,
-  onPress,
-}: {
-  icon?: IconName;
-  label: string;
-  mono?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-
-  return (
-    <Pressable
-      accessibilityRole='button'
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={{
-        minWidth: 34,
-        height: 34,
-        paddingHorizontal: mono ? spacing.sm : 0,
-        borderRadius: radius.full,
-        borderWidth: 1,
-        borderColor: colors.outlineVariant,
-        backgroundColor: colors.containerLowest,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {icon ? (
-        <Icon name={icon} size={18} />
-      ) : (
-        <AppText variant='monoMd' numberOfLines={1}>
-          {label}
-        </AppText>
-      )}
-    </Pressable>
-  );
 }
 
 function InviteCard({

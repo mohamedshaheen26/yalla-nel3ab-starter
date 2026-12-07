@@ -362,6 +362,7 @@ The start button reads ابدأ اللعب الآن (N لاعبين) with the co
 only draws the state where everyone is ready; until they are the button is disabled and the line
 under it says the room is waiting for them.
 
-The room's top bar is the room's own, not the app's: the way back and the room's name, and on the web
-the line under the name, the code pill, the two switches and the player. The app bar's join field and
-its way into a new room do not belong on this page, and the export does not draw them.
+The match stops at the body. The phone keeps the room's own bar, the way back and the title and
+nothing else, and the web keeps the site's bar, both as he asked for them; the export's own room
+header, with its code pill, its line under the name and its switches, is not used, and neither is the
+export's missing bottom bar. The phone's tab bar stays on the lobby and on the round.
