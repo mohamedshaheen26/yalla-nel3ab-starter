@@ -255,7 +255,7 @@ name in their header comments, which nothing reads.
 The change-password card is the export's, and it is where the link in the recovery mail lands:
 the address is set as the reset redirect, the card reads the tokens the link carries, drops them
 from the address bar so a refresh cannot replay them, and swaps the form for the note once the
-password is saved. Supabase does not check the old password, so a signed-in player's card checks
-it the only way it can, by signing in with it before the change; a recovery link leaves that field
-out, because the password being replaced is the one nobody remembers. A link that arrives without
-a session says it has expired and offers a new one, which the export has no frame for.
+password is saved. The card has no field for the old password, by his call: the player who comes
+from a recovery link does not know it, and Supabase does not ask for it, so the export's "كلمة
+المرور الحالية" is gone from the card in every case. A link that arrives without a session says it
+has expired and offers a new one, which the export has no frame for.

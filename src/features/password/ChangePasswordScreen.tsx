@@ -13,10 +13,10 @@ import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 
-// The card from the design: the current password, the new one twice, then the
-// note once it is saved. It is also where the recovery mail lands, and there the
-// current password is the one thing the player cannot know, so that field is
-// left out when a recovery link brought them here.
+// The card from the design: the new password twice, then the note once it is
+// saved. It is also where the recovery mail lands. There is no field for the old
+// password, by his call: the player who comes from a recovery link does not know
+// it, and Supabase does not ask for it.
 function readRecoveryTokens() {
   if (typeof window === "undefined") return null;
 
@@ -35,15 +35,13 @@ function readRecoveryTokens() {
 export function ChangePasswordScreen() {
   const { t } = useLanguage();
   const { colors } = useTheme();
-  const { session, loading, restoreSession, changePassword, signIn } = useAuth();
+  const { session, loading, restoreSession, changePassword } = useAuth();
 
-  const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [recovery, setRecovery] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -54,7 +52,6 @@ export function ChangePasswordScreen() {
       return;
     }
 
-    setRecovery(true);
     void restoreSession(tokens.accessToken, tokens.refreshToken)
       .then(() => {
         // The tokens sit in the address bar; drop them so a refresh does not
@@ -70,11 +67,6 @@ export function ChangePasswordScreen() {
   async function save() {
     setError("");
 
-    if (!recovery && !current) {
-      setError(t("enterCurrentPassword"));
-      return;
-    }
-
     if (next.length < 6) {
       setError(t("passwordTooShort"));
       return;
@@ -87,18 +79,6 @@ export function ChangePasswordScreen() {
 
     try {
       setBusy(true);
-
-      // Supabase does not ask for the old password, so the card checks it the
-      // only way it can: by signing in with it first. A recovery link has no
-      // old password to check.
-      if (!recovery && session?.user.email) {
-        try {
-          await signIn(session.user.email, current);
-        } catch {
-          setError(t("currentPasswordWrong"));
-          return;
-        }
-      }
 
       await changePassword(next);
 
@@ -164,21 +144,6 @@ export function ChangePasswordScreen() {
         </View>
       ) : (
         <>
-          {recovery ? null : (
-            <AuthField
-              label={t("currentPassword")}
-              value={current}
-              onChangeText={(value) => {
-                setCurrent(value);
-                setError("");
-              }}
-              placeholder='••••••••'
-              icon='lock'
-              latin
-              secure
-            />
-          )}
-
           <AuthField
             label={t("newPassword")}
             value={next}
