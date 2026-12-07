@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -295,7 +296,11 @@ export default function BusCompleteScreen() {
             {finishing ? (
               <ActivityIndicator color='#fff' />
             ) : (
-              <Text style={styles.buttonText}>🚌 أتوبيس كومبليت!</Text>
+              <View style={styles.finishButtonRow}>
+                <MaterialCommunityIcons name='bus' size={18} color='#FFFFFF' />
+
+                <Text style={styles.buttonText}>أتوبيس كومبليت!</Text>
+              </View>
             )}
           </Pressable>
         </>
@@ -396,6 +401,11 @@ const styles = StyleSheet.create({
     padding: 17,
     borderRadius: 14,
     alignItems: "center",
+  },
+  finishButtonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   buttonText: {
     color: "#fff",

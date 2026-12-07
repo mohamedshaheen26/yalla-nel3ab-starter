@@ -1,8 +1,9 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { createRoom, type GameType } from "@/services/rooms";
 import { colors } from "@/theme";
 import { router } from "expo-router";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -18,9 +19,13 @@ export default function CreateRoomScreen() {
   const [selected, setSelected] = useState<GameType>("bus_complete");
   const [loading, setLoading] = useState(false);
 
-  const options: { id: GameType; label: string; icon: string }[] = [
-    { id: "bus_complete", label: t("busComplete"), icon: "🚌" },
-    { id: "spy", label: t("spy"), icon: "🕵️" },
+  const options: {
+    id: GameType;
+    label: string;
+    icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  }[] = [
+    { id: "bus_complete", label: t("busComplete"), icon: "bus" },
+    { id: "spy", label: t("spy"), icon: "incognito" },
   ];
 
   const handleCreateRoom = async () => {
@@ -60,7 +65,12 @@ export default function CreateRoomScreen() {
           onPress={() => setSelected(item.id)}
           style={[styles.option, selected === item.id && styles.selected]}
         >
-          <Text style={styles.icon}>{item.icon}</Text>
+          <MaterialCommunityIcons
+            name={item.icon}
+            size={24}
+            color={colors.text}
+            style={styles.icon}
+          />
           <Text style={styles.label}>{item.label}</Text>
           <Text style={styles.check}>{selected === item.id ? "✓" : ""}</Text>
         </Pressable>
@@ -115,7 +125,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   icon: {
-    fontSize: 26,
+    width: 26,
   },
   label: {
     color: colors.text,
