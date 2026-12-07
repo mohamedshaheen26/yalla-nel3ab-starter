@@ -7,6 +7,7 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   signInAsGuest: () => Promise<void>;
+  updateDisplayName: (name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -64,9 +65,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signInAsGuest() {
+    // Already signed in (for example a retry after the name could not be
+    // saved): keep the same anonymous user instead of creating another one.
+    const { data: current } = await supabase.auth.getSession();
+
+    if (current.session?.user) {
+      await ensureGuestDisplayName(current.session.user);
+      return;
+    }
+
     const { data, error } = await supabase.auth.signInAnonymously();
     if (error) throw error;
     if (data.user) await ensureGuestDisplayName(data.user);
+  }
+
+  async function updateDisplayName(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    if (!data.user) throw new Error("Authentication required");
+
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ display_name: trimmed })
+      .eq("id", data.user.id);
+
+    if (updateError) throw updateError;
   }
   async function signIn(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -81,7 +107,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }
 
-  return <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signInAsGuest, signIn, signUp, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{
+      session,
+      user: session?.user ?? null,
+      loading,
+      signInAsGuest,
+      updateDisplayName,
+      signIn,
+      signUp,
+      signOut,
+    }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const value = useContext(AuthContext);
