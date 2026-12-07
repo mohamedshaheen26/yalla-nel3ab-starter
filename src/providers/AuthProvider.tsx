@@ -4,7 +4,6 @@ import { Platform } from "react-native";
 import { GENERATED_GUEST_NAME } from "@/constants/guestName";
 import { applyProfileAvatar, defaultAvatarKey } from "@/lib/avatar";
 import { guestDisplayName } from "@/lib/guestName";
-import { markOAuthReturn } from "@/lib/oauthReturn";
 import { supabase } from "@/lib/supabase";
 
 type AuthContextValue = {
@@ -26,6 +25,10 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+// Guards the first guest sign-in against a second pass that starts before the
+// first one has landed.
+let startingGuest = false;
 
 // Every account has a profile row: the database trigger writes one when the
 // account is made, and this repairs an account that was made before it.
@@ -117,32 +120,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+
+      // The app opens on the home page, so a visitor who has never signed in
+      // starts as a guest and can play at once; the bar offers the way into a
+      // real account.
+      if (!data.session && !startingGuest) {
+        startingGuest = true;
+        try {
+          await signInAsGuest();
+        } finally {
+          startingGuest = false;
+        }
+      }
+
+      const { data: current } = await supabase.auth.getSession();
+
+      setSession(current.session);
       setLoading(false);
 
-      if (data.session?.user) {
-        await ensureProfileRow(data.session.user);
-        await ensureGuestDisplayName(data.session.user);
-        setDisplayName(await loadProfile(data.session.user));
+      if (current.session?.user) {
+        await ensureGuestDisplayName(current.session.user);
+        setDisplayName(await loadProfile(current.session.user));
       }
-    });
+    })();
+
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       setLoading(false);
 
+      if (!nextSession) {
+        // Signed out from the player menu: the app stays usable, so the player
+        // comes back as a guest rather than landing on a dead screen. Deferred,
+        // because the client does not take another call from inside this one.
+        setDisplayName(null);
+        setTimeout(() => {
+          void signInAsGuest().catch(() => undefined);
+        }, 0);
+        return;
+      }
+
       // A new account gets its row here too, so the name and the avatar are on
       // the account from the first moment it is signed in.
       void (async () => {
-        if (nextSession?.user) await ensureProfileRow(nextSession.user);
+        if (nextSession.user) await ensureProfileRow(nextSession.user);
 
-        const name = await loadProfile(nextSession?.user ?? null);
+        const name = await loadProfile(nextSession.user);
 
         // A name the player typed a moment ago outranks a read that started
         // before it was saved, so an empty read only clears the name when
         // nobody is signed in.
         if (name) setDisplayName(name);
-        else if (!nextSession?.user) setDisplayName(null);
       })();
     });
     return () => listener.subscription.unsubscribe();
@@ -222,10 +251,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }
   async function signInWithGoogle() {
-    // The trip back lands on the app's own address; the note is what tells that
-    // load to finish on the home page.
-    markOAuthReturn();
-
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {

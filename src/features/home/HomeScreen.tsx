@@ -35,7 +35,7 @@ export function HomeScreen() {
       onToggleTheme={toggleScheme}
       onOpenProfile={() => router.push("/profile")}
       onSignOut={() => {
-        void signOut().then(() => router.replace("/(auth)"));
+        void signOut().then(() => router.replace("/(tabs)"));
       }}
     />
   );

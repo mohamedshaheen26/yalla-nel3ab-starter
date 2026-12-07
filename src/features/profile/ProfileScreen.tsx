@@ -143,7 +143,7 @@ export function ProfileScreen() {
       onToggleLanguage={toggleLanguage}
       onToggleSound={sound.toggle}
       onSignOut={() => {
-        void signOut().then(() => router.replace("/(auth)"));
+        void signOut().then(() => router.replace("/(tabs)"));
       }}
       // A past match has no page of its own yet; the room it happened in is the
       // closest real destination.

@@ -225,12 +225,11 @@ sets a new password is the one page the client keeps its hands off, because that
 its own recovery link. On the phone build it says it is web only for now, because the
 return trip from Google needs a deep link back into the app.
 
-"نسيت كلمة المرور؟" asks Supabase to mail a recovery link. There is no screen to set a new
-password yet, so the link in the mail lands in the app with nothing to fill in; that screen is
-new work the design does not cover.
+"نسيت كلمة المرور؟" asks Supabase to mail a recovery link, and the mail's link lands on the card
+that sets the new password.
 
 The card has no back arrow, as the export draws it: the browser's back button and the phone's own
-back gesture are the way out to the welcome screen.
+back gesture are the way out to the home page.
 
 Heights follow the export's padding for the fields and the Google button; the primary button keeps
 the app's 48 so it matches every other primary button.
@@ -263,13 +262,14 @@ from a recovery link does not know it, and Supabase does not ask for it, so the 
 المرور الحالية" is gone from the card in every case. A link that arrives without a session says it
 has expired and offers a new one, which the export has no frame for.
 
-## The welcome screen is the way in
+## The home page is the entry
 
-The app opens on the welcome screen, signed in or not, on the phone and on the web: the site used
-to send a signed-in visitor straight to the home page, and he wants the welcome screen instead.
-The one load that still finishes on the home page is the return trip from Google, because the
-player has just signed in there and the welcome screen is where they set out from.
+The app opens on the home page, on the phone and on the web, and the welcome screen is gone, at his
+word: it made a visitor choose between playing as a guest and signing in before they had seen
+anything. A visitor with no account is signed in as a guest on the way to the page, so the room
+buttons work at once, and the bar's last slot carries "تسجيل الدخول" in the place where a player
+with an account has their picture and name. Signing out puts the player back on the home page as a
+new guest rather than on an empty screen.
 
-On a wide window the welcome card was as wide as the page column. It now keeps the account cards'
-448 and their corner and padding, under the same brand bar as the sign-in card it leads to, so the
-first screen reads as the same kind of object. The phone frame is untouched.
+The one thing the welcome screen did that nothing does now is ask a guest for their name. A guest
+starts as "لاعب XXXX" taken from the account id, and the account page is where they change it.

@@ -59,6 +59,11 @@ export function AppHeaderView({
   const showPlayerName = width >= 1120;
   const compact = width < 1120;
 
+  const { user } = useAuth();
+  // The bar's last slot: the player when there is an account behind them, and
+  // the way into one when they are playing as a guest.
+  const signedIn = Boolean(user && !user.is_anonymous);
+
   return (
     <View
       style={{
@@ -123,14 +128,18 @@ export function AppHeaderView({
         {isDesktop ? <LangCircle label={languageLabel} onPress={onToggleLanguage} /> : null}
 
         {isDesktop ? (
-          <PlayerMenu
-            playerName={playerName}
-            avatarKey={avatarKey}
-            showName={showPlayerName}
-            onOpenProfile={onOpenProfile}
-            onSignOut={onSignOut}
-          />
-        ) : (
+          signedIn ? (
+            <PlayerMenu
+              playerName={playerName}
+              avatarKey={avatarKey}
+              showName={showPlayerName}
+              onOpenProfile={onOpenProfile}
+              onSignOut={onSignOut}
+            />
+          ) : (
+            <SignInPill onPress={() => router.push("/(auth)/login")} />
+          )
+        ) : signedIn ? (
           // The phone has no menu: the player is a straight way into the account
           // page, so no chevron that would promise one.
           <Pressable
@@ -152,6 +161,8 @@ export function AppHeaderView({
               {playerName}
             </AppText>
           </Pressable>
+        ) : (
+          <SignInPill compact onPress={() => router.push("/(auth)/login")} />
         )}
       </View>
     </View>
@@ -182,7 +193,7 @@ export function AppHeader() {
       onToggleTheme={toggleScheme}
       onOpenProfile={() => router.push("/profile")}
       onSignOut={() => {
-        void signOut().then(() => router.replace("/(auth)"));
+        void signOut().then(() => router.replace("/(tabs)"));
       }}
     />
   );
@@ -356,6 +367,37 @@ function CreateRoomPill({ onPress }: { onPress: () => void }) {
         {t("createRoomCta")}
       </AppText>
       <Icon name='add-circle' size={18} tone='onPrimary' />
+    </Pressable>
+  );
+}
+
+// The way into an account, in the slot the player's own button takes once they
+// have one.
+function SignInPill({ onPress, compact }: { onPress: () => void; compact?: boolean }) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={t("signIn")}
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height: compact ? 36 : 40,
+        paddingHorizontal: compact ? spacing.sm : spacing.md,
+        borderRadius: radius.full,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.containerLow,
+      }}
+    >
+      <Icon name='person' size={18} tone='primary' />
+      <AppText variant='labelLg' numberOfLines={1}>
+        {t("signIn")}
+      </AppText>
     </Pressable>
   );
 }
