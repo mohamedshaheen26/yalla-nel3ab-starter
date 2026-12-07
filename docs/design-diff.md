@@ -186,3 +186,17 @@ one; the nav and the games page keep كل الألعاب.
 The account page's name stands alone. The export puts a short code, the player's tag, in a
 pill beside the name; it is gone, by his call, so the identity card shows the name and the
 level and nothing else.
+
+The account page is the export's two columns: the identity card and the three totals in the
+wide column, the settings and the last matches in the narrow one, the title above them. On
+the phone it is one column in the same order.
+
+Two places follow his words over the export's pill text: the settings rows show the current
+value (نهاري / ليلي, العربية / English, مفعّل / مقفول) rather than the export's "تبديل" and
+"AR / EN", because he asked for the value. "النتائج النهائية" in the matches card is plain
+text, not the export's link, since there is no past-match results page to open. The sign-out
+button sits at the foot of the phone page only; on the web it lives in the menu under the
+avatar, where the export leaves it.
+
+The sound-effects switch stores a preference and nothing plays a sound yet: the app has no
+audio at all, so it is a real setting waiting for the first sound.

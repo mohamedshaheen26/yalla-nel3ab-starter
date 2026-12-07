@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { saveAvatarForUser, useAvatar } from "@/lib/avatar";
+import { useSoundEffects } from "@/lib/sound";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { getProfileStats, getRecentMatches, type ProfileStats, type RecentMatch } from "@/services/profile";
@@ -24,6 +25,7 @@ export function ProfileScreen() {
   const { t, language, toggleLanguage } = useLanguage();
   const { isDark, toggleScheme } = useTheme();
   const { avatarKey, setAvatarKey } = useAvatar();
+  const sound = useSoundEffects();
 
   const [draftName, setDraftName] = useState(displayName ?? "");
   const [saving, setSaving] = useState(false);
@@ -88,7 +90,6 @@ export function ProfileScreen() {
   return (
     <ProfileView
       playerName={displayName ?? t("player")}
-      isGuest={Boolean(user?.is_anonymous)}
       avatarKey={avatarKey}
       draftName={draftName}
       saving={saving}
@@ -99,6 +100,7 @@ export function ProfileScreen() {
       matchesLoading={matchesLoading}
       isDark={isDark}
       languageLabel={language === "ar" ? "العربية" : "English"}
+      soundEnabled={sound.enabled}
       onChangeName={(value) => {
         setDraftName(value);
         setError(null);
@@ -115,6 +117,7 @@ export function ProfileScreen() {
       }}
       onToggleTheme={toggleScheme}
       onToggleLanguage={toggleLanguage}
+      onToggleSound={sound.toggle}
       onSignOut={() => {
         void signOut().then(() => router.replace("/(auth)"));
       }}

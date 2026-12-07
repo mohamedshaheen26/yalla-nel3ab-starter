@@ -19,6 +19,10 @@ export type RecentMatch = {
   // The points this player scored in that match, from the match's stored
   // totals (match_scores.sql). Null until the match has totals.
   score?: number | null;
+  // Where the player finished in that match, and how many rounds it lasted.
+  // Both are null when the match has no stored totals.
+  rank?: number | null;
+  rounds?: number | null;
 };
 
 type AnswerRow = { round_id: string; user_id: string; score: number | null };
@@ -112,14 +116,18 @@ export async function getRecentMatches(
   const rooms = data ?? [];
 
   // The match totals live on the session, so one extra read gives every row its
-  // score. Without match_scores.sql the column is missing and every score stays
-  // null, which the list already handles.
-  const scoresByRoom = new Map<string, number>();
+  // score, the place the player finished in, and the match's last session.
+  // Without match_scores.sql the column is missing and every score stays null,
+  // which the list already handles.
+  const scoreByRoom = new Map<string, number>();
+  const rankByRoom = new Map<string, number>();
+  const roundsByRoom = new Map<string, number>();
+  const lastSessionByRoom = new Map<string, string>();
 
   try {
     const { data: sessions, error: sessionsError } = await supabase
       .from("game_sessions")
-      .select("room_id, player_totals, started_at")
+      .select("id, room_id, player_totals, started_at")
       .in("room_id", roomIds)
       .order("started_at", { ascending: true });
 
@@ -132,9 +140,40 @@ export async function getRecentMatches(
       // Later sessions overwrite earlier ones, so the row shows the last match
       // played in that room.
       if (typeof score === "number") {
-        scoresByRoom.set(session.room_id as string, score);
+        const roomId = session.room_id as string;
+        // Everyone with more points finished above this player, so the place is
+        // one past them. Ties share a place, as they do in the results table.
+        const ahead = Object.entries(totals).filter(
+          ([other, points]) => other !== userId && typeof points === "number" && points > score,
+        ).length;
+
+        scoreByRoom.set(roomId, score);
+        rankByRoom.set(roomId, ahead + 1);
+        if (session.id) lastSessionByRoom.set(roomId, session.id as string);
       }
     });
+
+    // How many rounds that last match actually played.
+    const sessionIds = [...lastSessionByRoom.values()];
+
+    if (sessionIds.length > 0) {
+      const { data: rounds, error: roundsError } = await supabase
+        .from("game_rounds")
+        .select("session_id")
+        .in("session_id", sessionIds);
+
+      if (roundsError) throw roundsError;
+
+      const roomBySession = new Map(
+        [...lastSessionByRoom.entries()].map(([roomId, sessionId]) => [sessionId, roomId]),
+      );
+
+      (rounds ?? []).forEach((round) => {
+        const roomId = roomBySession.get(round.session_id as string);
+
+        if (roomId) roundsByRoom.set(roomId, (roundsByRoom.get(roomId) ?? 0) + 1);
+      });
+    }
   } catch (err) {
     console.warn("Could not read the match totals:", err);
   }
@@ -145,6 +184,8 @@ export async function getRecentMatches(
     gameType: room.game_type as GameType,
     status: room.status as RoomStatus,
     createdAt: room.created_at as string,
-    score: scoresByRoom.get(room.id as string) ?? null,
+    score: scoreByRoom.get(room.id as string) ?? null,
+    rank: rankByRoom.get(room.id as string) ?? null,
+    rounds: roundsByRoom.get(room.id as string) ?? null,
   }));
 }
