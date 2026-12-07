@@ -122,6 +122,7 @@ on mobile (s04, s22). The join button reads "انضم بكود" and the field's 
 ## Rounds per match
 
 He asked for a fixed choice instead of a typed number: the room screen's "عدد الجولات"
-is now a row of three options, 3 / 5 / 7, in its own card under the round length. A room
+is now a row of three options, 3 / 5 / 7, in a card of its own that sits beside the round
+length. A room
 created before this keeps its stored number as a fourth option so the host can see what it
 is set to and move it onto one of the three. New rooms are still five rounds.

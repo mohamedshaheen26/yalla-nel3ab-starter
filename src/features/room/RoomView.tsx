@@ -465,7 +465,7 @@ function HostSettings({
 
       </Card>
 
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.sm }}>
         <SettingStepper
           label={t("roundDuration")}
           value={durationSeconds}
@@ -475,19 +475,19 @@ function HostSettings({
           step={15}
           disabled={saving}
         />
-      </View>
 
-      <Card style={{ gap: spacing.sm }}>
-        <AppText variant='labelMd' tone='muted'>
-          {t("roundsCount")}
-        </AppText>
-        <Segmented
-          value={String(roundsPerMatch)}
-          onChange={(next) => onChangeRounds(Number(next))}
-          disabled={saving}
-          options={roundsOptions(roundsPerMatch)}
-        />
-      </Card>
+        <Card style={{ flex: 1, gap: spacing.sm }}>
+          <AppText variant='labelMd' tone='muted' numberOfLines={1}>
+            {t("roundsCount")}
+          </AppText>
+          <Segmented
+            value={String(roundsPerMatch)}
+            onChange={(next) => onChangeRounds(Number(next))}
+            disabled={saving}
+            options={roundsOptions(roundsPerMatch)}
+          />
+        </Card>
+      </View>
 
       <Card style={{ gap: spacing.sm }}>
         <AppText variant='labelMd' tone='muted'>
