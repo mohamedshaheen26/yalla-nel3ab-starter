@@ -168,3 +168,7 @@ The games page was carrying only a title and the nav, so it now uses the same ba
 brand, nav, join field, create room, theme and language, player. Its title and subtitle
 moved into the page as the heading above the cards, and the profile page does the same.
 Room, results and create-room keep their own headers, which come from their exports.
+
+The phone's player is not a menu: tapping the avatar and name goes straight to the account
+page, and it carries no chevron that would promise a dropdown. The menu with حسابي and
+تسجيل الخروج stays on the desktop bar.

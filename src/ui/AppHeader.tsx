@@ -10,6 +10,7 @@ import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
+import { Avatar } from "@/ui/Avatar";
 import { LogoBadge } from "@/ui/Button";
 import { DesktopNav } from "@/ui/DesktopNav";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -130,7 +131,12 @@ export function AppHeaderView({
             onSignOut={onSignOut}
           />
         ) : (
-          <View
+          // The phone has no menu: the player is a straight way into the account
+          // page, so no chevron that would promise one.
+          <Pressable
+            accessibilityRole='button'
+            accessibilityLabel={playerName}
+            onPress={onOpenProfile}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -141,13 +147,11 @@ export function AppHeaderView({
               backgroundColor: colors.container,
             }}
           >
-            <PlayerMenu
-              playerName={playerName}
-              avatarKey={avatarKey}
-              onOpenProfile={onOpenProfile}
-              onSignOut={onSignOut}
-            />
-          </View>
+            <Avatar avatarKey={avatarKey} size={28} />
+            <AppText variant='labelMd' numberOfLines={1} style={{ maxWidth: 90 }}>
+              {playerName}
+            </AppText>
+          </Pressable>
         )}
       </View>
     </View>
