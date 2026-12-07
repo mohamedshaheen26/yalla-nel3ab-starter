@@ -245,3 +245,9 @@ in that mail lands on to set a new password; the design has no screen for it.
 The three account cards now share one frame and one field: the brand bar, the centred card with
 its icon tile and heading, and the field with the icon on the reading start side and the eye on a
 password. They cannot drift apart from each other.
+
+The app's name is العبها! / El3abha! everywhere. The English dictionary used to call it Yalla
+Nel3ab, and the app's own name, which the browser tab and the home screen show, was يلا نلعب. The
+web tab now follows the language on screen. The project's slug, its deep-link scheme and the
+store identifiers still say yalla-nel3ab, because changing those changes the app's identity and
+any address already pointing at it.

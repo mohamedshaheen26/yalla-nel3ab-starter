@@ -284,7 +284,7 @@ const translations = {
     noMatchesHint: "أول ما تلعب جولة هتظهر هنا.",
   },
   en: {
-    appName: "Yalla Nel3ab",
+    appName: "El3abha!",
     appNameLatin: "El3abha",
     tagline: "Games online with your friends",
     playAsGuest: "Continue as guest",
@@ -595,6 +595,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    // The browser tab carries the brand in the language on screen.
+    document.title = language === "ar" ? "العبها!" : "El3abha!";
   }, [language]);
 
   const value = useMemo(
