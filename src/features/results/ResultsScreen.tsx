@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
@@ -29,7 +30,10 @@ export function ResultsScreen() {
     handleStartNextRound,
     starting,
     isHost,
+    roundContext,
   } = useRoundResults();
+
+  useRoomClosed(roundContext?.roomId, "results");
 
   if (!round && (loading || error)) {
     return (

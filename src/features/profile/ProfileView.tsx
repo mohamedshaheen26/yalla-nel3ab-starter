@@ -7,7 +7,7 @@ import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Avatar, AVATARS } from "@/ui/Avatar";
-import { Button } from "@/ui/Button";
+import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -68,51 +68,49 @@ export function ProfileView({
 
   return (
     <Screen scroll edges={["top"]}>
-      <ScreenHeader title={t("profile")} subtitle={t("profileSubtitle")} />
+      <ScreenHeader
+        title={t("profile")}
+        subtitle={t("profileSubtitle")}
+        actions={
+          <>
+            <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>
+              <AppText variant='labelMd' tone='muted'>
+                {languageLabel}
+              </AppText>
+            </Pressable>
+            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
+          </>
+        }
+      />
 
       <View style={{ padding: spacing.md, gap: spacing.lg }}>
-        <Card style={{ alignItems: "center", gap: spacing.sm }}>
-          <Avatar avatarKey={avatarKey} size={96} emphasis />
-          <AppText variant='titleLg' align='center'>
-            {playerName}
-          </AppText>
-          <AppText
-            variant='labelMd'
-            align='center'
-            tone='muted'
-            style={{ writingDirection: "ltr" }}
-          >
-            #{playerTag}
-          </AppText>
-          <Badge label={isGuest ? t("guestPlayer") : t("registeredAccount")} tone='success' />
-        </Card>
-
         <Card style={{ gap: spacing.md }}>
-          <AppText variant='labelMd' tone='muted'>
-            {t("chooseAvatar")}
-          </AppText>
-          <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", gap: spacing.sm }}>
-            {AVATARS.map((avatar) => {
-              const selected = avatar.key === avatarKey;
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
+            <Avatar avatarKey={avatarKey} size={72} emphasis />
 
-              return (
-                <Pressable
-                  key={avatar.key}
-                  accessibilityRole='button'
-                  accessibilityLabel={avatar.label}
-                  accessibilityState={{ selected }}
-                  onPress={() => onPickAvatar(avatar.key)}
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+                <AppText variant='titleLg' numberOfLines={1}>
+                  {playerName}
+                </AppText>
+                <View
                   style={{
+                    paddingHorizontal: spacing.sm,
+                    paddingVertical: 2,
                     borderRadius: radius.full,
-                    padding: 2,
-                    borderWidth: 2,
-                    borderColor: selected ? colors.primary : "transparent",
+                    backgroundColor: colors.primary,
                   }}
                 >
-                  <Avatar avatarKey={avatar.key} size={56} />
-                </Pressable>
-              );
-            })}
+                  <AppText variant='labelSm' style={{ color: colors.onPrimary, writingDirection: "ltr" }}>
+                    #{playerTag}
+                  </AppText>
+                </View>
+              </View>
+
+              <AppText variant='labelSm' tone='muted'>
+                {isGuest ? t("guestPlayer") : t("registeredAccount")}
+              </AppText>
+            </View>
           </View>
 
           <AppText variant='labelMd' tone='muted'>
@@ -159,22 +157,42 @@ export function ProfileView({
           ) : null}
         </Card>
 
+        <Card style={{ gap: spacing.md }}>
+          <AppText variant='labelMd' tone='muted'>
+            {t("chooseAvatar")}
+          </AppText>
+          <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", gap: spacing.sm }}>
+            {AVATARS.map((avatar) => {
+              const selected = avatar.key === avatarKey;
+
+              return (
+                <Pressable
+                  key={avatar.key}
+                  accessibilityRole='button'
+                  accessibilityLabel={avatar.label}
+                  accessibilityState={{ selected }}
+                  onPress={() => onPickAvatar(avatar.key)}
+                  style={{
+                    borderRadius: radius.full,
+                    padding: 2,
+                    borderWidth: 2,
+                    borderColor: selected ? colors.primary : "transparent",
+                  }}
+                >
+                  <Avatar avatarKey={avatar.key} size={56} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
+
         <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+          <StatCard value={stats ? String(stats.points) : "—"} label={t("pointsLabel")} />
           <StatCard
-            icon='sports-esports'
-            value={stats ? String(stats.matches) : "—"}
-            label={t("matches")}
-          />
-          <StatCard
-            icon='emoji-events'
             value={stats?.wins === null || stats === null ? "—" : String(stats.wins)}
             label={t("wins")}
           />
-          <StatCard
-            icon='star'
-            value={stats ? String(stats.points) : "—"}
-            label={t("pointsLabel")}
-          />
+          <StatCard value={stats ? String(stats.matches) : "—"} label={t("matches")} />
         </View>
 
         <Card style={{ gap: spacing.xs }}>
@@ -254,24 +272,12 @@ export function ProfileView({
   );
 }
 
-function StatCard({ icon, value, label }: { icon: IconName; value: string; label: string }) {
+function StatCard({ value, label }: { value: string; label: string }) {
   const { colors } = useTheme();
 
   return (
     <Card style={{ flex: 1, alignItems: "center", gap: 2 }}>
-      <View
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: radius.full,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.container,
-        }}
-      >
-        <Icon name={icon} size={18} tone='accent' />
-      </View>
-      <AppText variant='titleLg' align='center'>
+      <AppText variant='headlineMd' align='center' style={{ color: colors.primary }}>
         {value}
       </AppText>
       <AppText variant='labelSm' align='center' tone='muted'>
@@ -311,10 +317,18 @@ function SettingRow({
       <AppText variant='bodyMd' style={{ flex: 1 }}>
         {label}
       </AppText>
-      <AppText variant='labelMd' tone='accent'>
-        {value}
-      </AppText>
-      <Icon name='chevron-left' size={18} tone='muted' />
+      <View
+        style={{
+          paddingHorizontal: spacing.sm,
+          paddingVertical: 2,
+          borderRadius: radius.full,
+          backgroundColor: colors.containerLow,
+        }}
+      >
+        <AppText variant='labelSm' tone='primary'>
+          {value}
+        </AppText>
+      </View>
     </Pressable>
   );
 }

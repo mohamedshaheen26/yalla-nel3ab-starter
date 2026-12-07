@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { categoriesFromPayload } from "@/lib/categories";
+import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
@@ -60,6 +61,8 @@ export function GameScreen() {
   });
 
   const { roomId } = useFriendsProgress(id, user?.id);
+
+  useRoomClosed(roomId, "game");
 
   const resultsNavigated = useRef(false);
 

@@ -2,8 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { setFlashMessage } from "@/lib/flash";
-import { supabase } from "@/lib/supabase";
+import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { closeRoom } from "@/services/rooms";
@@ -62,6 +61,8 @@ export function FinalResultsScreen() {
 
   const isHost = Boolean(hostId && user?.id && hostId === user.id);
 
+  useRoomClosed(roomId, "final-results");
+
   const handleCloseRoom = useCallback(async () => {
     if (!roomId || closing) return;
 
@@ -76,32 +77,6 @@ export function FinalResultsScreen() {
       console.warn("Could not close the room:", err);
     }
   }, [roomId, closing, t]);
-
-  // When the host closes the room, everyone still on this screen goes home with
-  // a short note.
-  useEffect(() => {
-    if (!roomId) return;
-
-    const channel = supabase
-      .channel(`room-closed-${roomId}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
-        (payload) => {
-          const closed = (payload.new as { closed_at?: string | null }).closed_at;
-
-          if (!closed) return;
-
-          setFlashMessage(t("roomClosedByHost"));
-          router.replace("/(tabs)");
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [roomId, t]);
 
   const goRoom = () => {
     if (roomId) {

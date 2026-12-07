@@ -1,0 +1,36 @@
+import { router } from "expo-router";
+import { useEffect } from "react";
+
+import { setFlashMessage } from "@/lib/flash";
+import { supabase } from "@/lib/supabase";
+import { useLanguage } from "@/providers/LanguageProvider";
+
+// Every screen that lives inside a room watches it: when the host closes the
+// room, closed_at lands on the row and the player is sent home with a note.
+export function useRoomClosed(roomId: string | null | undefined, channelKey: string) {
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    if (!roomId) return;
+
+    const channel = supabase
+      .channel(`room-closed-${channelKey}-${roomId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
+        (payload) => {
+          const closed = (payload.new as { closed_at?: string | null }).closed_at;
+
+          if (!closed) return;
+
+          setFlashMessage(t("roomClosedByHost"));
+          router.replace("/(tabs)");
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, channelKey, t]);
+}
