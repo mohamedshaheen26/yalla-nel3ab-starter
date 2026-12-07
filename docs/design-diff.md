@@ -410,3 +410,7 @@ project.
 - The round results screen now refreshes when the round itself changes, not
   only when someone writes an answer, so the ranking appears the moment the
   round ends.
+
+- The final results badge counted the rounds it had against itself ("2/2"), so a
+  match that stopped early looked complete. It now reads the rounds played out
+  of the match's length ("2/3").

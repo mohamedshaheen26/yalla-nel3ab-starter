@@ -21,6 +21,10 @@ import { ResultPodium } from "./components/ResultPodium";
 
 export type FinalResultsViewProps = {
   rounds: FinalRound[];
+  // How many rounds the match was set to play. The badge counts the rounds that
+  // were actually played out of it, so a match that stopped early does not read
+  // as if it had played them all.
+  roundsPerMatch?: number;
   players: FinalPlayer[];
   currentUserId?: string;
   error?: string;
@@ -30,6 +34,7 @@ export type FinalResultsViewProps = {
 
 export function FinalResultsView({
   rounds,
+  roundsPerMatch,
   players,
   currentUserId,
   error,
@@ -39,6 +44,10 @@ export function FinalResultsView({
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
+  const roundBadge =
+    roundsPerMatch && roundsPerMatch > 0
+      ? `${rounds.length}/${roundsPerMatch}`
+      : String(rounds.length);
 
   // The phone keeps the tab bar on the results too, with the games tab lit.
   const tabs = useBottomTabs();
@@ -63,7 +72,7 @@ export function FinalResultsView({
           <ScreenHeader
         title={t("finalResults")}
         onBack={onBackToRoom}
-        actions={<Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />}
+        actions={<Badge label={roundBadge} tone='muted' />}
           />
         )}
 
@@ -71,7 +80,7 @@ export function FinalResultsView({
         {isDesktop ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant='headlineMd'>{t("finalResults")}</AppText>
-            <Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />
+            <Badge label={roundBadge} tone='muted' />
           </View>
         ) : null}
         {podium.length > 0 ? <ResultPodium entries={podium} firstLabel={t("championShort")} /> : null}
