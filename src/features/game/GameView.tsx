@@ -32,6 +32,13 @@ export type GameViewProps = {
   finishing: boolean;
   error?: string;
   isFinished: boolean;
+  // The player's own finish: the server's stamp once he taps "خلصت", and the
+  // seconds that came out of it, so the screen can show him the time.
+  myFinishedAt?: string | null;
+  myFinishSeconds?: number | null;
+  finishingMe: boolean;
+  myError?: string;
+  onFinishMe: () => void;
   friends?: FriendProgress[];
   // Asks before leaving the room; false means there was nothing to guard.
   onRequestLeave: (destination?: string) => boolean;
@@ -55,6 +62,11 @@ export function GameView({
   finishing,
   error,
   isFinished,
+  myFinishedAt,
+  myFinishSeconds,
+  finishingMe,
+  myError,
+  onFinishMe,
   friends,
   onRequestLeave,
   onChange,
@@ -321,7 +333,7 @@ export function GameView({
                 onChangeText={(next) => onChange(category.id, next)}
                 placeholder={t("placeAnswer", { category: category.label, letter })}
                 placeholderTextColor={colors.onSurfaceVariant}
-                editable={!isFinished}
+                editable={!isFinished && !myFinishedAt}
                 style={{
                   height: 44,
                   paddingHorizontal: spacing.md,
@@ -354,6 +366,35 @@ export function GameView({
           <AppText variant='labelSm' tone={saveStatus === "error" ? "error" : "muted"} align='center'>
             {saveStatus === "error" ? t("saveFailed") : t("saving")}
           </AppText>
+        ) : null}
+
+        <InlineError message={myError} />
+
+        {!isFinished && !myFinishedAt ? (
+          <Button
+            label={t("finishMe")}
+            icon='check-circle'
+            onPress={onFinishMe}
+            loading={finishingMe}
+            disabled={finishingMe}
+          />
+        ) : null}
+
+        {myFinishedAt && !isFinished ? (
+          <Card style={{ gap: spacing.sm, alignItems: "center" }}>
+            <Icon name='check-circle' size={28} color={colors.success} />
+            <AppText variant='titleMd' align='center'>
+              {t("finishRecorded")}
+            </AppText>
+            {typeof myFinishSeconds === "number" ? (
+              <AppText variant='monoMd' tone='muted' align='center'>
+                {formatTime(Math.round(myFinishSeconds))}
+              </AppText>
+            ) : null}
+            <AppText variant='bodyMd' tone='muted' align='center'>
+              {t("waitingOthers")}
+            </AppText>
+          </Card>
         ) : null}
 
         {isFinished ? (

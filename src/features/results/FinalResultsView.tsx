@@ -67,7 +67,10 @@ export function FinalResultsView({
 
   // The label follows the rank the player finished in, so two players tied on
   // the top total are both champions.
-  const ranks = computeRanks(players.map((player) => player.total));
+  const ranks = computeRanks(
+    players.map((player) => player.total),
+    players.map((player) => player.elapsedMs ?? null),
+  );
   const placeFor = (rank: number) =>
     rank === 1
       ? t("championShort")

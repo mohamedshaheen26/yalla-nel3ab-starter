@@ -48,6 +48,11 @@ export type BusPlayerResult = {
   answers: Record<string, string>;
   score: number;
   categoryScores: Record<string, number>;
+  // When this player tapped "خلصت", stamped by the server, and how long that was
+  // after the round started. A player who never tapped has no time and is behind
+  // one who has, which is what breaks a tie.
+  finishedAt?: string | null;
+  elapsedMs?: number | null;
 };
 
 export type BusRoundContext = {

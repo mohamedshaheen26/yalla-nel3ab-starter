@@ -18,6 +18,10 @@ export type FinalPlayer = {
   correct: number;
   // The avatar the player picked, read from their profile with the results.
   avatarKey?: string | null;
+  // How long his rounds took him over the match, summed from the times he
+  // tapped "خلصت". A round he never finished counts to its end. This only ever
+  // breaks a tie; the total is what ranks.
+  elapsedMs: number;
 };
 
 export type FinalResults = {
@@ -41,7 +45,7 @@ type AnswerRow = {
 export async function getSessionResults(sessionId: string): Promise<FinalResults> {
   const { data: rounds, error: roundsError } = await supabase
     .from("game_rounds")
-    .select("id, round_number, payload, ended_at")
+    .select("id, round_number, payload, ended_at, started_at")
     .eq("session_id", sessionId)
     .order("round_number", { ascending: true });
 
@@ -96,12 +100,64 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
 
   if (answersError) throw answersError;
 
+  // The finish times live in a column that only exists after
+  // round_finish_time.sql, so they are read on their own and a database without
+  // it simply ranks on points, as it did before.
+  const finishedAt = new Map<string, number>();
+
+  if (roundIds.length) {
+    const { data: finishes, error: finishesError } = await supabase
+      .from("player_answers")
+      .select("round_id, user_id, finished_at")
+      .in("round_id", roundIds);
+
+    if (!finishesError) {
+      (finishes ?? []).forEach((row) => {
+        const at = (row as { finished_at?: string | null }).finished_at;
+
+        if (at) {
+          finishedAt.set(
+            `${row.round_id as string}:${row.user_id as string}`,
+            new Date(at).getTime(),
+          );
+        }
+      });
+    }
+  }
+
+  // How long each round ran, so a round a player never finished can still be
+  // counted against him at its full length.
+  const roundStart = new Map<string, number>();
+  const roundEnd = new Map<string, number>();
+
+  (rounds ?? []).forEach((round) => {
+    const id = round.id as string;
+    const started = new Date(round.started_at as string).getTime();
+    const ended = round.ended_at
+      ? new Date(round.ended_at as string).getTime()
+      : Date.now();
+
+    roundStart.set(id, started);
+    roundEnd.set(id, Math.max(started, ended));
+  });
+
   const playerList: FinalPlayer[] = (players ?? []).map((player) => ({
     userId: player.user_id as string,
     name: (player.display_name as string) || "لاعب",
     perRound: {},
     total: 0,
     correct: 0,
+    elapsedMs: roundIds.reduce(
+      (total, roundId) =>
+        total +
+        Math.max(
+          0,
+          (finishedAt.get(`${roundId}:${player.user_id as string}`) ??
+            roundEnd.get(roundId) ??
+            0) - (roundStart.get(roundId) ?? 0),
+        ),
+      0,
+    ),
   }));
 
   const byId = new Map(playerList.map((player) => [player.userId, player]));
@@ -129,6 +185,8 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
     hostId,
     roundsPerMatch,
     rounds: roundList,
-    players: playerList.sort((a, b) => b.total - a.total),
+    // Points first, then the match's finish times, so a tie on the total is
+    // settled by who finished his rounds sooner.
+    players: playerList.sort((a, b) => b.total - a.total || a.elapsedMs - b.elapsedMs),
   };
 }

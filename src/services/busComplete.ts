@@ -293,6 +293,39 @@ export async function finishBusRound(roundId: string): Promise<void> {
   if (error) throw error;
 }
 
+// The player's own "خلصت". The server stamps the time, once: a second call
+// keeps the first time, so nobody can improve his place by tapping again.
+export async function finishMyRound(roundId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("finish_my_round", {
+    p_round_id: roundId,
+  });
+
+  if (error) throw error;
+
+  return (data as string | null) ?? null;
+}
+
+// When this player finished the round, or null when he has not. A database that
+// has not run round_finish_time.sql has no column to read, and that is not an
+// error here: the round simply has no finish times, as it did before.
+export async function getMyFinish(roundId: string): Promise<string | null> {
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData?.user?.id;
+
+  if (!userId) return null;
+
+  const { data, error } = await supabase
+    .from("player_answers")
+    .select("finished_at")
+    .eq("round_id", roundId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) return null;
+
+  return (data as { finished_at?: string | null } | null)?.finished_at ?? null;
+}
+
 export function subscribeToBusRound(roundId: string, onChange: () => void) {
   const channel = supabase
     .channel(`bus-round-${roundId}`)
@@ -345,7 +378,7 @@ export async function getBusRoundResults(
 ): Promise<BusPlayerResult[]> {
   const { data: round, error: roundError } = await supabase
     .from("game_rounds")
-    .select("id, session_id, ended_at, payload")
+    .select("id, session_id, ended_at, payload, started_at")
     .eq("id", roundId)
     .single();
 
@@ -369,6 +402,29 @@ export async function getBusRoundResults(
     .eq("round_id", roundId);
 
   if (answersError) throw answersError;
+
+  // The finish times are read on their own: the column only exists once
+  // round_finish_time.sql has run, and the results must still open without it.
+  const finishByUser = new Map<string, string>();
+
+  const { data: finishes, error: finishesError } = await supabase
+    .from("player_answers")
+    .select("user_id, finished_at")
+    .eq("round_id", roundId);
+
+  if (!finishesError) {
+    (finishes ?? []).forEach((row) => {
+      const at = (row as { finished_at?: string | null }).finished_at;
+
+      if (at) finishByUser.set(row.user_id as string, at);
+    });
+  }
+
+  const startedAt = new Date(round.started_at as string).getTime();
+  // A player who never tapped used the round to its end, so the end is his time.
+  const roundEnd = round.ended_at
+    ? new Date(round.ended_at as string).getTime()
+    : Date.now();
 
   const { data: players, error: playersError } = await supabase
     .from("room_players")
@@ -407,6 +463,9 @@ export async function getBusRoundResults(
     .map((player) => {
       const answer = answersMap.get(player.userId);
 
+      const finishedAt = finishByUser.get(player.userId) ?? null;
+      const finishedMs = finishedAt ? new Date(finishedAt).getTime() : roundEnd;
+
       return {
         userId: player.userId,
         displayName: player.displayName,
@@ -415,9 +474,12 @@ export async function getBusRoundResults(
         score: answer?.score ?? 0,
         categoryScores:
           (answer?.category_scores as Record<string, number>) ?? {},
+        finishedAt,
+        elapsedMs: Math.max(0, finishedMs - startedAt),
       };
     })
-    .sort((a, b) => b.score - a.score);
+    // Points first, then whoever finished the round sooner.
+    .sort((a, b) => b.score - a.score || (a.elapsedMs ?? 0) - (b.elapsedMs ?? 0));
 }
 
 export async function getBusRoundContext(
