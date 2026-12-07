@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
+import { roundsWord } from "@/lib/plural";
 import { roundHasWinner } from "@/lib/results";
 import { withYouTag } from "@/lib/youTag";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -121,7 +122,12 @@ export function FinalResultsView({
               justifyContent: "space-between",
             }}
           >
-            <AppText variant='titleMd'>{t("totalOfRounds", { count: rounds.length })}</AppText>
+            <AppText variant='titleMd'>
+              {t("totalOfRounds", {
+                count: rounds.length,
+                word: roundsWord(rounds.length, language),
+              })}
+            </AppText>
             <Badge label={t("total")} tone='muted' />
           </View>
 
