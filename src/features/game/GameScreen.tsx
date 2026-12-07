@@ -9,6 +9,8 @@ import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -27,6 +29,7 @@ export function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { t } = useLanguage();
+  const isDesktop = useIsDesktop();
 
   const {
     round,
@@ -113,9 +116,10 @@ export function GameScreen() {
   if (!round) {
     return (
       <>
-      <Screen edges={["top"]}>
-        <ScreenHeader title={t("busComplete")} onBack={exit} />
+      <Screen edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : <ScreenHeader title={t("busComplete")} onBack={exit} />}
         <View style={{ padding: spacing.md, gap: spacing.md }}>
+          {isDesktop ? <AppText variant='headlineMd'>{t("busComplete")}</AppText> : null}
           <Card style={{ gap: spacing.sm, alignItems: "center" }}>
             <AppText variant='titleMd' align='center'>
               {loading ? t("loadingRound") : roundError || t("roundMissing")}

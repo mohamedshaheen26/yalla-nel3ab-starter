@@ -4,6 +4,8 @@ import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -16,6 +18,7 @@ import { useRoundResults } from "./useRoundResults";
 export function ResultsScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const isDesktop = useIsDesktop();
   const {
     results,
     round,
@@ -33,9 +36,12 @@ export function ResultsScreen() {
 
   if (!round && (loading || error)) {
     return (
-      <Screen edges={["top"]}>
-        <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
+      <Screen edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : (
+          <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
+        )}
         <View style={{ padding: spacing.md, gap: spacing.md }}>
+          {isDesktop ? <AppText variant='headlineMd'>{t("roundResults")}</AppText> : null}
           <Card style={{ gap: spacing.sm, alignItems: "center" }}>
             <AppText variant='titleMd' align='center'>
               {loading ? t("loadingResults") : error || t("noResults")}

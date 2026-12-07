@@ -11,6 +11,8 @@ import {
   type FinalRound,
 } from "@/services/sessionResults";
 import { spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -23,6 +25,7 @@ export function FinalResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { t } = useLanguage();
+  const isDesktop = useIsDesktop();
 
   const [rounds, setRounds] = useState<FinalRound[]>([]);
   const [players, setPlayers] = useState<FinalPlayer[]>([]);
@@ -66,10 +69,11 @@ export function FinalResultsScreen() {
 
   if (loading) {
     return (
-      <Screen edges={["top"]}>
-        <ScreenHeader title={t("finalResults")} onBack={goRoom} />
+      <Screen edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : <ScreenHeader title={t("finalResults")} onBack={goRoom} />}
         <View style={{ padding: spacing.md }}>
-          <Card style={{ alignItems: "center" }}>
+          {isDesktop ? <AppText variant='headlineMd'>{t("finalResults")}</AppText> : null}
+          <Card style={{ alignItems: "center", marginTop: spacing.md }}>
             <AppText variant='titleMd'>{t("loadingResults")}</AppText>
           </Card>
         </View>
