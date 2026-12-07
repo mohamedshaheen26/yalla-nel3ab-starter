@@ -52,6 +52,7 @@ export function FinalResultsView({
     userId: player.userId,
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
     score: player.total,
+    correct: player.correct,
   }));
 
   return (

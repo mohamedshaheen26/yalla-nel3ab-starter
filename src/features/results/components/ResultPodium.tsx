@@ -5,11 +5,14 @@ import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Avatar } from "@/ui/Avatar";
+import { Icon } from "@/ui/Icon";
 
 export type PodiumEntry = {
   userId: string;
   name: string;
   score: number;
+  // How many answers counted for this player, for the line under the name.
+  correct?: number;
 };
 
 // The top three of a round, laid out the way the design draws it: three cards in
@@ -28,7 +31,7 @@ export function ResultPodium({
     <View
       style={{
         flexDirection: "row",
-        alignItems: "flex-start",
+        alignItems: "stretch",
         justifyContent: "center",
         gap: spacing.sm,
       }}
@@ -50,86 +53,118 @@ function PodiumCard({
   label?: string;
 }) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const featured = place === 1;
   const label =
     labelOverride ??
     (place === 1 ? t("placeFirst") : place === 2 ? t("placeSecond") : t("placeThird"));
 
+  // The number sits on the bottom-right of the avatar in Arabic and on its
+  // bottom-left in English, the way the design draws it in each direction.
+  const badgeSide = language === "ar" ? { right: -3 } : { left: -3 };
+
   return (
     <View
       style={{
         flex: 1,
         alignItems: "center",
-        gap: spacing.xs,
         paddingVertical: spacing.md,
-        paddingHorizontal: spacing.xs,
+        paddingHorizontal: spacing.sm,
         borderRadius: radius.lg,
         borderWidth: featured ? 2 : 1,
         borderColor: featured ? colors.primary : colors.outlineVariant,
         backgroundColor: colors.container,
       }}
     >
+      {/* The place, above the avatar: filled for the winner, quiet for the rest. */}
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 4,
           paddingHorizontal: spacing.sm,
-          paddingVertical: 2,
+          paddingVertical: 3,
           borderRadius: radius.full,
           backgroundColor: featured ? colors.primary : colors.containerLow,
         }}
       >
-        <AppText variant='labelSm' style={{ color: featured ? colors.onPrimary : colors.onSurfaceVariant }}>
-          {place}
-        </AppText>
-        <AppText variant='labelSm' style={{ color: featured ? colors.onPrimary : colors.onSurfaceVariant }}>
+        {featured ? <Icon name='emoji-events' size={14} color={colors.onPrimary} /> : null}
+        <AppText
+          variant='labelSm'
+          style={{ color: featured ? colors.onPrimary : colors.onSurfaceVariant }}
+        >
           {label}
         </AppText>
       </View>
 
-      <View style={{ marginTop: spacing.xs }}>
-        <Avatar size={featured ? 60 : 44} emphasis={featured} />
+      <View
+        style={{
+          marginTop: spacing.sm,
+          padding: 3,
+          borderRadius: radius.full,
+          borderWidth: featured ? 2 : 1,
+          borderColor: featured ? colors.primary : colors.outlineVariant,
+        }}
+      >
+        <Avatar size={featured ? 56 : 44} />
 
         <View
           style={{
             position: "absolute",
-            bottom: -4,
-            start: -4,
-            minWidth: 20,
-            height: 20,
+            bottom: -2,
+            ...badgeSide,
+            minWidth: featured ? 24 : 20,
+            height: featured ? 24 : 20,
             paddingHorizontal: 4,
             borderRadius: radius.full,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: featured ? colors.primary : colors.containerLowest,
-            borderWidth: 1,
-            borderColor: featured ? colors.primary : colors.outlineVariant,
+            borderWidth: 2,
+            borderColor: colors.container,
           }}
         >
           <AppText
             variant='labelSm'
             align='center'
-            style={{ color: featured ? colors.onPrimary : colors.onSurfaceVariant }}
+            style={{ color: featured ? colors.onPrimary : colors.onSurface }}
           >
             {place}
           </AppText>
         </View>
       </View>
 
-      <AppText variant='labelMd' align='center' numberOfLines={1}>
+      <AppText variant='titleMd' align='center' numberOfLines={1} style={{ marginTop: spacing.sm }}>
         {entry.name}
       </AppText>
 
-      <AppText
-        variant={featured ? "headlineLg" : "titleLg"}
-        align='center'
-        style={{ color: featured ? colors.primary : colors.onSurface }}
-      >
-        {entry.score}
-      </AppText>
+      {typeof entry.correct === "number" ? (
+        <AppText variant='labelSm' tone='muted' align='center' numberOfLines={1}>
+          {t("correctAnswers", { count: entry.correct })}
+        </AppText>
+      ) : null}
+
+      <View
+        style={{
+          height: 1,
+          alignSelf: "stretch",
+          backgroundColor: colors.outlineVariant,
+          marginVertical: spacing.sm,
+        }}
+      />
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+        <AppText
+          variant={featured ? "headlineLg" : "titleLg"}
+          style={{ color: featured ? colors.primary : colors.onSurface }}
+        >
+          {entry.score}
+        </AppText>
+        <AppText variant='labelSm' tone='muted'>
+          {t("points")}
+        </AppText>
+      </View>
     </View>
   );
 }

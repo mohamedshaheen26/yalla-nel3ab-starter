@@ -13,6 +13,8 @@ export type FinalPlayer = {
   // Points per round id, so the table can show every round and the total.
   perRound: Record<string, number>;
   total: number;
+  // How many answers counted over the whole match, for the podium's sub-line.
+  correct: number;
 };
 
 export type FinalResults = {
@@ -22,7 +24,12 @@ export type FinalResults = {
   players: FinalPlayer[];
 };
 
-type AnswerRow = { round_id: string; user_id: string; score: number | null };
+type AnswerRow = {
+  round_id: string;
+  user_id: string;
+  score: number | null;
+  category_scores: Record<string, number> | null;
+};
 
 // Every round of a session with each player's points in it. Reads only; the
 // totals are summed here so the table can show the rounds side by side.
@@ -74,7 +81,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
   const { data: answers, error: answersError } = roundIds.length
     ? await supabase
         .from("player_answers")
-        .select("round_id, user_id, score")
+        .select("round_id, user_id, score, category_scores")
         .in("round_id", roundIds)
     : { data: [], error: null };
 
@@ -85,6 +92,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
     name: (player.display_name as string) || "لاعب",
     perRound: {},
     total: 0,
+    correct: 0,
   }));
 
   const byId = new Map(playerList.map((player) => [player.userId, player]));
@@ -96,6 +104,9 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
 
     player.perRound[row.round_id] = row.score ?? 0;
     player.total += row.score ?? 0;
+    player.correct += Object.values(row.category_scores ?? {}).filter(
+      (points) => points > 0,
+    ).length;
   });
 
   return {
