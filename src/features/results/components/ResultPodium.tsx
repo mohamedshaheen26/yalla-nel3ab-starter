@@ -13,6 +13,9 @@ export type PodiumEntry = {
   name: string;
   avatarKey?: string | null;
   score: number;
+  // The place this player actually finished in, so two players on the same
+  // score carry the same label instead of one being drawn second.
+  label?: string;
   // How many answers counted for this player, for the line under the name.
   correct?: number;
 };
@@ -63,6 +66,7 @@ function PodiumCard({
   // second, then the third, so the places read before the numbers do.
   const height = place === 1 ? 288 : place === 2 ? 258 : 232;
   const label =
+    entry.label ??
     labelOverride ??
     (place === 1 ? t("placeFirst") : place === 2 ? t("placeSecond") : t("placeThird"));
 

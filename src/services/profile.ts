@@ -38,10 +38,28 @@ async function getPlayedRoomIds(userId: string) {
   return [...new Set((data ?? []).map((row) => row.room_id as string))];
 }
 
+// Of those rooms, the ones that actually started a match. A room the player
+// opened or joined but that never reached a round is a lobby, not a match, so
+// it is left out of the list and the counter. A failed read returns null and
+// the caller falls back to every room rather than hiding real matches.
+async function getSessionRoomIds(roomIds: string[]): Promise<string[] | null> {
+  if (roomIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("game_sessions")
+    .select("room_id")
+    .in("room_id", roomIds);
+
+  if (error) return null;
+
+  return [...new Set((data ?? []).map((row) => row.room_id as string))];
+}
+
 // Everything the profile cards show, read from the tables the game already
 // writes. Nothing here writes to the database.
 export async function getProfileStats(userId: string): Promise<ProfileStats> {
   const roomIds = await getPlayedRoomIds(userId);
+  const playedRoomIds = (await getSessionRoomIds(roomIds)) ?? roomIds;
 
   const { data: answers, error: answersError } = await supabase
     .from("player_answers")
@@ -55,7 +73,7 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
   const points = mine.reduce((total, row) => total + (row.score ?? 0), 0);
 
   return {
-    matches: roomIds.length,
+    matches: playedRoomIds.length,
     rounds: roundIds.length,
     points,
     wins: await countWins(userId, roundIds),
@@ -104,10 +122,15 @@ export async function getRecentMatches(
 
   if (roomIds.length === 0) return [];
 
+  // Only rooms that reached a session are matches; the rest are lobbies.
+  const playedRoomIds = (await getSessionRoomIds(roomIds)) ?? roomIds;
+
+  if (playedRoomIds.length === 0) return [];
+
   const { data, error } = await supabase
     .from("rooms")
     .select("id, code, game_type, status, created_at")
-    .in("id", roomIds)
+    .in("id", playedRoomIds)
     .order("created_at", { ascending: false })
     .limit(limit);
 
