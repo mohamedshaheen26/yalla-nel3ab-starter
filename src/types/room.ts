@@ -1,3 +1,5 @@
+import type { RoomCategory } from "./bus";
+
 export type GameType =
   | "bus_complete"
   | "spy"
@@ -35,6 +37,10 @@ export type Room = {
   round_end_mode?: RoundEndMode | null;
   // Missing until the room_round_categories.sql migration is run.
   round_categories?: RoomCategoryId[] | null;
+  // Missing until the room_custom_categories.sql migration is run.
+  custom_categories?: RoomCategory[] | null;
+  // Missing until the room_round_duration.sql migration is run.
+  round_duration_seconds?: number | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;

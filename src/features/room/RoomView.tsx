@@ -15,7 +15,9 @@ import { InlineError } from "@/ui/InlineError";
 import { Screen, Section } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Segmented } from "@/ui/Segmented";
-import type { BusCategoryId } from "@/types/bus";
+import { Stepper } from "@/ui/Stepper";
+import { AddCategoryRow, CustomCategoryChip } from "@/ui/CustomCategory";
+import type { RoomCategory } from "@/types/bus";
 import type { Room, RoomPlayer, RoundEndMode } from "@/types/room";
 
 export type RoomViewProps = {
@@ -29,11 +31,16 @@ export type RoomViewProps = {
   error?: string;
   kicked: boolean;
   endMode: RoundEndMode;
-  categoryIds: BusCategoryId[];
+  durationSeconds: number;
+  categoryIds: string[];
+  customCategories: RoomCategory[];
   settingsSaving: boolean;
   linkCopied: boolean;
   onChangeEndMode: (mode: RoundEndMode) => void;
-  onToggleCategory: (id: BusCategoryId) => void;
+  onChangeDuration: (seconds: number) => void;
+  onToggleCategory: (id: string) => void;
+  onAddCustomCategory: (label: string) => void;
+  onRemoveCustomCategory: (id: string) => void;
   onToggleReady: () => void;
   onStartGame: () => void;
   onStartNextRound: () => void;
@@ -55,11 +62,16 @@ export function RoomView({
   error,
   kicked,
   endMode,
+  durationSeconds,
   categoryIds,
+  customCategories,
   settingsSaving,
   linkCopied,
   onChangeEndMode,
+  onChangeDuration,
   onToggleCategory,
+  onAddCustomCategory,
+  onRemoveCustomCategory,
   onToggleReady,
   onStartGame,
   onStartNextRound,
@@ -141,13 +153,23 @@ export function RoomView({
         {isHost ? (
           <HostSettings
             endMode={endMode}
+            durationSeconds={durationSeconds}
             categoryIds={categoryIds}
+            customCategories={customCategories}
             saving={settingsSaving}
             onChangeEndMode={onChangeEndMode}
+            onChangeDuration={onChangeDuration}
             onToggleCategory={onToggleCategory}
+            onAddCustomCategory={onAddCustomCategory}
+            onRemoveCustomCategory={onRemoveCustomCategory}
           />
         ) : (
-          <PlayerSettings endMode={endMode} categoryIds={categoryIds} />
+          <PlayerSettings
+            endMode={endMode}
+            durationSeconds={durationSeconds}
+            categoryIds={categoryIds}
+            customCategories={customCategories}
+          />
         )}
 
         <InlineError message={error} />
@@ -317,18 +339,36 @@ function PlayerRow({
 
 function HostSettings({
   endMode,
+  durationSeconds,
   categoryIds,
+  customCategories,
   saving,
   onChangeEndMode,
+  onChangeDuration,
   onToggleCategory,
+  onAddCustomCategory,
+  onRemoveCustomCategory,
 }: {
   endMode: RoundEndMode;
-  categoryIds: BusCategoryId[];
+  durationSeconds: number;
+  categoryIds: string[];
+  customCategories: RoomCategory[];
   saving: boolean;
   onChangeEndMode: (mode: RoundEndMode) => void;
-  onToggleCategory: (id: BusCategoryId) => void;
+  onChangeDuration: (seconds: number) => void;
+  onToggleCategory: (id: string) => void;
+  onAddCustomCategory: (label: string) => void;
+  onRemoveCustomCategory: (id: string) => void;
 }) {
   const { t } = useLanguage();
+  const [newCategory, setNewCategory] = useState("");
+
+  const handleAdd = () => {
+    if (newCategory.trim().length === 0) return;
+
+    onAddCustomCategory(newCategory);
+    setNewCategory("");
+  };
 
   return (
     <Section title={t("hostControls")} hint={t("roundEndHint")}>
@@ -356,24 +396,29 @@ function HostSettings({
               : t("endByBothHint")}
         </AppText>
 
-        <View
-          style={{
-            flexDirection: "row-reverse",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: spacing.sm,
-            paddingTop: spacing.sm,
-            borderTopWidth: 1,
-            borderTopColor: "transparent",
-          }}
-        >
-          <View style={{ gap: 2, flexShrink: 1 }}>
+        <View style={{ gap: spacing.xs }}>
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: spacing.sm,
+            }}
+          >
             <AppText variant='bodyMd'>{t("roundDuration")}</AppText>
-            <AppText variant='labelSm' tone='muted'>
-              {t("roundDurationFixed")}
-            </AppText>
+            <Stepper
+              value={durationSeconds}
+              onChange={onChangeDuration}
+              min={15}
+              max={300}
+              step={15}
+              suffix={t("secondsShort")}
+              disabled={saving}
+            />
           </View>
-          <Badge label='60' tone='primary' />
+          <AppText variant='labelSm' tone='muted'>
+            {t("roundDurationHint")}
+          </AppText>
         </View>
       </Card>
 
@@ -391,7 +436,25 @@ function HostSettings({
               onPress={() => onToggleCategory(category.id)}
             />
           ))}
+
+          {customCategories.map((category) => (
+            <CustomCategoryChip
+              key={category.id}
+              label={category.label}
+              disabled={saving}
+              onRemove={() => onRemoveCustomCategory(category.id)}
+            />
+          ))}
         </View>
+
+        <AddCategoryRow
+          value={newCategory}
+          placeholder={t("newCategoryPlaceholder")}
+          addLabel={t("addCategory")}
+          disabled={saving}
+          onChange={setNewCategory}
+          onAdd={handleAdd}
+        />
         <AppText variant='labelSm' tone='muted'>
           {t("categoriesSelectedCount", { count: categoryIds.length })}
         </AppText>
@@ -402,10 +465,14 @@ function HostSettings({
 
 function PlayerSettings({
   endMode,
+  durationSeconds,
   categoryIds,
+  customCategories,
 }: {
   endMode: RoundEndMode;
-  categoryIds: BusCategoryId[];
+  durationSeconds: number;
+  categoryIds: string[];
+  customCategories: RoomCategory[];
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -423,10 +490,21 @@ function PlayerSettings({
           {endMode === "timer" ? t("endByTimer") : endMode === "bus" ? t("endByBus") : t("endByBoth")}
         </AppText>
 
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+          <AppText variant='bodyMd'>{t("roundDuration")}</AppText>
+          <Badge label={`${durationSeconds} ${t("secondsShort")}`} tone='primary' />
+        </View>
+
         <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
           {BUS_CATEGORIES.filter((category) => categoryIds.includes(category.id)).map((category) => (
             <Chip key={category.id} label={category.label} selected />
           ))}
+
+          {customCategories
+            .filter((category) => categoryIds.includes(category.id))
+            .map((category) => (
+              <CustomCategoryChip key={category.id} label={category.label} />
+            ))}
         </View>
 
         <AppText variant='labelSm' tone='muted' style={{ color: colors.onSurfaceVariant }}>

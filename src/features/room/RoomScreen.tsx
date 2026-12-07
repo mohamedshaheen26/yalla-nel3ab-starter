@@ -1,11 +1,21 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
-import { normalizeCategoryIds } from "@/lib/categories";
+import {
+  customCategoryId,
+  normalizeCategoryIds,
+  normalizeCustomCategories,
+} from "@/lib/categories";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { setRoomRoundCategories, setRoomRoundEndMode } from "@/services/rooms";
-import type { BusCategoryId } from "@/types/bus";
+import {
+  setRoomCustomCategories,
+  setRoomRoundCategories,
+  setRoomRoundDuration,
+  setRoomRoundEndMode,
+} from "@/services/rooms";
+import type { RoomCategory } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
+import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
 
 import { RoomView } from "./RoomView";
 import { useRoom } from "./useRoom";
@@ -34,9 +44,11 @@ export function RoomScreen() {
   } = useRoom();
 
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
-  const [categoryIds, setCategoryIds] = useState<BusCategoryId[]>(
+  const [durationSeconds, setDurationSeconds] = useState(60);
+  const [categoryIds, setCategoryIds] = useState<string[]>(
     normalizeCategoryIds(null),
   );
+  const [customCategories, setCustomCategories] = useState<RoomCategory[]>([]);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsError, setSettingsError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -46,7 +58,9 @@ export function RoomScreen() {
     if (!room) return;
 
     setEndMode(room.round_end_mode ?? "both");
+    setDurationSeconds(room.round_duration_seconds ?? 60);
     setCategoryIds(normalizeCategoryIds(room.round_categories));
+    setCustomCategories(normalizeCustomCategories(room.custom_categories));
   }, [room]);
 
   const changeEndMode = useCallback(
@@ -74,8 +88,31 @@ export function RoomScreen() {
     [room, endMode, settingsSaving, t],
   );
 
+  const changeDuration = useCallback(
+    async (seconds: number) => {
+      if (!room || settingsSaving) return;
+
+      const previous = durationSeconds;
+
+      setDurationSeconds(seconds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomRoundDuration(room.id, seconds);
+      } catch (err) {
+        setDurationSeconds(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the round length:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, durationSeconds, settingsSaving, t],
+  );
+
   const toggleCategory = useCallback(
-    async (id: BusCategoryId) => {
+    async (id: string) => {
       if (!room || settingsSaving) return;
 
       // A round needs at least one category, so the last one stays.
@@ -87,7 +124,7 @@ export function RoomScreen() {
 
       const previous = categoryIds;
 
-      setCategoryIds(normalizeCategoryIds(next));
+      setCategoryIds(next);
       setSettingsSaving(true);
       setSettingsError("");
 
@@ -102,6 +139,86 @@ export function RoomScreen() {
       }
     },
     [room, categoryIds, settingsSaving, t],
+  );
+
+  // A custom category has to exist on the room before an id can be picked, so
+  // the list is saved first and the picked ids right after it.
+  const addCustomCategory = useCallback(
+    async (label: string) => {
+      if (!room || settingsSaving) return;
+
+      const trimmed = label.trim();
+
+      if (!trimmed) return;
+
+      const taken = [
+        ...BUS_CATEGORIES.map((category) => category.id as string),
+        ...customCategories.map((category) => category.id),
+      ];
+
+      const category: RoomCategory = {
+        id: customCategoryId(trimmed, taken),
+        label: trimmed,
+      };
+
+      const previousCategories = customCategories;
+      const previousIds = categoryIds;
+      const nextCategories = [...customCategories, category];
+      const nextIds = [...categoryIds, category.id];
+
+      setCustomCategories(nextCategories);
+      setCategoryIds(nextIds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomCustomCategories(room.id, nextCategories);
+        await setRoomRoundCategories(room.id, nextIds);
+      } catch (err) {
+        setCustomCategories(previousCategories);
+        setCategoryIds(previousIds);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the custom category:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, categoryIds, customCategories, settingsSaving, t],
+  );
+
+  const removeCustomCategory = useCallback(
+    async (id: string) => {
+      if (!room || settingsSaving) return;
+
+      const previousCategories = customCategories;
+      const previousIds = categoryIds;
+      const nextCategories = customCategories.filter(
+        (category) => category.id !== id,
+      );
+      const remainingIds = categoryIds.filter((categoryId) => categoryId !== id);
+      const nextIds =
+        remainingIds.length > 0 ? remainingIds : [...DEFAULT_BUS_CATEGORY_IDS];
+
+      setCustomCategories(nextCategories);
+      setCategoryIds(nextIds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        // Saving the shorter list drops the id from the room's picks too, so
+        // the order here is what keeps the room consistent.
+        await setRoomCustomCategories(room.id, nextCategories);
+        await setRoomRoundCategories(room.id, nextIds);
+      } catch (err) {
+        setCustomCategories(previousCategories);
+        setCategoryIds(previousIds);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not remove the custom category:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, categoryIds, customCategories, settingsSaving, t],
   );
 
   const copyLink = useCallback(async () => {
@@ -134,11 +251,16 @@ export function RoomScreen() {
         error={loading ? t("loadingRoom") : error || t("roomMissing")}
         kicked={kicked}
         endMode={endMode}
+        durationSeconds={durationSeconds}
         categoryIds={categoryIds}
+        customCategories={customCategories}
         settingsSaving={false}
         linkCopied={false}
         onChangeEndMode={noop}
+        onChangeDuration={noop}
         onToggleCategory={noop}
+        onAddCustomCategory={noop}
+        onRemoveCustomCategory={noop}
         onToggleReady={noop}
         onStartGame={noop}
         onStartNextRound={noop}
@@ -163,11 +285,16 @@ export function RoomScreen() {
       error={[error, settingsError].filter(Boolean).join(" • ")}
       kicked={kicked}
       endMode={endMode}
+      durationSeconds={durationSeconds}
       categoryIds={categoryIds}
+      customCategories={customCategories}
       settingsSaving={settingsSaving}
       linkCopied={linkCopied}
       onChangeEndMode={changeEndMode}
+      onChangeDuration={changeDuration}
       onToggleCategory={toggleCategory}
+      onAddCustomCategory={addCustomCategory}
+      onRemoveCustomCategory={removeCustomCategory}
       onToggleReady={handleToggleReady}
       onStartGame={handleStartGame}
       onStartNextRound={handleStartNextRound}

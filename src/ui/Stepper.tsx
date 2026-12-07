@@ -11,6 +11,7 @@ export function Stepper({
   onChange,
   min = 1,
   max = 10,
+  step = 1,
   suffix,
   disabled,
 }: {
@@ -18,13 +19,14 @@ export function Stepper({
   onChange?: (value: number) => void;
   min?: number;
   max?: number;
+  step?: number;
   suffix?: string;
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
 
-  const step = (delta: number) => {
-    const next = Math.min(max, Math.max(min, value + delta));
+  const move = (delta: number) => {
+    const next = Math.min(max, Math.max(min, value + delta * step));
     if (next !== value) onChange?.(next);
   };
 
@@ -44,7 +46,7 @@ export function Stepper({
       <Pressable
         accessibilityRole='button'
         accessibilityLabel='زيادة'
-        onPress={disabled ? undefined : () => step(1)}
+        onPress={disabled ? undefined : () => move(1)}
         style={{
           width: 32,
           height: 32,
@@ -65,7 +67,7 @@ export function Stepper({
       <Pressable
         accessibilityRole='button'
         accessibilityLabel='تقليل'
-        onPress={disabled ? undefined : () => step(-1)}
+        onPress={disabled ? undefined : () => move(-1)}
         style={{
           width: 32,
           height: 32,

@@ -8,7 +8,7 @@ import {
   getBusRoundContext,
   getBusRoundResults,
 } from "@/services/busComplete";
-import type { BusCategory, BusPlayerResult, BusRound, BusRoundContext } from "@/types/bus";
+import type { BusPlayerResult, BusRound, BusRoundContext, RoomCategory } from "@/types/bus";
 
 // Loads the round's results and keeps them fresh while players' answers land.
 export function useRoundResults() {
@@ -16,7 +16,7 @@ export function useRoundResults() {
 
   const [results, setResults] = useState<BusPlayerResult[]>([]);
   const [roundContext, setRoundContext] = useState<BusRoundContext | null>(null);
-  const [categories, setCategories] = useState<BusCategory[]>([]);
+  const [categories, setCategories] = useState<RoomCategory[]>([]);
   const [round, setRound] = useState<BusRound | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

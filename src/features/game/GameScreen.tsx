@@ -6,6 +6,7 @@ import { categoriesFromPayload } from "@/lib/categories";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
+import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -22,7 +23,8 @@ import { useRoundTimer } from "./useRoundTimer";
 export function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language, toggleLanguage } = useLanguage();
+  const { toggleScheme } = useTheme();
 
   const {
     round,
@@ -57,7 +59,7 @@ export function GameScreen() {
     onExpire: handleFinish,
   });
 
-  const { friends, roomId } = useFriendsProgress(id, user?.id);
+  const { roomId } = useFriendsProgress(id, user?.id);
 
   const resultsNavigated = useRef(false);
 
@@ -118,7 +120,9 @@ export function GameScreen() {
       finishing={finishing}
       error={finishError}
       isFinished={isFinished}
-      friends={friends}
+      languageLabel={language === "ar" ? "EN" : "ع"}
+      onToggleLanguage={toggleLanguage}
+      onToggleTheme={toggleScheme}
       onChange={handleChange}
       onExit={exit}
       onBus={handleFinish}

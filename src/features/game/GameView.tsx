@@ -1,19 +1,17 @@
-import { useRef } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
+import { letterHeading } from "@/lib/letters";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Avatar } from "@/ui/Avatar";
 import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
-import type { FriendProgress } from "@/features/game/useFriendsProgress";
-import type { BusAnswers, BusCategory, SaveStatus } from "@/types/bus";
+import type { BusAnswers, RoomCategory, SaveStatus } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
 
 export type GameViewProps = {
@@ -21,7 +19,7 @@ export type GameViewProps = {
   roundNumber: number;
   remaining: number;
   endMode: RoundEndMode;
-  categories: BusCategory[];
+  categories: RoomCategory[];
   answers: BusAnswers;
   filled: number;
   total: number;
@@ -29,13 +27,17 @@ export type GameViewProps = {
   finishing: boolean;
   error?: string;
   isFinished: boolean;
-  friends: FriendProgress[];
+  languageLabel: string;
   onChange: (category: string, value: string) => void;
   onExit: () => void;
   onBus: () => void;
   onShowResults: () => void;
+  onToggleLanguage: () => void;
+  onToggleTheme: () => void;
 };
 
+// The round itself, laid out the way the design draws it: one bar with the
+// clock and the bus button, the letter card, then one card per box.
 export function GameView({
   letter,
   roundNumber,
@@ -49,17 +51,16 @@ export function GameView({
   finishing,
   error,
   isFinished,
-  friends,
+  languageLabel,
   onChange,
   onExit,
   onBus,
   onShowResults,
+  onToggleLanguage,
+  onToggleTheme,
 }: GameViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { colors } = useTheme();
-  // Kept as the bare focus handle: the ref React Native hands back is the
-  // platform instance, not the component type.
-  const inputs = useRef<({ focus: () => void } | null)[]>([]);
 
   const urgent = remaining <= 10 && !isFinished;
 
@@ -69,178 +70,191 @@ export function GameView({
         style={{
           flexDirection: "row-reverse",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: spacing.sm,
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm,
+          gap: spacing.xs,
+          paddingHorizontal: spacing.sm,
+          paddingVertical: spacing.xs,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.outlineVariant,
+          backgroundColor: colors.containerLowest,
         }}
       >
-        <IconButton icon='close' label={t("exit")} onPress={onExit} />
+        <IconButton icon='logout' label={t("exit")} onPress={onExit} tone='muted' />
 
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
-          <Badge label={t("roundNumber", { number: roundNumber })} tone='primary' />
-
-          {endMode !== "bus" ? (
-            <View
-              style={{
-                flexDirection: "row-reverse",
-                alignItems: "center",
-                gap: spacing.xs,
-                paddingHorizontal: spacing.sm,
-                paddingVertical: 4,
-                borderRadius: radius.full,
-                backgroundColor: urgent ? colors.errorContainer : colors.container,
-              }}
-            >
-              <Icon
-                name='timer'
-                size={16}
-                color={urgent ? colors.error : colors.onSurfaceVariant}
-              />
-              <AppText
-                variant='monoMd'
-                align='center'
-                style={{ color: urgent ? colors.error : colors.onSurface }}
-              >
-                {formatTime(remaining)}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-
-        <AppText variant='labelSm' tone='muted'>
-          {saveLabel(saveStatus, t)}
-        </AppText>
-      </View>
-
-      <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
-        <Card
+        <View
           style={{
-            alignItems: "center",
-            gap: spacing.xs,
-            paddingVertical: spacing.lg,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: 4,
+            borderRadius: radius.full,
             backgroundColor: colors.containerLow,
           }}
         >
-          <AppText variant='labelMd' tone='muted'>
-            {t("currentLetter")}
+          <AppText variant='labelSm' tone='muted' numberOfLines={1}>
+            {t("roundNumber", { number: roundNumber })}
           </AppText>
-          <AppText variant='displayLg' align='center' tone='accent'>
-            {letter}
-          </AppText>
-          <AppText variant='bodyMd' tone='muted' align='center'>
-            {t("typeWordsWithLetter", { letter })}
-          </AppText>
-        </Card>
-
-        <View style={{ gap: spacing.xs }}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
-            <AppText variant='labelMd' tone='muted'>
-              {t("slotsCompleted", { done: filled, total })}
-            </AppText>
-            <AppText variant='labelSm' tone='muted'>
-              {t("enterToMove")}
-            </AppText>
-          </View>
-          <View
-            style={{
-              height: 8,
-              borderRadius: radius.full,
-              backgroundColor: colors.container,
-              overflow: "hidden",
-            }}
-          >
-            <View
-              style={{
-                width: `${total === 0 ? 0 : Math.round((filled / total) * 100)}%`,
-                height: "100%",
-                backgroundColor: colors.secondary,
-              }}
-            />
-          </View>
         </View>
 
-        <View style={{ gap: spacing.sm }}>
-          {categories.map((category, index) => {
-            const value = answers[category.id] ?? "";
-            const done = value.trim().length > 0;
+        <View style={{ flex: 1 }} />
 
-            return (
+        <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
+
+        <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>
+          <AppText variant='labelMd' tone='muted'>
+            {languageLabel}
+          </AppText>
+        </Pressable>
+
+        {endMode !== "bus" ? (
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              gap: 4,
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+              borderRadius: radius.full,
+              backgroundColor: urgent ? colors.errorContainer : colors.warningContainer,
+            }}
+          >
+            <AppText
+              variant='monoMd'
+              align='center'
+              numberOfLines={1}
+              style={{ color: urgent ? colors.error : colors.onWarningContainer }}
+            >
+              {formatTime(remaining)}
+            </AppText>
+            <Icon
+              name='timer'
+              size={14}
+              color={urgent ? colors.error : colors.onWarningContainer}
+            />
+          </View>
+        ) : null}
+
+        {!isFinished ? (
+          <Pressable
+            accessibilityRole='button'
+            accessibilityLabel={t("busCompleteButton")}
+            onPress={onBus}
+            disabled={finishing}
+            style={({ pressed }) => ({
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              gap: 4,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: 6,
+              borderRadius: radius.md,
+              backgroundColor: colors.secondary,
+              opacity: finishing ? 0.6 : pressed ? 0.9 : 1,
+            })}
+          >
+            <Icon name='directions-bus' size={16} color={colors.onPrimary} />
+            <AppText variant='labelMd' tone='onPrimary' numberOfLines={1}>
+              {t("busCompleteButton")}
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <View style={{ padding: spacing.md, gap: spacing.md }}>
+        <Card style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: radius.md,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.primary,
+              }}
+            >
+              <AppText variant='headlineLg' tone='onPrimary' align='center'>
+                {letter}
+              </AppText>
+            </View>
+
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant='labelSm' tone='primary'>
+                {t("currentLetter")}
+              </AppText>
+              <AppText variant='titleLg'>
+                {letterHeading(letter, language)}
+              </AppText>
+            </View>
+
+            <View style={{ alignItems: "center", gap: 2 }}>
+              <Badge
+                label={`${filled}/${total}`}
+                tone={filled >= total ? "success" : "primary"}
+              />
+              <AppText variant='labelSm' tone='muted'>
+                {t("completed")}
+              </AppText>
+            </View>
+          </View>
+        </Card>
+
+        {categories.map((category) => {
+          const value = answers[category.id] ?? "";
+          const done = value.trim().length > 0;
+
+          return (
+            <Card
+              key={category.id}
+              style={{
+                gap: spacing.sm,
+                borderColor: done ? colors.outlineVariant : colors.primary,
+              }}
+            >
               <View
-                key={category.id}
                 style={{
                   flexDirection: "row-reverse",
                   alignItems: "center",
-                  gap: spacing.sm,
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: spacing.sm,
-                  borderRadius: radius.md,
-                  borderWidth: 1,
-                  borderColor: done ? colors.secondary : colors.outlineVariant,
-                  backgroundColor: colors.containerLowest,
+                  justifyContent: "space-between",
                 }}
               >
-                <AppText variant='labelMd' style={{ width: 74 }}>
+                <AppText variant='labelMd' style={{ color: done ? colors.onSurface : colors.primary }}>
                   {category.label}
                 </AppText>
 
-                <TextInput
-                  value={value}
-                  onChangeText={(next) => onChange(category.id, next)}
-                  placeholder={t("placeAnswer", { category: category.label, letter })}
-                  placeholderTextColor={colors.onSurfaceVariant}
-                  editable={!isFinished}
-                  returnKeyType='next'
-                  onSubmitEditing={() => inputs.current[index + 1]?.focus()}
-                  ref={(input) => {
-                    inputs.current[index] = input;
-                  }}
-                  style={{
-                    flex: 1,
-                    height: 40,
-                    color: colors.onSurface,
-                    textAlign: "right",
-                    fontSize: 16,
-                  }}
-                />
-
-                <Icon
-                  name={done ? "check-circle" : "radio-button-unchecked"}
-                  size={18}
-                  color={done ? colors.secondary : colors.onSurfaceVariant}
-                />
+                {done ? (
+                  <Icon name='check-circle' size={18} color={colors.success} />
+                ) : (
+                  <AppText variant='labelSm' tone='primary'>
+                    {t("required")}
+                  </AppText>
+                )}
               </View>
-            );
-          })}
-        </View>
+
+              <TextInput
+                value={value}
+                onChangeText={(next) => onChange(category.id, next)}
+                placeholder={t("placeAnswer", { category: category.label, letter })}
+                placeholderTextColor={colors.onSurfaceVariant}
+                editable={!isFinished}
+                style={{
+                  height: 44,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: done ? colors.outlineVariant : colors.primary,
+                  backgroundColor: colors.containerLow,
+                  color: colors.onSurface,
+                  textAlign: "right",
+                  fontSize: 16,
+                }}
+              />
+            </Card>
+          );
+        })}
 
         <InlineError message={error} />
 
-        {friends.length > 0 ? (
-          <Card style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
-              <AppText variant='titleMd' style={{ flex: 1 }}>
-                {t("friendsProgress")}
-              </AppText>
-              <Badge label={t("live")} tone='success' />
-            </View>
-
-            {friends.map((friend) => (
-              <View
-                key={friend.userId}
-                style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}
-              >
-                <Avatar size={28} />
-                <AppText variant='bodyMd' style={{ flex: 1 }} numberOfLines={1}>
-                  {friend.name}
-                </AppText>
-                <Badge
-                  label={t("slotsShort", { done: friend.filled, total })}
-                  tone={friend.filled >= total ? "success" : "muted"}
-                />
-              </View>
-            ))}
-          </Card>
+        {saveStatus === "saving" || saveStatus === "error" ? (
+          <AppText variant='labelSm' tone={saveStatus === "error" ? "error" : "muted"} align='center'>
+            {saveStatus === "error" ? t("saveFailed") : t("saving")}
+          </AppText>
         ) : null}
 
         {isFinished ? (
@@ -254,38 +268,7 @@ export function GameView({
             </AppText>
             <Button label={t("showResults")} variant='secondary' onPress={onShowResults} />
           </Card>
-        ) : (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={t("busCompleteButton")}
-            onPress={onBus}
-            disabled={finishing}
-            style={({ pressed }) => ({
-              flexDirection: "row-reverse",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: spacing.sm,
-              minHeight: 60,
-              borderRadius: radius.lg,
-              backgroundColor: colors.secondary,
-              opacity: finishing ? 0.6 : pressed ? 0.9 : 1,
-            })}
-          >
-            <Icon name='directions-bus' size={26} color={colors.onPrimary} />
-            <AppText variant='titleLg' tone='onPrimary' align='center'>
-              {t("busCompleteButton")}
-            </AppText>
-          </Pressable>
-        )}
-
-        <Card style={{ gap: spacing.xs }}>
-          <AppText variant='labelMd' tone='muted'>
-            {t("scoringNote")}
-          </AppText>
-          <AppText variant='bodyMd' tone='muted'>
-            {t("scoringNoteBody")}
-          </AppText>
-        </Card>
+        ) : null}
       </View>
     </Screen>
   );
@@ -296,16 +279,5 @@ function formatTime(seconds: number) {
   const minutes = Math.floor(safe / 60);
   const rest = safe % 60;
 
-  return `${minutes}:${String(rest).padStart(2, "0")}`;
-}
-
-function saveLabel(
-  status: SaveStatus,
-  t: (key: "saving" | "saved" | "saveFailed") => string,
-) {
-  if (status === "saving") return t("saving");
-  if (status === "saved") return t("saved");
-  if (status === "error") return t("saveFailed");
-
-  return "";
+  return `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
 }

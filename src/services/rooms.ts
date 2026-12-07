@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { RoomCategory } from "@/types/bus";
 import type {
   CreateRoomResult,
   GameType,
@@ -99,6 +100,36 @@ export async function setRoomRoundCategories(
   const { error } = await supabase.rpc("set_room_round_categories", {
     p_room_id: roomId,
     p_categories: categoryIds,
+  });
+
+  if (error) throw error;
+}
+
+// How long a round lasts in this room. The room_round_duration.sql migration
+// owns the column and the trigger that writes it into every new round.
+export async function setRoomRoundDuration(
+  roomId: string,
+  seconds: number,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_round_duration", {
+    p_room_id: roomId,
+    p_seconds: seconds,
+  });
+
+  if (error) throw error;
+}
+
+// The categories the host typed himself, from room_custom_categories.sql.
+export async function setRoomCustomCategories(
+  roomId: string,
+  categories: RoomCategory[],
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_custom_categories", {
+    p_room_id: roomId,
+    p_categories: categories.map((category) => ({
+      id: category.id,
+      label: category.label,
+    })),
   });
 
   if (error) throw error;

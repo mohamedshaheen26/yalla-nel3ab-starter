@@ -13,7 +13,7 @@ import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen, Section } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
-import type { BusCategory, BusPlayerResult } from "@/types/bus";
+import type { BusPlayerResult, RoomCategory } from "@/types/bus";
 
 import { ResultPodium } from "./components/ResultPodium";
 
@@ -21,7 +21,7 @@ export type ResultsViewProps = {
   letter: string;
   roundNumber: number;
   results: BusPlayerResult[];
-  categories: BusCategory[];
+  categories: RoomCategory[];
   currentUserId?: string;
   error?: string;
   onRetry: () => void;

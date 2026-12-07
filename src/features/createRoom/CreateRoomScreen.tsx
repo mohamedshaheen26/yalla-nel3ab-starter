@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { BUS_CATEGORIES } from "@/constants/busCategories";
@@ -14,6 +15,8 @@ import { InlineError } from "@/ui/InlineError";
 import { Screen, Section } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Segmented } from "@/ui/Segmented";
+import { Stepper } from "@/ui/Stepper";
+import { AddCategoryRow, CustomCategoryChip } from "@/ui/CustomCategory";
 
 import { useCreateRoom } from "./useCreateRoom";
 
@@ -25,12 +28,23 @@ export function CreateRoomScreen() {
     setSelected,
     endMode,
     setEndMode,
+    durationSeconds,
+    setDurationSeconds,
     categoryIds,
+    customCategories,
     loading,
     error,
     toggleCategory,
+    addCustomCategory,
+    removeCustomCategory,
     handleCreateRoom,
   } = useCreateRoom();
+
+  const [newCategory, setNewCategory] = useState("");
+
+  const handleAddCategory = () => {
+    if (addCustomCategory(newCategory)) setNewCategory("");
+  };
 
   return (
     <Screen scroll edges={["top"]}>
@@ -76,6 +90,22 @@ export function CreateRoomScreen() {
           </AppText>
         </Section>
 
+        <Section title={t("roundDuration")} hint={t("roundDurationHint")}>
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+            <AppText variant='bodyMd' tone='muted'>
+              {t("secondsShort")}
+            </AppText>
+            <Stepper
+              value={durationSeconds}
+              onChange={setDurationSeconds}
+              min={15}
+              max={300}
+              step={15}
+              suffix={t("secondsShort")}
+            />
+          </View>
+        </Section>
+
         <Section title={t("categoriesTitle")} hint={t("categoriesHint")}>
           <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
             {BUS_CATEGORIES.map((category) => (
@@ -87,6 +117,30 @@ export function CreateRoomScreen() {
               />
             ))}
           </View>
+          {customCategories.length > 0 ? (
+            <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
+              {customCategories.map((category) => (
+                <CustomCategoryChip
+                  key={category.id}
+                  label={category.label}
+                  onRemove={() => removeCustomCategory(category.id)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          <AddCategoryRow
+            value={newCategory}
+            placeholder={t("newCategoryPlaceholder")}
+            addLabel={t("addCategory")}
+            onChange={setNewCategory}
+            onAdd={handleAddCategory}
+          />
+
+          <AppText variant='labelSm' tone='muted'>
+            {t("customCategoriesHint")}
+          </AppText>
+
           <AppText variant='labelSm' tone='muted'>
             {t("categoriesSelectedCount", { count: categoryIds.length })}
           </AppText>
