@@ -264,7 +264,11 @@ export default function BusCompleteScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>أتوبيس كومبليت 🚌</Text>
+      <View style={styles.headingRow}>
+        <MaterialCommunityIcons name='bus' size={24} color={colors.primary} />
+
+        <Text style={styles.heading}>أتوبيس كومبليت</Text>
+      </View>
 
       <View style={styles.letterCard}>
         <Text style={styles.muted}>الحرف المطلوب</Text>
@@ -355,12 +359,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     gap: 12,
   },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 18,
+  },
   heading: {
     color: colors.text,
     fontSize: 26,
     fontWeight: "900",
     textAlign: "center",
-    marginTop: 18,
   },
   letterCard: {
     backgroundColor: colors.surface,
