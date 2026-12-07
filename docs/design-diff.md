@@ -45,11 +45,12 @@ s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
 5. Player view (s24): design shows "إعدادات المضيف" with large numbers and lock icons;
    the app shows read-only badges.
 
-**Rounds per match, still to build**
-- End-of-match rule: once the last round is done the flow must go to the final results
-  instead of offering another round. Needs the session's current_round next to the room's
-  rounds_per_match.
-- Create-room should pass 5 by default so a new room is a five-round match.
+**Rounds per match, done**
+- The results screen compares the session's current_round with the room's
+  rounds_per_match. Once the cap is reached the "start next round" button is gone and
+  final results is the primary action.
+- A room created in the app starts as a five-round match; the host can change it in the
+  room before the game starts.
 
 **Round results and final results: fixed.** Podium cards (winner centred, primary border,
 big primary mono score, place pill, numbered avatar badge), player tabs showing one

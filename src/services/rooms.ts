@@ -141,6 +141,32 @@ export async function closeRoom(roomId: string): Promise<void> {
   if (error) throw error;
 }
 
+// How many rounds this match is meant to last. 0 means no limit.
+export async function getRoundsPerMatch(roomId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("rooms")
+    .select("rounds_per_match")
+    .eq("id", roomId)
+    .single();
+
+  if (error) throw error;
+
+  return Number((data as { rounds_per_match?: number | null }).rounds_per_match ?? 0);
+}
+
+// The round the session is on right now.
+export async function getSessionRoundNumber(sessionId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("game_sessions")
+    .select("current_round")
+    .eq("id", sessionId)
+    .single();
+
+  if (error) throw error;
+
+  return Number((data as { current_round?: number | null }).current_round ?? 1);
+}
+
 // The categories the host typed himself, from room_custom_categories.sql.
 export async function setRoomCustomCategories(
   roomId: string,

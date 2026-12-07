@@ -9,6 +9,7 @@ import {
   setRoomCustomCategories,
   setRoomRoundCategories,
   setRoomRoundDuration,
+  setRoomRoundsPerMatch,
   setRoomRoundEndMode,
 } from "@/services/rooms";
 import type { RoomCategory } from "@/types/bus";
@@ -83,6 +84,9 @@ export function useCreateRoom() {
       try {
         await setRoomRoundEndMode(result.roomId, endMode);
         await setRoomRoundDuration(result.roomId, durationSeconds);
+        // A new room is a five-round match, like the design; the host can change
+        // it in the room before the game starts.
+        await setRoomRoundsPerMatch(result.roomId, 5);
         // The custom list goes first: the category ids are checked against it.
         await setRoomCustomCategories(result.roomId, customCategories);
         await setRoomRoundCategories(result.roomId, categoryIds);

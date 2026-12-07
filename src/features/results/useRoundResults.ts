@@ -10,6 +10,7 @@ import {
   getBusRoundResults,
 } from "@/services/busComplete";
 import { startNextBusRound } from "@/services/busComplete";
+import { getRoundsPerMatch, getSessionRoundNumber } from "@/services/rooms";
 import type { BusPlayerResult, BusRound, BusRoundContext, RoomCategory } from "@/types/bus";
 
 // Loads the round's results and keeps them fresh while players' answers land.
@@ -21,6 +22,9 @@ export function useRoundResults() {
   const [categories, setCategories] = useState<RoomCategory[]>([]);
   const [round, setRound] = useState<BusRound | null>(null);
   const [loading, setLoading] = useState(true);
+  // True when the room's rounds-per-match has been reached, so the match ends
+  // here instead of offering another round.
+  const [isLastRound, setIsLastRound] = useState(false);
   const [error, setError] = useState("");
 
   const loadResults = useCallback(async () => {
@@ -34,6 +38,18 @@ export function useRoundResults() {
 
       setResults(resultsData);
       setRoundContext(contextData);
+
+      try {
+        const [cap, played] = await Promise.all([
+          getRoundsPerMatch(contextData.roomId),
+          getSessionRoundNumber(contextData.sessionId),
+        ]);
+
+        setIsLastRound(cap > 0 && played >= cap);
+      } catch {
+        // Without the cap the match simply keeps going, as it did before.
+        setIsLastRound(false);
+      }
       setCategories(categoriesData);
       setRound(roundData);
       setError("");
@@ -120,5 +136,6 @@ export function useRoundResults() {
     handleStartNextRound,
     starting,
     isHost: Boolean(roundContext && roundContext.hostId === roundContext.currentUserId),
+    isLastRound,
   };
 }

@@ -25,6 +25,7 @@ export type ResultsViewProps = {
   currentUserId?: string;
   error?: string;
   isHost?: boolean;
+  isLastRound?: boolean;
   starting?: boolean;
   onRetry: () => void;
   onBackToRoom: () => void;
@@ -42,6 +43,7 @@ export function ResultsView({
   currentUserId,
   error,
   isHost,
+  isLastRound,
   starting,
   onBackToRoom,
   onFinalResults,
@@ -181,7 +183,7 @@ export function ResultsView({
         <InlineError message={error} />
 
         <View style={{ gap: spacing.sm }}>
-          {isHost && onStartNextRound ? (
+          {isHost && !isLastRound && onStartNextRound ? (
             <Button
               label={t("startNextRound", { number: roundNumber + 1 })}
               icon='play-arrow'
@@ -193,7 +195,7 @@ export function ResultsView({
 
           <Button
             label={t("showFinalResults")}
-            variant={isHost ? "secondary" : "primary"}
+            variant={isHost && !isLastRound ? "secondary" : "primary"}
             icon='leaderboard'
             onPress={onFinalResults}
           />

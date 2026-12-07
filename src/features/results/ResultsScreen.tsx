@@ -30,6 +30,7 @@ export function ResultsScreen() {
     handleStartNextRound,
     starting,
     isHost,
+    isLastRound,
     roundContext,
   } = useRoundResults();
 
@@ -66,6 +67,7 @@ export function ResultsScreen() {
       onFinalResults={handleFinalResults}
       onStartNextRound={() => void handleStartNextRound()}
       isHost={isHost}
+      isLastRound={isLastRound}
       starting={starting}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
