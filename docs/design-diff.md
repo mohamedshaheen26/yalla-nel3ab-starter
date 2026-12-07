@@ -414,3 +414,29 @@ project.
 - The final results badge counted the rounds it had against itself ("2/2"), so a
   match that stopped early looked complete. It now reads the rounds played out
   of the match's length ("2/3").
+
+## The screens outside a room
+
+Checked against the exports again: the games library, the profile, and the four
+account screens (sign in, sign up, forgot password, change password). The
+account screens have no export of their own - the design set stops at the game -
+so they were checked against each other and against the app's own card and
+button styles, and they agree.
+
+Two places where the profile does not match its export (s13 mobile, s14 and s21
+and s28 for the other variants). Neither is changed here, because both are
+decisions rather than fixes:
+
+- The export gives the phone's profile a page header that reads "حسابي" with the
+  player's avatar in it. The app draws the same app bar it draws on every tab,
+  with the gamepad mark and the player's name. The other two tabs have no mobile
+  export, so the app bar is the only reference for them, and one tab with a
+  different header would be the odd one out.
+- The export puts a player tag next to the name ("#EL3-482"). The app has no
+  such tag anywhere: it would be a new identifier, made up from the account,
+  shown only on this one screen. Worth adding only if he wants a player tag to
+  exist.
+
+Everything else in the profile matches: the name field and its save button, the
+four avatars to pick from, the three counters in the same order, the three
+settings rows, and the last matches with their points and rank line.
