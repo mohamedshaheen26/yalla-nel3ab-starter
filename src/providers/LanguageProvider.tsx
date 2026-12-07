@@ -266,7 +266,7 @@ const translations = {
     roundsLeft: "باقي {count} جولات على نهاية المباراة",
     startNextRound: "ابدأ الجولة {number}",
     backToRoom: "العودة للغرفة",
-    showFinalResults: "النتائج النهائية",
+    showFinalResults: "النتيجة النهائية",
     finalResults: "النتائج النهائية",
     matchEnded: "انتهت المباراة",
     totalOfRounds: "مجموع الجولات ({count} جولات)",

@@ -47,8 +47,7 @@ s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
 
 **Rounds per match, done**
 - The results screen compares the session's current_round with the room's
-  rounds_per_match. Once the cap is reached the "start next round" button is gone and
-  final results is the primary action.
+  rounds_per_match only to know whether this round was the last of the match.
 - A room created in the app starts as a five-round match; the host can change it in the
   room before the game starts.
 
@@ -56,8 +55,7 @@ s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
 big primary mono score, place pill, numbered avatar badge), player tabs showing one
 player at a time with +10 / +5 / +0 chips, the "البطل" pill on the final podium, the
 per-round totals table with the winner's row outlined, and the language and theme pills
-in both headers. The round screen's primary button now starts the next round through
-start_next_bus_round.
+in both headers.
 
 **Profile (s28)**
 1. Header: avatar tile at the right, "حسابي" with "العبها! • الملف الشخصي" under it, EN and
@@ -366,3 +364,18 @@ The match stops at the body. The phone keeps the room's own bar, the way back an
 nothing else, and the web keeps the site's bar, both as he asked for them; the export's own room
 header, with its code pill, its line under the name and its switches, is not used, and neither is the
 export's missing bottom bar. The phone's tab bar stays on the lobby and on the round.
+
+## The end of a round
+
+A round ends at its results and nowhere else. There is no "الجولة التالية" there any more: the only
+action is العودة للغرفة, which takes the player back to the lobby, where everyone marks himself ready
+and the host starts the next round with the room's own button. That is also why the ready pill has to
+work there, for the host too.
+
+The last round of a match lands on the same results screen as any other, with one thing added: it is
+the only place with النتيجة النهائية beside العودة للغرفة. Nothing jumps to the final results on its
+own.
+
+The final results page is still there and is reachable only from that button. Its way out is
+العودة للغرفة, so the room stays open for another match; the host's "أغلق الغرفة" action is no longer
+drawn there.

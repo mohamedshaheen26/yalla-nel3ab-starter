@@ -29,13 +29,10 @@ export type ResultsViewProps = {
   categories: RoomCategory[];
   currentUserId?: string;
   error?: string;
-  isHost?: boolean;
   isLastRound?: boolean;
-  starting?: boolean;
   onRetry: () => void;
   onBackToRoom: () => void;
   onFinalResults: () => void;
-  onStartNextRound?: () => void;
 };
 
 export function ResultsView({
@@ -45,12 +42,9 @@ export function ResultsView({
   categories,
   currentUserId,
   error,
-  isHost,
   isLastRound,
-  starting,
   onBackToRoom,
   onFinalResults,
-  onStartNextRound,
 }: ResultsViewProps) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -196,40 +190,24 @@ export function ResultsView({
           </View>
         </Card>
 
+        {/* A round ends here and nowhere else: the way on is back to the room,
+            where everyone readies up and the host starts the next round. Only
+            the last round of the match offers the way to the final results. */}
         <View style={{ gap: spacing.sm, flex: isDesktop ? 0.7 : undefined }}>
-          {isDesktop ? (
-            <Card style={{ gap: 2 }}>
-              <AppText variant='titleMd'>{t("readyForNextRound")}</AppText>
-            </Card>
-          ) : null}
-
-          {isHost && !isLastRound && onStartNextRound ? (
+          {isLastRound ? (
             <Button
-              label={t("startNextRound", { number: roundNumber + 1 })}
-              icon='play-arrow'
-              loading={starting}
-              disabled={starting}
-              onPress={onStartNextRound}
+              label={t("showFinalResults")}
+              icon='leaderboard'
+              onPress={onFinalResults}
             />
           ) : null}
 
           <Button
-            label={t("showFinalResults")}
-            variant={isHost && !isLastRound ? "secondary" : "primary"}
-            icon='leaderboard'
-            onPress={onFinalResults}
-          />
-
-          <Pressable
-            accessibilityRole='button'
+            label={t("backToRoom")}
+            variant={isLastRound ? "secondary" : "primary"}
+            icon='meeting-room'
             onPress={onBackToRoom}
-            style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingVertical: spacing.sm }}
-          >
-            <Icon name='meeting-room' size={16} tone='muted' />
-            <AppText variant='labelMd' tone='muted'>
-              {t("backToRoom")}
-            </AppText>
-          </Pressable>
+          />
         </View>
         </View>
 

@@ -9,7 +9,6 @@ import {
   getBusRoundContext,
   getBusRoundResults,
 } from "@/services/busComplete";
-import { startNextBusRound } from "@/services/busComplete";
 import { getRoundsPerMatch, getSessionRoundNumber } from "@/services/rooms";
 import type { BusPlayerResult, BusRound, BusRoundContext, RoomCategory } from "@/types/bus";
 
@@ -97,23 +96,6 @@ export function useRoundResults() {
     });
   }, [roundContext]);
 
-  const [starting, setStarting] = useState(false);
-
-  const handleStartNextRound = useCallback(async () => {
-    if (!roundContext || starting) return;
-
-    setStarting(true);
-
-    try {
-      const roundId = await startNextBusRound(roundContext.roomId);
-
-      router.replace({ pathname: "/game/[id]", params: { id: roundId } });
-    } catch (err) {
-      console.warn("Could not start the next round:", err);
-      setStarting(false);
-    }
-  }, [roundContext, starting]);
-
   const handleFinalResults = useCallback(() => {
     if (!roundContext) return;
 
@@ -133,9 +115,6 @@ export function useRoundResults() {
     loadResults,
     handleBackToRoom,
     handleFinalResults,
-    handleStartNextRound,
-    starting,
-    isHost: Boolean(roundContext && roundContext.hostId === roundContext.currentUserId),
     isLastRound,
   };
 }

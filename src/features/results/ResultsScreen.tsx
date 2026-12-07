@@ -25,9 +25,6 @@ export function ResultsScreen() {
     loadResults,
     handleBackToRoom,
     handleFinalResults,
-    handleStartNextRound,
-    starting,
-    isHost,
     isLastRound,
     roundContext,
   } = useRoundResults();
@@ -63,10 +60,7 @@ export function ResultsScreen() {
       onRetry={() => void loadResults()}
       onBackToRoom={handleBackToRoom}
       onFinalResults={handleFinalResults}
-      onStartNextRound={() => void handleStartNextRound()}
-      isHost={isHost}
       isLastRound={isLastRound}
-      starting={starting}
     />
   );
 }

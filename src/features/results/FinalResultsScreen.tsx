@@ -5,7 +5,6 @@ import { View } from "react-native";
 import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { closeRoom } from "@/services/rooms";
 import {
   getSessionResults,
   type FinalPlayer,
@@ -28,8 +27,6 @@ export function FinalResultsScreen() {
   const [rounds, setRounds] = useState<FinalRound[]>([]);
   const [players, setPlayers] = useState<FinalPlayer[]>([]);
   const [roomId, setRoomId] = useState<string | null>(null);
-  const [hostId, setHostId] = useState<string | null>(null);
-  const [closing, setClosing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,7 +37,6 @@ export function FinalResultsScreen() {
       setRounds(result.rounds);
       setPlayers(result.players);
       setRoomId(result.roomId);
-      setHostId(result.hostId);
       setError("");
     } catch (err) {
       setError(
@@ -57,24 +53,7 @@ export function FinalResultsScreen() {
     void load();
   }, [load]);
 
-  const isHost = Boolean(hostId && user?.id && hostId === user.id);
-
   useRoomClosed(roomId, "final-results");
-
-  const handleCloseRoom = useCallback(async () => {
-    if (!roomId || closing) return;
-
-    setClosing(true);
-
-    try {
-      await closeRoom(roomId);
-      router.replace("/(tabs)");
-    } catch (err) {
-      setError(t("tryAgain"));
-      setClosing(false);
-      console.warn("Could not close the room:", err);
-    }
-  }, [roomId, closing, t]);
 
   const goRoom = () => {
     if (roomId) {
@@ -106,9 +85,6 @@ export function FinalResultsScreen() {
       error={error}
       onRetry={() => void load()}
       onBackToRoom={goRoom}
-      onCloseRoom={() => void handleCloseRoom()}
-      closing={closing}
-      isHost={isHost}
     />
   );
 }

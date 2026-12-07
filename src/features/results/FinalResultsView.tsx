@@ -26,9 +26,6 @@ export type FinalResultsViewProps = {
   error?: string;
   onRetry: () => void;
   onBackToRoom: () => void;
-  onCloseRoom: () => void;
-  closing?: boolean;
-  isHost?: boolean;
 };
 
 export function FinalResultsView({
@@ -38,9 +35,6 @@ export function FinalResultsView({
   error,
   onRetry,
   onBackToRoom,
-  onCloseRoom,
-  closing,
-  isHost,
 }: FinalResultsViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -236,22 +230,9 @@ export function FinalResultsView({
             </View>
           ) : null}
 
-          {isHost ? (
-            <>
-              <Button
-                label={t("closeRoom")}
-                icon='logout'
-                loading={closing}
-                disabled={closing}
-                onPress={onCloseRoom}
-              />
-              <AppText variant='labelSm' tone='muted' align='center'>
-                {t("closeRoomHint")}
-              </AppText>
-            </>
-          ) : null}
-
-          <Button label={t("backToRoom")} variant='secondary' icon='meeting-room' onPress={onBackToRoom} />
+          {/* The match is over, the room is not: the way on is back to the room,
+              where the players ready up for another one. */}
+          <Button label={t("backToRoom")} icon='meeting-room' onPress={onBackToRoom} />
           {error ? <Button label={t("retry")} variant='ghost' onPress={onRetry} /> : null}
         </View>
         </View>
