@@ -328,3 +328,40 @@ Two limits worth knowing. The results screens are not behind the question yet, s
 walk out of a room from there. And on the web the browser's back button leaves one extra history
 entry behind, so a second Back after leaving shows the room page again, which reads as not being in
 that room.
+## The room lobby
+
+The lobby now follows the room export frame for frame, at both widths. The host's setup takes the
+wide column at the start of the page and the invite and the players take the narrow one at its end;
+on the phone the same blocks stack, the invite and the players first, then the setup, then the
+button that starts the match.
+
+Every player is a row of its own rather than a line in one card, with a state pill on the end of it:
+جاهز in the design's green, بيستعد... in its amber. The host's row is drawn the way the export draws
+it, with the primary border, the badge on his picture, صاحب الغرفة beside his name and يتحكم في
+الإعدادات والطرد under it. The pill on a player's own row is the switch for his state, the host's
+included: the design gives every row a pill, and nobody else can set it for him. That was the bug he
+reported, and it was not only a missing control. The round function clears everyone's readiness when
+a round starts, the room stays "playing" for the whole match, and the ready function refused to run
+while it was, so from the second round on nobody could get ready again and the host had no control to
+try with. The database function now accepts a ready change in a room that is waiting or playing, and
+refuses only a room that is over.
+
+The invite card carries the line under its title, and the code sits in a bordered box with the copy
+pill at its end. The categories card shows how many are chosen in a pill at the end of its title row.
+
+Two things the export draws and the app had decided differently, both changed to match: the rounds
+count is a minus-and-plus stepper rather than the three-or-five-or-seven row, and the lobby's way out
+is the bar's arrow, the tabs and the browser's back, all behind the leave question, because the
+export has no خروج link in the lobby.
+
+When أتوبيس is the way the round ends nothing is timing it, so the round length card is not drawn and
+its number is not written to the room while that mode is on. The row keeps its height, so the cards
+under it do not move when the choice changes.
+
+The start button reads ابدأ اللعب الآن (N لاعبين) with the count, as the export has it. The export
+only draws the state where everyone is ready; until they are the button is disabled and the line
+under it says the room is waiting for them.
+
+The room's top bar is the room's own, not the app's: the way back and the room's name, and on the web
+the line under the name, the code pill, the two switches and the player. The app bar's join field and
+its way into a new room do not belong on this page, and the export does not draw them.

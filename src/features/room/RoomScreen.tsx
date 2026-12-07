@@ -109,6 +109,9 @@ export function RoomScreen() {
   const changeDuration = useCallback(
     async (seconds: number) => {
       if (!room || settingsSaving) return;
+      // When the bus ends the round nothing is timing it, so the round length is
+      // not a setting the room has: it is not written while that mode is on.
+      if (endMode === "bus") return;
 
       const previous = durationSeconds;
 
@@ -126,7 +129,7 @@ export function RoomScreen() {
         setSettingsSaving(false);
       }
     },
-    [room, durationSeconds, settingsSaving, t],
+    [room, endMode, durationSeconds, settingsSaving, t],
   );
 
   const changeRounds = useCallback(

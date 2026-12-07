@@ -19,11 +19,15 @@ export function Segmented<T extends string>({
   value,
   onChange,
   disabled,
+  row,
 }: {
   options: SegmentedOption<T>[];
   value: T;
   onChange?: (value: T) => void;
   disabled?: boolean;
+  // The design's wider frames put the glyph beside the label and its line under
+  // both, on tiles that read from the start of the tile.
+  row?: boolean;
 }) {
   const { colors } = useTheme();
 
@@ -40,32 +44,48 @@ export function Segmented<T extends string>({
             onPress={disabled ? undefined : () => onChange?.(option.value)}
             style={{
               flex: 1,
-              alignItems: "center",
+              alignItems: row ? "flex-start" : "center",
               gap: spacing.xs,
-              paddingVertical: spacing.md,
-              paddingHorizontal: spacing.sm,
+              paddingVertical: row ? spacing.md : spacing.md,
+              paddingHorizontal: row ? spacing.md : spacing.sm,
               borderRadius: radius.md,
               borderWidth: active ? 2 : 1,
               borderColor: active ? colors.primary : colors.outlineVariant,
               backgroundColor: active ? colors.container : colors.containerLow,
             }}
           >
-            {option.icon ? (
-              <Icon
-                name={option.icon}
-                size={20}
-                color={active ? colors.accentText : colors.onSurfaceVariant}
-              />
-            ) : null}
-            <AppText
-              variant='labelMd'
-              align='center'
-              style={{ color: active ? colors.accentText : colors.onSurfaceVariant }}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.sm,
+                alignSelf: row ? "stretch" : "center",
+              }}
             >
-              {option.label}
-            </AppText>
+              {option.icon ? (
+                <Icon
+                  name={option.icon}
+                  size={20}
+                  color={active ? colors.accentText : colors.onSurfaceVariant}
+                />
+              ) : null}
+              <AppText
+                variant={row ? "titleMd" : "labelMd"}
+                align={row ? undefined : "center"}
+                style={{
+                  color: active ? colors.accentText : colors.onSurface,
+                  flexShrink: row ? 1 : undefined,
+                }}
+              >
+                {option.label}
+              </AppText>
+            </View>
             {option.hint ? (
-              <AppText variant='labelSm' align='center' tone='muted'>
+              <AppText
+                variant='labelSm'
+                align={row ? undefined : "center"}
+                tone='muted'
+              >
                 {option.hint}
               </AppText>
             ) : null}
