@@ -231,3 +231,17 @@ back gesture are the way out to the welcome screen.
 
 Heights follow the export's padding for the fields and the Google button; the primary button keeps
 the app's 48 so it matches every other primary button.
+
+The create-account card is the export's too: the player's name, the address, the password twice,
+the same primary button, the same "أو" rule, Google, the guest way in, and "عندك حساب بالفعل؟
+سجّل دخولك" at the foot. The name travels with the sign-up itself, so the row the database writes
+for a new account already carries it instead of the player renaming themselves a moment later.
+
+The password card is the export's: the address, "إرسال رابط الاستعادة", and after it is sent the
+form gives way to the note on the secondary surface with "إرسال لبريد تاني" under it, exactly the
+two states the export's own script switches between. What is still missing is the screen the link
+in that mail lands on to set a new password; the design has no screen for it.
+
+The three account cards now share one frame and one field: the brand bar, the centred card with
+its icon tile and heading, and the field with the icon on the reading start side and the eye on a
+password. They cannot drift apart from each other.

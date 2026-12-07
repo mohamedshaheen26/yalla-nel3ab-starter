@@ -15,7 +15,7 @@ type AuthContextValue = {
   signInAsGuest: () => Promise<void>;
   updateDisplayName: (name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, displayName?: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -183,8 +183,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
   }
-  async function signUp(email: string, password: string) {
-    const { error } = await supabase.auth.signUp({ email, password });
+  async function signUp(email: string, password: string, displayName?: string) {
+    // The name travels with the sign-up, so the row the database writes for a
+    // new account already has it instead of the player renaming themselves.
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: displayName ? { data: { display_name: displayName } } : undefined,
+    });
     if (error) throw error;
   }
   // Supabase sends its own recovery mail. On the web the link comes back to the
