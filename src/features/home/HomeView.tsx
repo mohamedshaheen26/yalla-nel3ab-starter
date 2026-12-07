@@ -26,6 +26,8 @@ export type HomeViewProps = {
   onCreateRoom: () => void;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
+  notice?: string | null;
+  onDismissNotice: () => void;
 };
 
 export function HomeView({
@@ -40,6 +42,8 @@ export function HomeView({
   onCreateRoom,
   onToggleLanguage,
   onToggleTheme,
+  notice,
+  onDismissNotice,
 }: HomeViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -55,6 +59,22 @@ export function HomeView({
       />
 
       <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
+        {notice ? (
+          <Card style={{ borderColor: colors.primary }}>
+            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+              <Icon name='meeting-room' size={16} tone='accent' />
+              <AppText variant='labelMd' style={{ flex: 1 }}>
+                {notice}
+              </AppText>
+              <Pressable accessibilityRole='button' onPress={onDismissNotice}>
+                <AppText variant='labelSm' tone='primary'>
+                  {t("dismiss")}
+                </AppText>
+              </Pressable>
+            </View>
+          </Card>
+        ) : null}
+
         <JoinRow
           code={code}
           joining={joining}

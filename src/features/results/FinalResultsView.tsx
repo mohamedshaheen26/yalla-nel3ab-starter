@@ -21,7 +21,9 @@ export type FinalResultsViewProps = {
   error?: string;
   onRetry: () => void;
   onBackToRoom: () => void;
-  onNewMatch: () => void;
+  onCloseRoom: () => void;
+  closing?: boolean;
+  isHost?: boolean;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
 };
@@ -33,7 +35,9 @@ export function FinalResultsView({
   error,
   onRetry,
   onBackToRoom,
-  onNewMatch,
+  onCloseRoom,
+  closing,
+  isHost,
   onToggleLanguage,
   onToggleTheme,
 }: FinalResultsViewProps) {
@@ -171,7 +175,21 @@ export function FinalResultsView({
         <InlineError message={error} />
 
         <View style={{ gap: spacing.sm }}>
-          <Button label={t("playNewMatch")} icon='refresh' onPress={onNewMatch} />
+          {isHost ? (
+            <>
+              <Button
+                label={t("closeRoom")}
+                icon='logout'
+                loading={closing}
+                disabled={closing}
+                onPress={onCloseRoom}
+              />
+              <AppText variant='labelSm' tone='muted' align='center'>
+                {t("closeRoomHint")}
+              </AppText>
+            </>
+          ) : null}
+
           <Button label={t("backToRoom")} variant='secondary' icon='meeting-room' onPress={onBackToRoom} />
           {error ? <Button label={t("retry")} variant='ghost' onPress={onRetry} /> : null}
         </View>

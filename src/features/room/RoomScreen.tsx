@@ -6,6 +6,7 @@ import {
   normalizeCategoryIds,
   normalizeCustomCategories,
 } from "@/lib/categories";
+import { setFlashMessage } from "@/lib/flash";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import {
@@ -269,6 +270,15 @@ export function RoomScreen() {
   }, [room]);
 
   const goHome = useCallback(() => router.replace("/"), []);
+
+  // The host can close the room while a player is still sitting here. The room
+  // row carries closed_at, so the next refresh sends them home with a note.
+  useEffect(() => {
+    if (!room?.closed_at) return;
+
+    setFlashMessage(t("roomClosedByHost"));
+    router.replace("/(tabs)");
+  }, [room?.closed_at, t]);
 
   if (!room) {
     return (

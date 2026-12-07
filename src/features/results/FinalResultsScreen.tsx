@@ -2,8 +2,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { setFlashMessage } from "@/lib/flash";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
+import { closeRoom } from "@/services/rooms";
 import {
   getSessionResults,
   type FinalPlayer,
@@ -28,6 +31,8 @@ export function FinalResultsScreen() {
   const [rounds, setRounds] = useState<FinalRound[]>([]);
   const [players, setPlayers] = useState<FinalPlayer[]>([]);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [hostId, setHostId] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -38,6 +43,7 @@ export function FinalResultsScreen() {
       setRounds(result.rounds);
       setPlayers(result.players);
       setRoomId(result.roomId);
+      setHostId(result.hostId);
       setError("");
     } catch (err) {
       setError(
@@ -53,6 +59,49 @@ export function FinalResultsScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const isHost = Boolean(hostId && user?.id && hostId === user.id);
+
+  const handleCloseRoom = useCallback(async () => {
+    if (!roomId || closing) return;
+
+    setClosing(true);
+
+    try {
+      await closeRoom(roomId);
+      router.replace("/(tabs)");
+    } catch (err) {
+      setError(t("tryAgain"));
+      setClosing(false);
+      console.warn("Could not close the room:", err);
+    }
+  }, [roomId, closing, t]);
+
+  // When the host closes the room, everyone still on this screen goes home with
+  // a short note.
+  useEffect(() => {
+    if (!roomId) return;
+
+    const channel = supabase
+      .channel(`room-closed-${roomId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
+        (payload) => {
+          const closed = (payload.new as { closed_at?: string | null }).closed_at;
+
+          if (!closed) return;
+
+          setFlashMessage(t("roomClosedByHost"));
+          router.replace("/(tabs)");
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, t]);
 
   const goRoom = () => {
     if (roomId) {
@@ -84,7 +133,9 @@ export function FinalResultsScreen() {
       error={error}
       onRetry={() => void load()}
       onBackToRoom={goRoom}
-      onNewMatch={() => router.replace("/create-room")}
+      onCloseRoom={() => void handleCloseRoom()}
+      closing={closing}
+      isHost={isHost}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
     />

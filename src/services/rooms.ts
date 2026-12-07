@@ -133,6 +133,14 @@ export async function setRoomRoundsPerMatch(
   if (error) throw error;
 }
 
+// The host ends the room for everyone. close_room.sql owns the function; it
+// stamps closed_at so every player's app can send them home.
+export async function closeRoom(roomId: string): Promise<void> {
+  const { error } = await supabase.rpc("close_room", { p_room_id: roomId });
+
+  if (error) throw error;
+}
+
 // The categories the host typed himself, from room_custom_categories.sql.
 export async function setRoomCustomCategories(
   roomId: string,

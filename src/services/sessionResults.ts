@@ -17,6 +17,7 @@ export type FinalPlayer = {
 
 export type FinalResults = {
   roomId: string;
+  hostId: string;
   rounds: FinalRound[];
   players: FinalPlayer[];
 };
@@ -43,6 +44,16 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
   if (sessionError) throw sessionError;
 
   const roomId = session.room_id as string;
+
+  const { data: room, error: roomError } = await supabase
+    .from("rooms")
+    .select("host_id")
+    .eq("id", roomId)
+    .single();
+
+  if (roomError) throw roomError;
+
+  const hostId = room.host_id as string;
 
   const { data: players, error: playersError } = await supabase
     .from("room_players")
@@ -89,6 +100,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
 
   return {
     roomId,
+    hostId,
     rounds: roundList,
     players: playerList.sort((a, b) => b.total - a.total),
   };

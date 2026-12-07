@@ -43,6 +43,9 @@ export type Room = {
   round_duration_seconds?: number | null;
   // Missing until the room_rounds_per_match.sql migration is run. 0 = no limit.
   rounds_per_match?: number | null;
+  // Missing until the close_room.sql migration is run. Set when the host closes
+  // the room, which sends every player home.
+  closed_at?: string | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;

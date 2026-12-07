@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
 import { useAvatar } from "@/lib/avatar";
 import { useAuth } from "@/providers/AuthProvider";
+import { useFlashMessage } from "@/lib/flash";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -15,8 +16,12 @@ export function HomeScreen() {
   const { avatarKey } = useAvatar();
   const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
 
+  const { message: notice, clear: clearNotice } = useFlashMessage();
+
   return (
     <HomeView
+      notice={notice}
+      onDismissNotice={clearNotice}
       playerName={displayName ?? t("player")}
       avatarKey={avatarKey}
       code={code}
