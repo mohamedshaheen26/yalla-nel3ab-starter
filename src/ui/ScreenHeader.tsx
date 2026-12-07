@@ -37,7 +37,7 @@ export function ScreenHeader({
       {onBack ? <IconButton icon='arrow-forward' label='رجوع' onPress={onBack} /> : null}
 
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant='titleLg' numberOfLines={1}>
+        <AppText variant='titleLg' numberOfLines={2}>
           {title}
         </AppText>
         {subtitle ? (

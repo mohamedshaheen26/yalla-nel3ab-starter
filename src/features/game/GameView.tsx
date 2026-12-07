@@ -112,21 +112,21 @@ export function GameView({
               paddingHorizontal: 8,
               paddingVertical: 4,
               borderRadius: radius.full,
-              backgroundColor: urgent ? colors.errorContainer : colors.warningContainer,
+              backgroundColor: urgent ? colors.errorContainer : colors.gold,
             }}
           >
             <AppText
               variant='monoMd'
               align='center'
               numberOfLines={1}
-              style={{ color: urgent ? colors.error : colors.onWarningContainer }}
+              style={{ color: urgent ? colors.error : "#221A06" }}
             >
               {formatTime(remaining)}
             </AppText>
             <Icon
               name='timer'
               size={14}
-              color={urgent ? colors.error : colors.onWarningContainer}
+              color={urgent ? colors.error : "#221A06"}
             />
           </View>
         ) : null}

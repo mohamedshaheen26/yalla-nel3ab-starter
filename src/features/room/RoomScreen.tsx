@@ -7,6 +7,7 @@ import {
   normalizeCustomCategories,
 } from "@/lib/categories";
 import { useLanguage } from "@/providers/LanguageProvider";
+import { useTheme } from "@/theme/ThemeProvider";
 import {
   setRoomCustomCategories,
   setRoomRoundCategories,
@@ -23,7 +24,8 @@ import { useRoom } from "./useRoom";
 const noop = () => {};
 
 export function RoomScreen() {
-  const { t } = useLanguage();
+  const { t, language, toggleLanguage } = useLanguage();
+  const { toggleScheme } = useTheme();
   const {
     user,
     room,
@@ -268,6 +270,8 @@ export function RoomScreen() {
         onKick={noop}
         onRefresh={loadRoom}
         onCopyLink={noop}
+        onToggleLanguage={toggleLanguage}
+        onToggleTheme={toggleScheme}
         onBackHome={goHome}
       />
     );
@@ -302,6 +306,8 @@ export function RoomScreen() {
       onKick={handleKickPlayer}
       onRefresh={loadRoom}
       onCopyLink={copyLink}
+      onToggleLanguage={toggleLanguage}
+      onToggleTheme={toggleScheme}
       onBackHome={goHome}
     />
   );

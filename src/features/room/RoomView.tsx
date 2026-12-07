@@ -49,6 +49,8 @@ export type RoomViewProps = {
   onRefresh: () => void;
   onCopyLink: () => void;
   onBackHome: () => void;
+  onToggleLanguage: () => void;
+  onToggleTheme: () => void;
 };
 
 export function RoomView({
@@ -80,8 +82,10 @@ export function RoomView({
   onRefresh,
   onCopyLink,
   onBackHome,
+  onToggleLanguage,
+  onToggleTheme,
 }: RoomViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { colors } = useTheme();
 
   if (!room) {
@@ -107,9 +111,31 @@ export function RoomView({
     <Screen scroll edges={["top"]}>
       <ScreenHeader
         title={t("roomTitle")}
-        subtitle={isHost ? t("roomSubtitle") : t("playerRoomSubtitle")}
         onBack={onLeave}
-        actions={<IconButton icon='refresh' label={t("retry")} onPress={onRefresh} />}
+        actions={
+          <>
+            <View
+              style={{
+                paddingHorizontal: spacing.sm,
+                paddingVertical: 4,
+                borderRadius: radius.full,
+                backgroundColor: colors.containerLow,
+              }}
+            >
+              <AppText variant='monoMd' tone='primary' numberOfLines={1}>
+                {room.code}
+              </AppText>
+            </View>
+
+            <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>
+              <AppText variant='labelMd' tone='muted'>
+                {language === "ar" ? "EN" : "ع"}
+              </AppText>
+            </Pressable>
+
+            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
+          </>
+        }
       />
 
       <View style={{ padding: spacing.md, gap: spacing.lg }}>
@@ -246,40 +272,43 @@ function InviteCard({
   const { colors } = useTheme();
 
   return (
-    <Card style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
-        <Icon name='share' size={18} tone='accent' />
-        <AppText variant='titleMd'>{t("inviteFriends")}</AppText>
-      </View>
-      <AppText variant='bodyMd' tone='muted'>
-        {t("inviteHint")}
+    <Card style={{ gap: spacing.xs }}>
+      <AppText variant='titleMd'>{t("inviteFriends")}</AppText>
+
+      <AppText variant='labelSm' tone='muted'>
+        {t("roomCode")}
       </AppText>
 
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
-        <View
-          style={{
-            flex: 1,
-            alignItems: "center",
-            paddingVertical: spacing.sm,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: colors.outlineVariant,
-            backgroundColor: colors.containerLow,
-          }}
+      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
+        <AppText
+          variant='headlineLg'
+          tone='primary'
+          numberOfLines={1}
+          style={{ flex: 1, letterSpacing: 4 }}
         >
-          <AppText variant='monoLg' align='center' style={{ letterSpacing: 6 }}>
-            {room.code}
-          </AppText>
-        </View>
-        <Button
-          label={linkCopied ? t("linkCopied") : t("copyLink")}
-          variant='secondary'
-          icon={linkCopied ? "check" : "content-copy"}
-          fullWidth={false}
+          {room.code}
+        </AppText>
+
+        <Pressable
+          accessibilityRole='button'
           onPress={onCopyLink}
-          style={{ minWidth: 132 }}
-        />
+          style={({ pressed }) => ({
+            flexDirection: "row-reverse",
+            alignItems: "center",
+            gap: spacing.xs,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm,
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor: colors.outlineVariant,
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Icon name={linkCopied ? "check" : "content-copy"} size={16} tone='accent' />
+          <AppText variant='labelMd' tone='primary'>
+            {linkCopied ? t("linkCopied") : t("copyLink")}
+          </AppText>
+        </Pressable>
       </View>
     </Card>
   );
@@ -306,30 +335,44 @@ function PlayerRow({
       style={{
         flexDirection: "row-reverse",
         alignItems: "center",
-        gap: spacing.md,
-        padding: spacing.md,
+        gap: spacing.sm,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
         borderTopWidth: showDivider ? 1 : 0,
         borderTopColor: colors.outlineVariant,
+        ...(player.is_host
+          ? {
+              borderWidth: 1,
+              borderColor: colors.primary,
+              borderRadius: radius.md,
+              marginTop: showDivider ? spacing.xs : 0,
+            }
+          : null),
       }}
     >
-      <Avatar size={40} />
+      <View
+        style={{
+          borderRadius: radius.full,
+          borderWidth: player.is_host ? 2 : 0,
+          borderColor: colors.primary,
+        }}
+      >
+        <Avatar size={40} />
+      </View>
 
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
         <AppText variant='titleMd' numberOfLines={1}>
           {player.display_name}
           {isYou ? ` ${t("you")}` : ""}
         </AppText>
-        {player.is_host ? (
-          <AppText variant='labelSm' tone='muted'>
-            {t("host")}
-          </AppText>
-        ) : null}
+
+        {player.is_host ? <Badge label={t("host")} tone='primary' /> : null}
       </View>
 
       {player.is_ready ? (
         <Badge label={t("ready")} tone='success' />
       ) : (
-        <Badge label={t("gettingReady")} tone='muted' />
+        <Badge label={t("gettingReady")} tone='warning' />
       )}
 
       {canKick ? <IconButton icon='person-remove' label='kick' onPress={onKick} tone='muted' /> : null}
