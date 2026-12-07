@@ -273,7 +273,11 @@ has their picture and name, and signing out leaves the player on the home page, 
 A visitor with no session only looks: the join field and the create-room button are not drawn for
 them, on the phone and on the web, and a link to the room builder or to a room sends them to the
 sign-in card. The hero keeps its button and changes it: where a player reads "ابدأ غرفة مع
-أصحابك", a visitor reads "سجل الآن والعبها", which opens the sign-in card. Playing starts there, with a real account or with
+أصحابك", a visitor reads "سجل الآن والعبها", which opens the sign-in card.
+
+The page starts below the bar with the room the export leaves: 32 under the desktop bar (the
+frame's py-8) and 20 on the phone (its pt-5). It used to start flush against the bar, which made the
+hero read as glued to it. The side margins are unchanged. Playing starts there, with a real account or with
 "العب كضيف", which makes the guest account. A guest is a session like any other, so the room
 controls come back for them.
 

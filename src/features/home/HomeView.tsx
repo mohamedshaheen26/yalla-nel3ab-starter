@@ -83,7 +83,16 @@ export function HomeView({
         />
       }
     >
-      <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
+      <View
+        style={{
+          // The design leaves real room under the bar: pt-5 on the phone frame
+          // and py-8 on the desktop one. The page used to start flush against the
+          // header, so the hero read as glued to it.
+          paddingTop: isDesktop ? spacing.xl : 20,
+          paddingHorizontal: spacing.md,
+          gap: spacing.md,
+        }}
+      >
         {notice ? (
           <Card style={{ borderColor: colors.primary }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
