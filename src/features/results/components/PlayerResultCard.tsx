@@ -33,7 +33,7 @@ export function PlayerResultCard({
               <MaterialCommunityIcons
                 name='trophy'
                 size={13}
-                color='#B98A1E'
+                color='#F5B942'
               />
             )}
 

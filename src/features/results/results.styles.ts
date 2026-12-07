@@ -1,9 +1,11 @@
 import { StyleSheet } from "react-native";
 
+import { colors } from "@/theme";
+
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F3F7F5",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 18,
@@ -15,6 +17,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 20,
+    backgroundColor: colors.background,
   },
   header: {
     alignItems: "center",
@@ -24,16 +27,18 @@ export const styles = StyleSheet.create({
   heading: {
     fontSize: 29,
     fontWeight: "900",
-    color: "#173D2D",
+    color: colors.text,
     marginTop: 8,
   },
   subtitle: {
-    color: "#789084",
+    color: colors.muted,
     marginTop: 7,
     fontSize: 15,
   },
   summaryCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: 16,
     padding: 15,
     flexDirection: "row",
@@ -42,13 +47,13 @@ export const styles = StyleSheet.create({
     marginBottom: 20,
   },
   summaryLabel: {
-    color: "#718578",
+    color: colors.muted,
     fontWeight: "700",
   },
   summaryValue: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#168653",
+    color: colors.primary,
   },
   podium: {
     flexDirection: "row",
@@ -68,14 +73,14 @@ export const styles = StyleSheet.create({
   podiumName: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#294536",
+    color: colors.text,
     marginBottom: 5,
     maxWidth: "100%",
   },
   podiumScore: {
     fontSize: 17,
     fontWeight: "900",
-    color: "#173D2D",
+    color: colors.text,
     marginBottom: 7,
   },
   podiumBase: {
@@ -88,10 +93,13 @@ export const styles = StyleSheet.create({
   podiumRank: {
     fontSize: 30,
     fontWeight: "900",
-    color: "#FFFFFF",
+    // Dark numerals stay readable on the gold, silver and bronze bases.
+    color: colors.background,
   },
   winnerMessage: {
-    backgroundColor: "#E0F5E9",
+    backgroundColor: "#0E2A1E",
+    borderColor: colors.primary,
+    borderWidth: 1,
     borderRadius: 16,
     padding: 17,
     alignItems: "center",
@@ -103,12 +111,12 @@ export const styles = StyleSheet.create({
     gap: 7,
   },
   winnerMessageText: {
-    color: "#12683F",
+    color: colors.text,
     fontSize: 17,
     fontWeight: "900",
   },
   winnerScore: {
-    color: "#438466",
+    color: "#7FE0AE",
     marginTop: 6,
     fontWeight: "700",
   },
@@ -121,20 +129,21 @@ export const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 21,
     fontWeight: "900",
-    color: "#173D2D",
+    color: colors.text,
   },
   playerCount: {
-    color: "#82958A",
+    color: colors.muted,
     fontSize: 13,
   },
   playerCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: 18,
     padding: 15,
     marginBottom: 16,
-    elevation: 2,
     shadowColor: "#000",
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
@@ -148,17 +157,17 @@ export const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: "#EDF1F4",
+    backgroundColor: "#1B2740",
     justifyContent: "center",
     alignItems: "center",
   },
   firstRank: {
-    backgroundColor: "#FFF0C9",
+    backgroundColor: "#3A2E12",
   },
   rankText: {
     fontSize: 18,
     fontWeight: "900",
-    color: "#344B3E",
+    color: colors.text,
   },
   playerInfo: {
     flex: 1,
@@ -166,7 +175,7 @@ export const styles = StyleSheet.create({
   playerName: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#203B2C",
+    color: colors.text,
   },
   playerRankRow: {
     flexDirection: "row",
@@ -176,27 +185,27 @@ export const styles = StyleSheet.create({
   },
   playerRank: {
     fontSize: 12,
-    color: "#82958A",
+    color: colors.muted,
   },
   scoreBox: {
-    backgroundColor: "#E7F6ED",
+    backgroundColor: "#12301F",
     borderRadius: 12,
     paddingHorizontal: 13,
     paddingVertical: 7,
     alignItems: "center",
   },
   playerScore: {
-    color: "#13834F",
+    color: "#4ADE93",
     fontSize: 20,
     fontWeight: "900",
   },
   scoreLabel: {
-    color: "#5D9878",
+    color: "#7FBFA0",
     fontSize: 10,
   },
   answers: {
     borderTopWidth: 1,
-    borderTopColor: "#EDF1EE",
+    borderTopColor: colors.border,
     paddingTop: 6,
   },
   answerRow: {
@@ -206,7 +215,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 5,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F2F1",
+    borderBottomColor: "#1E2A3D",
   },
   answerInfo: {
     flex: 1,
@@ -214,12 +223,12 @@ export const styles = StyleSheet.create({
   },
   categoryName: {
     fontSize: 12,
-    color: "#82958A",
+    color: colors.muted,
   },
   answerText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#253B2E",
+    color: colors.text,
   },
   pointsBadge: {
     borderRadius: 9,
@@ -227,21 +236,23 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   positivePoints: {
-    backgroundColor: "#E4F6EB",
+    backgroundColor: "#12301F",
   },
   zeroPoints: {
-    backgroundColor: "#F0F2F3",
+    backgroundColor: "#1B2740",
   },
   categoryPoints: {
     fontSize: 12,
     fontWeight: "900",
-    color: "#168653",
+    color: "#4ADE93",
   },
   zeroPointsText: {
-    color: "#89948D",
+    color: colors.muted,
   },
   emptyCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: 16,
     padding: 30,
     alignItems: "center",
@@ -249,13 +260,13 @@ export const styles = StyleSheet.create({
   empty: {
     textAlign: "center",
     marginTop: 12,
-    color: "#82958A",
+    color: colors.muted,
   },
   muted: {
-    color: "#82958A",
+    color: colors.muted,
   },
   error: {
-    color: "#DC2626",
+    color: "#F87171",
     textAlign: "center",
   },
 
@@ -266,7 +277,7 @@ export const styles = StyleSheet.create({
     marginBottom: 20,
   },
   primaryButton: {
-    backgroundColor: "#168653",
+    backgroundColor: colors.primary,
     borderRadius: 15,
     padding: 17,
     alignItems: "center",
@@ -274,7 +285,9 @@ export const styles = StyleSheet.create({
     minHeight: 56,
   },
   secondaryButton: {
-    backgroundColor: "#294536",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
     borderRadius: 15,
     padding: 17,
     alignItems: "center",

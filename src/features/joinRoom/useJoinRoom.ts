@@ -1,6 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import Toast from "react-native-toast-message";
+import { useCallback, useState } from "react";
 
 import { joinErrorMessage } from "@/lib/joinRoomError";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -34,21 +33,16 @@ export function useJoinRoom() {
         params: { id: roomId },
       });
     } catch (err) {
-      // Alert.alert is a no-op on web, so the error is shown in the page too.
-      const message = joinErrorMessage(err, t);
-
-      setError(message);
-
-      Toast.show({
-        type: "error",
-        text1: t("error"),
-        text2: message,
-        visibilityTime: 3000,
-      });
+      // Alert.alert is a no-op on web, so the failure is shown in the page. It
+      // stays on this screen only: a toast outlives the navigation and hangs
+      // over the lobby and the round.
+      setError(joinErrorMessage(err, t));
     } finally {
       setLoading(false);
     }
   };
+
+  const clearError = useCallback(() => setError(""), []);
 
   const changeCode = (value: string) => {
     setCode(
@@ -60,5 +54,5 @@ export function useJoinRoom() {
     setError("");
   };
 
-  return { code, loading, error, changeCode, handleJoinRoom };
+  return { code, loading, error, changeCode, clearError, handleJoinRoom };
 }

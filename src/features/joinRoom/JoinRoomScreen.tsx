@@ -1,3 +1,6 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
+
 import { useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
 import {
@@ -13,7 +16,12 @@ import { useJoinRoom } from "./useJoinRoom";
 
 export function JoinRoomScreen() {
   const { t } = useLanguage();
-  const { code, loading, error, changeCode, handleJoinRoom } = useJoinRoom();
+  const { code, loading, error, changeCode, clearError, handleJoinRoom } =
+    useJoinRoom();
+
+  // Leaving the screen clears the failure, so coming back to it does not show a
+  // stale error from the last attempt.
+  useFocusEffect(useCallback(() => () => clearError(), [clearError]));
 
   return (
     <View style={styles.container}>
