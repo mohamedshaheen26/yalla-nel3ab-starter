@@ -450,50 +450,28 @@ function HostSettings({
               : t("endByBothHint")}
         </AppText>
 
-        <View style={{ gap: spacing.xs }}>
-          <View
-            style={{
-              flexDirection: "row-reverse",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: spacing.sm,
-            }}
-          >
-            <AppText variant='bodyMd'>{t("roundDuration")}</AppText>
-            <Stepper
-              value={durationSeconds}
-              onChange={onChangeDuration}
-              min={15}
-              max={300}
-              step={15}
-              suffix={t("secondsShort")}
-              disabled={saving}
-            />
-          </View>
-
-          <View
-            style={{
-              flexDirection: "row-reverse",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: spacing.sm,
-            }}
-          >
-            <AppText variant='bodyMd'>{t("roundsCount")}</AppText>
-            <Stepper
-              value={roundsPerMatch}
-              onChange={onChangeRounds}
-              min={1}
-              max={20}
-              step={1}
-              disabled={saving}
-            />
-          </View>
-          <AppText variant='labelSm' tone='muted'>
-            {t("roundDurationHint")}
-          </AppText>
-        </View>
       </Card>
+
+      <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+        <SettingStepper
+          label={t("roundDuration")}
+          value={durationSeconds}
+          onChange={onChangeDuration}
+          min={15}
+          max={300}
+          step={15}
+          disabled={saving}
+        />
+        <SettingStepper
+          label={t("roundsCount")}
+          value={roundsPerMatch}
+          onChange={onChangeRounds}
+          min={1}
+          max={20}
+          step={1}
+          disabled={saving}
+        />
+      </View>
 
       <Card style={{ gap: spacing.sm }}>
         <AppText variant='labelMd' tone='muted'>
@@ -565,14 +543,9 @@ function PlayerSettings({
           {endMode === "timer" ? t("endByTimer") : endMode === "bus" ? t("endByBus") : t("endByBoth")}
         </AppText>
 
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
-          <AppText variant='bodyMd'>{t("roundDuration")}</AppText>
-          <Badge label={`${durationSeconds} ${t("secondsShort")}`} tone='primary' />
-        </View>
-
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
-          <AppText variant='bodyMd'>{t("roundsCount")}</AppText>
-          <Badge label={String(roundsPerMatch)} tone='primary' />
+        <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+          <SettingValue label={t("roundDuration")} value={`${durationSeconds} ${t("secondsShort")}`} />
+          <SettingValue label={t("roundsCount")} value={String(roundsPerMatch)} />
         </View>
 
         <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
@@ -592,5 +565,105 @@ function PlayerSettings({
         </AppText>
       </Card>
     </Section>
+  );
+}
+
+// One of the two number cards the design puts under the round-end choice: the
+// label, then the value between a minus and a plus.
+function SettingStepper({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  onChange: (next: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  disabled?: boolean;
+}) {
+  const move = (direction: -1 | 1) => {
+    const next = Math.min(max, Math.max(min, value + direction * step));
+
+    if (next !== value) onChange(next);
+  };
+
+  return (
+    <Card style={{ flex: 1, gap: spacing.sm }}>
+      <AppText variant='labelMd' tone='muted' numberOfLines={1}>
+        {label}
+      </AppText>
+
+      <View
+        style={{
+          flexDirection: "row-reverse",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <StepButton icon='remove' label='-' onPress={() => move(-1)} disabled={disabled || value <= min} />
+        <AppText variant='headlineLg' align='center'>
+          {value}
+        </AppText>
+        <StepButton icon='add' label='+' onPress={() => move(1)} disabled={disabled || value >= max} />
+      </View>
+    </Card>
+  );
+}
+
+function StepButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: "add" | "remove";
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: radius.full,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: disabled ? 0.4 : 1,
+      }}
+    >
+      <Icon name={icon} size={18} tone='muted' />
+    </Pressable>
+  );
+}
+
+// The player sees the host's numbers without the buttons.
+function SettingValue({ label, value }: { label: string; value: string }) {
+  return (
+    <Card style={{ flex: 1, gap: spacing.xs }}>
+      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+        <Icon name='lock' size={14} tone='muted' />
+        <AppText variant='labelSm' tone='muted' numberOfLines={1}>
+          {label}
+        </AppText>
+      </View>
+      <AppText variant='headlineMd' align='center'>
+        {value}
+      </AppText>
+    </Card>
   );
 }
