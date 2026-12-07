@@ -29,7 +29,7 @@ export default function HomeScreen() {
           style={styles.join}
           onPress={() => router.push("/join-room")}
         >
-          <Text style={styles.actionIcon}>⌕</Text>
+          <Text style={styles.actionIcon}>🔍</Text>
           <Text style={styles.actionTitle}>{t("joinRoom")}</Text>
           <Text style={styles.actionSub}>{t("joinRoomSub")}</Text>
         </Pressable>

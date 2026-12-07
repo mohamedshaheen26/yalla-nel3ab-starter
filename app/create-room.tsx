@@ -5,12 +5,12 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 export default function CreateRoomScreen() {
   const { t } = useLanguage();
@@ -38,7 +38,12 @@ export default function CreateRoomScreen() {
     } catch (error) {
       const message = error instanceof Error ? error.message : t("tryAgain");
 
-      Alert.alert(t("error"), message);
+      Toast.show({
+        type: "error",
+        text1: t("error"),
+        text2: message,
+        visibilityTime: 3000,
+      });
     } finally {
       setLoading(false);
     }

@@ -27,6 +27,7 @@ export type BusRound = {
   };
   started_at: string;
   ended_at: string | null;
+  round_position?: number;
 };
 
 export function getRandomLetter(): string {
@@ -109,7 +110,22 @@ export async function getBusRound(roundId: string): Promise<BusRound> {
 
   if (error) throw error;
 
-  return data as BusRound;
+  const round = data as BusRound;
+
+  // round_number is stored off by one for the first round of a session, so show
+  // the round's real position inside the session instead of the stored value.
+  const { data: sessionRounds } = await supabase
+    .from("game_rounds")
+    .select("id")
+    .eq("session_id", round.session_id)
+    .order("started_at", { ascending: true });
+
+  const position = (sessionRounds ?? []).findIndex((item) => item.id === round.id);
+
+  return {
+    ...round,
+    round_position: position >= 0 ? position + 1 : round.round_number,
+  };
 }
 
 export async function submitBusAnswers(
@@ -123,12 +139,6 @@ export async function submitBusAnswers(
   if (!userData.user) {
     throw new Error("Authentication required");
   }
-
-  console.log("Saving bus answers:", {
-    roundId,
-    userId: userData.user.id,
-    answers,
-  });
 
   const { data, error } = await supabase
     .from("player_answers")
@@ -149,8 +159,6 @@ export async function submitBusAnswers(
     console.error("Save answers error:", error);
     throw error;
   }
-
-  console.log("Answers saved successfully:", data);
 }
 
 export async function finishBusRound(roundId: string): Promise<void> {
@@ -239,27 +247,12 @@ export async function getBusRoundResults(
 
   if (sessionError) throw sessionError;
 
-  const {
-    data: answerss,
-    error: answerssError,
-    count,
-  } = await supabase
-    .from("player_answers")
-    .select("id, round_id, user_id, answer_payload, score", { count: "exact" })
-    .eq("round_id", roundId);
-
-  console.log("ANSWERS ERROR:", answerssError);
-  console.log("ANSWERS COUNT:", count);
-  console.log("ANSWERS DATA:", answerss);
-
   const { data: answers, error: answersError } = await supabase
     .from("player_answers")
     .select("user_id, answer_payload, score, category_scores")
     .eq("round_id", roundId);
 
   if (answersError) throw answersError;
-
-  console.log("Round answers:", answers);
 
   const userIds = [...new Set((answers ?? []).map((answer) => answer.user_id))];
 
@@ -274,8 +267,6 @@ export async function getBusRoundResults(
     .in("user_id", userIds);
 
   if (playersError) throw playersError;
-
-  console.log("Room players:", players);
 
   const playersMap = new Map(
     (players ?? []).map((player) => [player.user_id, player.display_name]),

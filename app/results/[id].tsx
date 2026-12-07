@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 import { supabase } from "@/lib/supabase";
 import {
@@ -18,6 +18,13 @@ import {
   type BusPlayerResult,
   type BusRoundContext,
 } from "@/services/busComplete";
+
+function rankLabel(rank: number) {
+  if (rank === 1) return "المركز الأول 🏆";
+  if (rank === 2) return "المركز الثاني";
+  if (rank === 3) return "المركز الثالث";
+  return "مشارك";
+}
 
 export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -76,7 +83,7 @@ export default function ResultsScreen() {
   // العودة للغرفة - لجميع اللاعبين
   const handleBackToRoom = () => {
     if (!roundContext) {
-      Alert.alert("خطأ", "تعذر تحديد الغرفة");
+      Toast.show({ type: "error", text1: "خطأ", text2: "تعذر تحديد الغرفة" });
       return;
     }
 
@@ -151,6 +158,20 @@ export default function ResultsScreen() {
     );
   }
 
+  // Equal scores share a rank (1, 1, 3 ...) so a tie is not reported as a win.
+  const ranks: number[] = [];
+
+  results.forEach((player, index) => {
+    ranks.push(
+      index > 0 && player.score === results[index - 1].score
+        ? ranks[index - 1]
+        : index + 1,
+    );
+  });
+
+  const topScore = results[0]?.score ?? 0;
+  const winners = results.filter((player) => player.score === topScore);
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
@@ -170,17 +191,34 @@ export default function ResultsScreen() {
           </View>
 
           <View style={styles.podium}>
-            {results[1] && renderPodiumPlayer(results[1], 2)}
-            {results[0] && renderPodiumPlayer(results[0], 1)}
-            {results[2] && renderPodiumPlayer(results[2], 3)}
+            {results[1] && renderPodiumPlayer(results[1], ranks[1])}
+            {results[0] && renderPodiumPlayer(results[0], ranks[0])}
+            {results[2] && renderPodiumPlayer(results[2], ranks[2])}
           </View>
 
           <View style={styles.winnerMessage}>
-            <Text style={styles.winnerMessageText}>
-              🎉 مبروك للفائز {results[0].displayName}!
-            </Text>
+            {winners.length > 1 ? (
+              <>
+                <Text style={styles.winnerMessageText}>
+                  🤝 تعادل!{" "}
+                  {winners.map((player) => player.displayName).join(" و ")}
+                </Text>
 
-            <Text style={styles.winnerScore}>حقق {results[0].score} نقطة</Text>
+                <Text style={styles.winnerScore}>
+                  كل واحد حقق {topScore} نقطة
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.winnerMessageText}>
+                  🎉 مبروك للفائز {results[0].displayName}!
+                </Text>
+
+                <Text style={styles.winnerScore}>
+                  حقق {results[0].score} نقطة
+                </Text>
+              </>
+            )}
           </View>
         </>
       )}
@@ -194,22 +232,14 @@ export default function ResultsScreen() {
       {results.map((player, index) => (
         <View key={player.userId} style={styles.playerCard}>
           <View style={styles.playerHeader}>
-            <View style={[styles.rank, index === 0 && styles.firstRank]}>
-              <Text style={styles.rankText}>{index + 1}</Text>
+            <View style={[styles.rank, ranks[index] === 1 && styles.firstRank]}>
+              <Text style={styles.rankText}>{ranks[index]}</Text>
             </View>
 
             <View style={styles.playerInfo}>
               <Text style={styles.playerName}>{player.displayName}</Text>
 
-              <Text style={styles.playerRank}>
-                {index === 0
-                  ? "المركز الأول 🏆"
-                  : index === 1
-                    ? "المركز الثاني"
-                    : index === 2
-                      ? "المركز الثالث"
-                      : "مشارك"}
-              </Text>
+              <Text style={styles.playerRank}>{rankLabel(ranks[index])}</Text>
             </View>
 
             <View style={styles.scoreBox}>

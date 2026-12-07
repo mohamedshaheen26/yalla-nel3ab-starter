@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -193,10 +192,11 @@ export default function RoomScreen() {
 
       await loadRoom();
     } catch (err) {
-      Alert.alert(
-        "خطأ",
-        err instanceof Error ? err.message : "تعذر تحديث حالة الاستعداد",
-      );
+      Toast.show({
+        type: "error",
+        text1: "خطأ",
+        text2: err instanceof Error ? err.message : "تعذر تحديث حالة الاستعداد",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -218,18 +218,20 @@ export default function RoomScreen() {
           params: { id: roundId },
         });
       } else {
-        Alert.alert(
-          "بدأت اللعبة!",
-          `تم إنشاء جلسة اللعبة بنجاح.\nSession ID: ${sessionId}`,
-        );
+        Toast.show({
+          type: "success",
+          text1: "بدأت اللعبة!",
+          text2: `تم إنشاء جلسة اللعبة بنجاح. Session ID: ${sessionId}`,
+        });
       }
 
       await loadRoom();
     } catch (err) {
-      Alert.alert(
-        "خطأ",
-        err instanceof Error ? err.message : "تعذر بدء اللعبة",
-      );
+      Toast.show({
+        type: "error",
+        text1: "خطأ",
+        text2: err instanceof Error ? err.message : "تعذر بدء اللعبة",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -248,10 +250,11 @@ export default function RoomScreen() {
         params: { id: roundId },
       });
     } catch (err) {
-      Alert.alert(
-        "خطأ",
-        err instanceof Error ? err.message : "تعذر بدء الجولة التالية",
-      );
+      Toast.show({
+        type: "error",
+        text1: "خطأ",
+        text2: err instanceof Error ? err.message : "تعذر بدء الجولة التالية",
+      });
     } finally {
       setActionLoading(false);
     }

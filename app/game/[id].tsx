@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 import {
   BUS_CATEGORIES,
@@ -52,10 +52,11 @@ export default function BusCompleteScreen() {
       const result = await getBusRound(id);
       setRound(result);
     } catch (error) {
-      Alert.alert(
-        "خطأ",
-        error instanceof Error ? error.message : "تعذر تحميل الجولة",
-      );
+      Toast.show({
+        type: "error",
+        text1: "تعذر تحميل الجولة",
+        text2: error instanceof Error ? error.message : undefined,
+      });
     } finally {
       setLoading(false);
     }
@@ -122,12 +123,15 @@ export default function BusCompleteScreen() {
     } catch (error) {
       finishRequested.current = false;
 
-      Alert.alert(
-        "خطأ",
-        error instanceof Error
-          ? error.message
-          : "تعذر حفظ الإجابات أو إنهاء الجولة",
-      );
+      Toast.show({
+        type: "error",
+        text1: "تعذر إنهاء الجولة",
+        text2:
+          error instanceof Error
+            ? error.message
+            : "تعذر حفظ الإجابات أو إنهاء الجولة",
+        visibilityTime: 4000,
+      });
     } finally {
       setFinishing(false);
     }
@@ -190,12 +194,18 @@ export default function BusCompleteScreen() {
 
       await saveAnswers(answersRef.current);
 
-      Alert.alert("تم الحفظ", "تم حفظ إجاباتك بنجاح");
+      Toast.show({
+        type: "success",
+        text1: "تم حفظ الإجابات",
+        text2: "إجاباتك اتحفظت، كمّل أو دوس أتوبيس كومبليت",
+        visibilityTime: 1800,
+      });
     } catch (error) {
-      Alert.alert(
-        "خطأ",
-        error instanceof Error ? error.message : "تعذر حفظ الإجابات",
-      );
+      Toast.show({
+        type: "error",
+        text1: "تعذر حفظ الإجابات",
+        text2: error instanceof Error ? error.message : undefined,
+      });
     } finally {
       setSaving(false);
     }
@@ -227,7 +237,9 @@ export default function BusCompleteScreen() {
       <View style={styles.letterCard}>
         <Text style={styles.muted}>الحرف المطلوب</Text>
         <Text style={styles.letter}>{round.payload.letter}</Text>
-        <Text style={styles.muted}>الجولة رقم {round.round_number}</Text>
+        <Text style={styles.muted}>
+          الجولة رقم {round.round_position ?? round.round_number}
+        </Text>
       </View>
 
       <View style={styles.timerCard}>

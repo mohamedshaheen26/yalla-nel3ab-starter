@@ -13,6 +13,39 @@ type AuthContextValue = {
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Every anonymous user is created as "Guest", which makes players impossible to
+// tell apart on the results screen. Give each guest a stable, readable name
+// derived from their user id and store it on their profile.
+export function guestDisplayName(userId: string) {
+  return `لاعب ${userId.slice(-4).toUpperCase()}`;
+}
+
+async function ensureGuestDisplayName(user: User) {
+  if (!user.is_anonymous) return;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.warn("Could not read guest profile:", error.message);
+    return;
+  }
+
+  if (data?.display_name && data.display_name !== "Guest") return;
+
+  const { error: updateError } = await supabase
+    .from("profiles")
+    .update({ display_name: guestDisplayName(user.id) })
+    .eq("id", user.id);
+
+  if (updateError) {
+    console.warn("Could not set guest display name:", updateError.message);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
+      if (data.session?.user) void ensureGuestDisplayName(data.session.user);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
@@ -30,8 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signInAsGuest() {
-    const { error } = await supabase.auth.signInAnonymously();
+    const { data, error } = await supabase.auth.signInAnonymously();
     if (error) throw error;
+    if (data.user) await ensureGuestDisplayName(data.user);
   }
   async function signIn(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
