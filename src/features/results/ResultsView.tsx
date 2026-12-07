@@ -58,7 +58,10 @@ export function ResultsView({
     else router.navigate("/profile");
   };
 
-  const ranks = computeRanks(results.map((player) => player.score));
+  const ranks = computeRanks(
+    results.map((player) => player.score),
+    results.map((player) => player.elapsedMs ?? null),
+  );
   const hasWinner = roundHasWinner(results[0]?.score ?? 0);
 
   // The card label follows the rank, not the card's position, so a tie reads

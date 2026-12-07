@@ -21,6 +21,7 @@ import { ScreenHeader } from "@/ui/ScreenHeader";
 import { GameView } from "./GameView";
 import { useAnswerAutosave } from "./useAnswerAutosave";
 import { useBusRound } from "./useBusRound";
+import { useFinishMe } from "./useFinishMe";
 import { useFinishRound } from "./useFinishRound";
 import { useFriendsProgress } from "./useFriendsProgress";
 import { useRoundTimer } from "./useRoundTimer";
@@ -48,6 +49,21 @@ export function GameScreen() {
   const isFinished = Boolean(round?.ended_at);
 
   const { finishing, error: finishError, handleFinish } = useFinishRound({
+    id,
+    isFinished,
+    answersRef,
+    saveQueue,
+    saveAnswers,
+    clearAutoSave,
+    loadRound,
+  });
+
+  const {
+    finishedAt: myFinishedAt,
+    finishing: finishingMe,
+    error: myError,
+    handleFinishMe,
+  } = useFinishMe({
     id,
     isFinished,
     answersRef,
@@ -155,6 +171,18 @@ export function GameScreen() {
       finishing={finishing}
       error={finishError}
       isFinished={isFinished}
+      myFinishedAt={myFinishedAt}
+      myFinishSeconds={
+        myFinishedAt && round
+          ? Math.max(
+              0,
+              (new Date(myFinishedAt).getTime() - new Date(round.started_at).getTime()) / 1000,
+            )
+          : null
+      }
+      finishingMe={finishingMe}
+      myError={myError}
+      onFinishMe={handleFinishMe}
       friends={friends}
       onChange={handleChange}
       onBus={handleFinish}
