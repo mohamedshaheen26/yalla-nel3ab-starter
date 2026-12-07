@@ -1,19 +1,18 @@
+import {
+  BUS_CATEGORIES,
+  categoriesFor,
+  categoriesFromPayload,
+  normalizeCategoryIds,
+  type BusCategory,
+} from "@/lib/busCategories";
+import { pickUnusedLetter } from "@/lib/letters";
 import { supabase } from "@/lib/supabase";
+import { isRoundEndMode, type RoundEndMode } from "@/services/rooms";
 
-export const BUS_CATEGORIES = [
-  { id: "boy", label: "اسم ولد" },
-  { id: "girl", label: "اسم بنت" },
-  { id: "animal", label: "حيوان" },
-  { id: "plant", label: "نبات" },
-  { id: "object", label: "جماد" },
-  { id: "country", label: "بلاد" },
-  { id: "food", label: "أكلة" },
-  { id: "job", label: "مهنة" },
-] as const;
+export { BUS_CATEGORIES, type BusCategory, type BusCategoryId } from "@/lib/busCategories";
 
-export type BusCategoryId = (typeof BUS_CATEGORIES)[number]["id"];
+export type BusAnswers = Record<string, string>;
 
-export type BusAnswers = Record<BusCategoryId, string>;
 
 export type BusRound = {
   id: string;
@@ -21,52 +20,120 @@ export type BusRound = {
   round_number: number;
   payload: {
     letter: string;
-    categories: (typeof BUS_CATEGORIES)[number][];
+    categories: BusCategory[];
     duration_seconds: number;
     state: "active" | "finished";
   };
   started_at: string;
   ended_at: string | null;
+  round_position?: number;
 };
 
 export function getRandomLetter(): string {
-  const letters = [
-    "أ",
-    "ب",
-    "ت",
-    "ج",
-    "ح",
-    "خ",
-    "د",
-    "ر",
-    "ز",
-    "س",
-    "ش",
-    "ص",
-    "ط",
-    "ع",
-    "ف",
-    "ق",
-    "ك",
-    "ل",
-    "م",
-    "ن",
-    "ه",
-    "و",
-    "ي",
-  ];
+  return pickUnusedLetter([]);
+}
 
-  return letters[Math.floor(Math.random() * letters.length)];
+// The active game session of a room, or null when there is none.
+async function getActiveBusSessionId(roomId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("game_sessions")
+    .select("id")
+    .eq("room_id", roomId)
+    .eq("status", "active")
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data?.id ?? null;
+}
+
+// Letters already played in this session, oldest first.
+async function getUsedLetters(sessionId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("game_rounds")
+    .select("payload, round_number")
+    .eq("session_id", sessionId)
+    .order("round_number", { ascending: true });
+
+  if (error) throw error;
+
+  return (data ?? [])
+    .map((round) => (round.payload as { letter?: string } | null)?.letter)
+    .filter((letter): letter is string => typeof letter === "string" && letter !== "");
+}
+
+// The letter for the next round of a session: one that has not been played in
+// it yet, so a round never repeats a letter of an earlier round.
+async function pickLetterForSession(sessionId: string): Promise<string> {
+  const used = await getUsedLetters(sessionId);
+
+  return pickUnusedLetter(used, used[used.length - 1]);
+}
+
+// The categories this room plays with. Falls back to all of them when the room
+// predates the setting or the column is not there yet.
+async function getRoomCategories(roomId: string): Promise<BusCategory[]> {
+  try {
+    const { data, error } = await supabase
+      .from("rooms")
+      .select("round_categories")
+      .eq("id", roomId)
+      .single();
+
+    if (error) throw error;
+
+    return categoriesFor(normalizeCategoryIds(data?.round_categories));
+  } catch (err) {
+    console.warn("Could not read the room categories:", err);
+
+    return [...BUS_CATEGORIES];
+  }
+}
+
+async function getRoomIdForSession(sessionId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("game_sessions")
+    .select("room_id")
+    .eq("id", sessionId)
+    .single();
+
+  if (error) throw error;
+
+  return data?.room_id ?? null;
+}
+
+// The categories a round was played with, taken from the round itself.
+export async function getBusRoundCategories(
+  roundId: string,
+): Promise<BusCategory[]> {
+  const { data, error } = await supabase
+    .from("game_rounds")
+    .select("payload")
+    .eq("id", roundId)
+    .single();
+
+  if (error) throw error;
+
+  const payload = data?.payload as { categories?: unknown } | null;
+
+  return categoriesFromPayload(payload?.categories);
 }
 
 export async function startBusRound(
   sessionId: string,
-  letter = getRandomLetter(),
+  letter?: string,
 ): Promise<string> {
+  const chosen = letter ?? (await pickLetterForSession(sessionId));
+
+  const roomId = await getRoomIdForSession(sessionId).catch(() => null);
+  const categories = roomId ? await getRoomCategories(roomId) : [...BUS_CATEGORIES];
+
   const { data, error } = await supabase.rpc("start_bus_round", {
     p_session_id: sessionId,
-    p_letter: letter,
-    p_categories: BUS_CATEGORIES.map((category) => ({
+    p_letter: chosen,
+    p_categories: categories.map((category) => ({
       id: category.id,
       label: category.label,
     })),
@@ -82,10 +149,27 @@ export async function startBusRound(
 }
 
 export async function startNextBusRound(roomId: string): Promise<string> {
+  // The database function takes the letter from the client, so the letter is
+  // picked here from the rounds this session already played.
+  let chosen = getRandomLetter();
+
+  try {
+    const sessionId = await getActiveBusSessionId(roomId);
+
+    if (sessionId) {
+      chosen = await pickLetterForSession(sessionId);
+    }
+  } catch (err) {
+    // A failed lookup should not block the round: fall back to a random letter.
+    console.warn("Could not read the used letters:", err);
+  }
+
+  const categories = await getRoomCategories(roomId);
+
   const { data, error } = await supabase.rpc("start_next_bus_round", {
     p_room_id: roomId,
-    p_letter: getRandomLetter(),
-    p_categories: BUS_CATEGORIES.map((category) => ({
+    p_letter: chosen,
+    p_categories: categories.map((category) => ({
       id: category.id,
       label: category.label,
     })),
@@ -109,7 +193,58 @@ export async function getBusRound(roundId: string): Promise<BusRound> {
 
   if (error) throw error;
 
-  return data as BusRound;
+  const round = data as BusRound;
+
+  // round_number is stored off by one for the first round of a session, so show
+  // the round's real position inside the session instead of the stored value.
+  const { data: sessionRounds } = await supabase
+    .from("game_rounds")
+    .select("id")
+    .eq("session_id", round.session_id)
+    .order("started_at", { ascending: true });
+
+  const position = (sessionRounds ?? []).findIndex((item) => item.id === round.id);
+
+  return {
+    ...round,
+    round_position: position >= 0 ? position + 1 : round.round_number,
+  };
+}
+
+// How the room decided a round ends. Falls back to "both" (the old behaviour)
+// when the room predates the setting or the column is not there yet.
+export async function getRoundEndMode(roundId: string): Promise<RoundEndMode> {
+  try {
+    const { data: round, error: roundError } = await supabase
+      .from("game_rounds")
+      .select("session_id")
+      .eq("id", roundId)
+      .single();
+
+    if (roundError) throw roundError;
+
+    const { data: session, error: sessionError } = await supabase
+      .from("game_sessions")
+      .select("room_id")
+      .eq("id", round.session_id)
+      .single();
+
+    if (sessionError) throw sessionError;
+
+    const { data: room, error: roomError } = await supabase
+      .from("rooms")
+      .select("round_end_mode")
+      .eq("id", session.room_id)
+      .single();
+
+    if (roomError) throw roomError;
+
+    return isRoundEndMode(room?.round_end_mode) ? room.round_end_mode : "both";
+  } catch (err) {
+    console.warn("Could not read the round end mode:", err);
+
+    return "both";
+  }
 }
 
 export async function submitBusAnswers(
@@ -123,12 +258,6 @@ export async function submitBusAnswers(
   if (!userData.user) {
     throw new Error("Authentication required");
   }
-
-  console.log("Saving bus answers:", {
-    roundId,
-    userId: userData.user.id,
-    answers,
-  });
 
   const { data, error } = await supabase
     .from("player_answers")
@@ -149,8 +278,6 @@ export async function submitBusAnswers(
     console.error("Save answers error:", error);
     throw error;
   }
-
-  console.log("Answers saved successfully:", data);
 }
 
 export async function finishBusRound(roundId: string): Promise<void> {
@@ -239,19 +366,6 @@ export async function getBusRoundResults(
 
   if (sessionError) throw sessionError;
 
-  const {
-    data: answerss,
-    error: answerssError,
-    count,
-  } = await supabase
-    .from("player_answers")
-    .select("id, round_id, user_id, answer_payload, score", { count: "exact" })
-    .eq("round_id", roundId);
-
-  console.log("ANSWERS ERROR:", answerssError);
-  console.log("ANSWERS COUNT:", count);
-  console.log("ANSWERS DATA:", answerss);
-
   const { data: answers, error: answersError } = await supabase
     .from("player_answers")
     .select("user_id, answer_payload, score, category_scores")
@@ -259,36 +373,50 @@ export async function getBusRoundResults(
 
   if (answersError) throw answersError;
 
-  console.log("Round answers:", answers);
-
-  const userIds = [...new Set((answers ?? []).map((answer) => answer.user_id))];
-
-  if (userIds.length === 0) {
-    return [];
-  }
-
   const { data: players, error: playersError } = await supabase
     .from("room_players")
     .select("user_id, display_name")
-    .eq("room_id", session.room_id)
-    .in("user_id", userIds);
+    .eq("room_id", session.room_id);
 
   if (playersError) throw playersError;
 
-  console.log("Room players:", players);
-
-  const playersMap = new Map(
-    (players ?? []).map((player) => [player.user_id, player.display_name]),
+  const answersMap = new Map(
+    (answers ?? []).map((answer) => [answer.user_id, answer]),
   );
 
-  return (answers ?? [])
-    .map((answer) => ({
-      userId: answer.user_id,
-      displayName: playersMap.get(answer.user_id) ?? "لاعب",
-      answers: answer.answer_payload as Record<string, string>,
-      score: answer.score ?? 0,
-      categoryScores: (answer.category_scores as Record<string, number>) ?? {},
-    }))
+  // Start from the room roster, not from the answers: player_answers only holds
+  // players who sent something, so building the results from it made a player
+  // who wrote nothing vanish from the ranking entirely.
+  const roster: { userId: string; displayName: string }[] = (players ?? []).map(
+    (player) => ({
+      userId: player.user_id,
+      displayName: player.display_name || "لاعب",
+    }),
+  );
+
+  const rosterIds = new Set(roster.map((player) => player.userId));
+
+  // An answer left by someone who is no longer in the room still counts, so a
+  // score is never lost.
+  (answers ?? []).forEach((answer) => {
+    if (!rosterIds.has(answer.user_id)) {
+      roster.push({ userId: answer.user_id, displayName: "لاعب" });
+    }
+  });
+
+  return roster
+    .map((player) => {
+      const answer = answersMap.get(player.userId);
+
+      return {
+        userId: player.userId,
+        displayName: player.displayName,
+        answers: (answer?.answer_payload as Record<string, string>) ?? {},
+        score: answer?.score ?? 0,
+        categoryScores:
+          (answer?.category_scores as Record<string, number>) ?? {},
+      };
+    })
     .sort((a, b) => b.score - a.score);
 }
 

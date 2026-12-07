@@ -1,11 +1,12 @@
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, displayName, signOut } = useAuth();
   const { t, language, toggleLanguage } = useLanguage();
 
   async function logout() {
@@ -19,9 +20,12 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.avatar}>👤</Text>
+      <View style={styles.avatar}>
+        <MaterialCommunityIcons name='account' size={48} color={colors.text} />
+      </View>
       <Text style={styles.title}>
-        {user?.is_anonymous ? t("guestPlayer") : (user?.email ?? t("player"))}
+        {displayName ??
+          (user?.is_anonymous ? t("guestPlayer") : (user?.email ?? t("player")))}
       </Text>
       <Text style={styles.sub}>
         {user?.is_anonymous ? t("guestMode") : t("registeredAccount")}
@@ -47,7 +51,6 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   avatar: {
-    fontSize: 56,
     backgroundColor: colors.surface,
     padding: 20,
     borderRadius: 50,

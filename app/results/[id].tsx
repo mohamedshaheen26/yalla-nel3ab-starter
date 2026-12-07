@@ -2,43 +2,60 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { supabase } from "@/lib/supabase";
+import { useLanguage } from "@/providers/LanguageProvider";
+import type { BusCategory } from "@/lib/busCategories";
 import {
-  BUS_CATEGORIES,
+  getBusRoundCategories,
   getBusRoundContext,
   getBusRoundResults,
   type BusPlayerResult,
   type BusRoundContext,
 } from "@/services/busComplete";
 
+function rankLabel(rank: number, score: number) {
+  // A player with no points is not ranked, so a round where nobody scored does
+  // not read as a first place.
+  if (score === 0) return "من غير نقاط";
+  if (rank === 1) return "المركز الأول";
+  if (rank === 2) return "المركز الثاني";
+  if (rank === 3) return "المركز الثالث";
+  return "مشارك";
+}
+
 export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { language } = useLanguage();
 
   const [results, setResults] = useState<BusPlayerResult[]>([]);
   const [roundContext, setRoundContext] = useState<BusRoundContext | null>(
     null,
   );
+  const [categories, setCategories] = useState<BusCategory[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadResults = useCallback(async () => {
     try {
-      const [resultsData, contextData] = await Promise.all([
+      const [resultsData, contextData, categoriesData] = await Promise.all([
         getBusRoundResults(id),
         getBusRoundContext(id),
+        getBusRoundCategories(id),
       ]);
 
       setResults(resultsData);
       setRoundContext(contextData);
+      setCategories(categoriesData);
       setError("");
     } catch (err) {
       setError(
@@ -76,7 +93,7 @@ export default function ResultsScreen() {
   // العودة للغرفة - لجميع اللاعبين
   const handleBackToRoom = () => {
     if (!roundContext) {
-      Alert.alert("خطأ", "تعذر تحديد الغرفة");
+      Toast.show({ type: "error", text1: "خطأ", text2: "تعذر تحديد الغرفة" });
       return;
     }
 
@@ -89,17 +106,14 @@ export default function ResultsScreen() {
   const renderPodiumPlayer = (player: BusPlayerResult, rank: number) => {
     const config = {
       1: {
-        medal: "🥇",
         color: "#F5B942",
         height: 130,
       },
       2: {
-        medal: "🥈",
         color: "#A8B2C1",
         height: 105,
       },
       3: {
-        medal: "🥉",
         color: "#C68A5A",
         height: 85,
       },
@@ -107,7 +121,12 @@ export default function ResultsScreen() {
 
     return (
       <View key={player.userId} style={styles.podiumItem}>
-        <Text style={styles.podiumMedal}>{config?.medal}</Text>
+        <MaterialCommunityIcons
+          name='medal'
+          size={28}
+          color={config?.color ?? "#A8B2C1"}
+          style={styles.podiumMedal}
+        />
 
         <Text style={styles.podiumName} numberOfLines={1}>
           {player.displayName}
@@ -151,10 +170,31 @@ export default function ResultsScreen() {
     );
   }
 
+  // Equal scores share a rank (1, 1, 3 ...) so a tie is not reported as a win.
+  const ranks: number[] = [];
+
+  results.forEach((player, index) => {
+    ranks.push(
+      index > 0 && player.score === results[index - 1].score
+        ? ranks[index - 1]
+        : index + 1,
+    );
+  });
+
+  const topScore = results[0]?.score ?? 0;
+
+  // A player who wrote nothing must never win, so a round where nobody scored
+  // has no winner at all.
+  const hasWinner = topScore > 0;
+
+  const winners = hasWinner
+    ? results.filter((player) => player.score === topScore)
+    : [];
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.trophy}>🏆</Text>
+        <MaterialCommunityIcons name='trophy' size={52} color='#F5B942' />
 
         <Text style={styles.heading}>نتائج الجولة</Text>
 
@@ -169,18 +209,60 @@ export default function ResultsScreen() {
             <Text style={styles.summaryValue}>{results.length}</Text>
           </View>
 
-          <View style={styles.podium}>
-            {results[1] && renderPodiumPlayer(results[1], 2)}
-            {results[0] && renderPodiumPlayer(results[0], 1)}
-            {results[2] && renderPodiumPlayer(results[2], 3)}
-          </View>
+          {hasWinner && (
+            <View style={styles.podium}>
+              {results[1] && results[1].score > 0 &&
+                renderPodiumPlayer(results[1], ranks[1])}
+              {results[0] && results[0].score > 0 &&
+                renderPodiumPlayer(results[0], ranks[0])}
+              {results[2] && results[2].score > 0 &&
+                renderPodiumPlayer(results[2], ranks[2])}
+            </View>
+          )}
 
           <View style={styles.winnerMessage}>
-            <Text style={styles.winnerMessageText}>
-              🎉 مبروك للفائز {results[0].displayName}!
-            </Text>
+            {!hasWinner ? (
+              <Text style={styles.winnerMessageText}>
+                محدش جاب نقطة في الجولة دي
+              </Text>
+            ) : winners.length > 1 ? (
+              <>
+                <View style={styles.winnerRow}>
+                  <MaterialCommunityIcons
+                    name='handshake'
+                    size={20}
+                    color='#12683F'
+                  />
 
-            <Text style={styles.winnerScore}>حقق {results[0].score} نقطة</Text>
+                  <Text style={styles.winnerMessageText}>
+                    تعادل!{" "}
+                    {winners.map((player) => player.displayName).join(" و ")}
+                  </Text>
+                </View>
+
+                <Text style={styles.winnerScore}>
+                  كل واحد حقق {topScore} نقطة
+                </Text>
+              </>
+            ) : (
+              <>
+                <View style={styles.winnerRow}>
+                  <MaterialCommunityIcons
+                    name='party-popper'
+                    size={20}
+                    color='#12683F'
+                  />
+
+                  <Text style={styles.winnerMessageText}>
+                    مبروك للفائز {results[0].displayName}!
+                  </Text>
+                </View>
+
+                <Text style={styles.winnerScore}>
+                  حقق {results[0].score} نقطة
+                </Text>
+              </>
+            )}
           </View>
         </>
       )}
@@ -194,22 +276,33 @@ export default function ResultsScreen() {
       {results.map((player, index) => (
         <View key={player.userId} style={styles.playerCard}>
           <View style={styles.playerHeader}>
-            <View style={[styles.rank, index === 0 && styles.firstRank]}>
-              <Text style={styles.rankText}>{index + 1}</Text>
+            <View
+              style={[
+                styles.rank,
+                player.score > 0 && ranks[index] === 1 && styles.firstRank,
+              ]}
+            >
+              <Text style={styles.rankText}>
+                {player.score > 0 ? ranks[index] : "—"}
+              </Text>
             </View>
 
             <View style={styles.playerInfo}>
               <Text style={styles.playerName}>{player.displayName}</Text>
 
-              <Text style={styles.playerRank}>
-                {index === 0
-                  ? "المركز الأول 🏆"
-                  : index === 1
-                    ? "المركز الثاني"
-                    : index === 2
-                      ? "المركز الثالث"
-                      : "مشارك"}
-              </Text>
+              <View style={styles.playerRankRow}>
+                {player.score > 0 && ranks[index] === 1 && (
+                  <MaterialCommunityIcons
+                    name='trophy'
+                    size={13}
+                    color='#B98A1E'
+                  />
+                )}
+
+                <Text style={styles.playerRank}>
+                  {rankLabel(ranks[index], player.score)}
+                </Text>
+              </View>
             </View>
 
             <View style={styles.scoreBox}>
@@ -220,7 +313,7 @@ export default function ResultsScreen() {
           </View>
 
           <View style={styles.answers}>
-            {BUS_CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const answer = player.answers[category.id] ?? "";
 
               const points = player.categoryScores?.[category.id] ?? 0;
@@ -230,7 +323,16 @@ export default function ResultsScreen() {
                   <View style={styles.answerInfo}>
                     <Text style={styles.categoryName}>{category.label}</Text>
 
-                    <Text style={styles.answerText}>{answer || "—"}</Text>
+                    <Text
+                      style={[
+                        styles.answerText,
+                        // A lone dash has no direction of its own, so it would
+                        // sit on the wrong side; align the value with the text.
+                        { textAlign: language === "ar" ? "right" : "left" },
+                      ]}
+                    >
+                      {answer || "-"}
+                    </Text>
                   </View>
 
                   <View
@@ -257,7 +359,11 @@ export default function ResultsScreen() {
 
       {results.length === 0 && (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyIcon}>📭</Text>
+          <MaterialCommunityIcons
+            name='inbox-outline'
+            size={40}
+            color='#82958A'
+          />
 
           <Text style={styles.empty}>لا توجد إجابات في هذه الجولة.</Text>
         </View>
@@ -266,7 +372,11 @@ export default function ResultsScreen() {
       {/* العودة إلى الغرفة */}
       <View style={styles.actionsContainer}>
         <Pressable style={styles.secondaryButton} onPress={handleBackToRoom}>
-          <Text style={styles.actionButtonText}>🏠 العودة إلى الغرفة</Text>
+          <View style={styles.actionButtonRow}>
+            <MaterialCommunityIcons name='home' size={18} color='#FFFFFF' />
+
+            <Text style={styles.actionButtonText}>العودة إلى الغرفة</Text>
+          </View>
         </Pressable>
       </View>
     </ScrollView>
@@ -293,9 +403,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 20,
     marginBottom: 22,
-  },
-  trophy: {
-    fontSize: 55,
   },
   heading: {
     fontSize: 29,
@@ -339,7 +446,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   podiumMedal: {
-    fontSize: 32,
     marginBottom: 7,
   },
   podiumName: {
@@ -373,6 +479,11 @@ const styles = StyleSheet.create({
     padding: 17,
     alignItems: "center",
     marginBottom: 28,
+  },
+  winnerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
   },
   winnerMessageText: {
     color: "#12683F",
@@ -440,10 +551,15 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#203B2C",
   },
+  playerRankRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+  },
   playerRank: {
     fontSize: 12,
     color: "#82958A",
-    marginTop: 4,
   },
   scoreBox: {
     backgroundColor: "#E7F6ED",
@@ -513,9 +629,6 @@ const styles = StyleSheet.create({
     padding: 30,
     alignItems: "center",
   },
-  emptyIcon: {
-    fontSize: 40,
-  },
   empty: {
     textAlign: "center",
     marginTop: 12,
@@ -550,6 +663,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     minHeight: 56,
+  },
+  actionButtonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   actionButtonText: {
     color: "#FFFFFF",

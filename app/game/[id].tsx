@@ -1,8 +1,8 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,28 +10,53 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
+import { categoriesFromPayload } from "@/lib/busCategories";
 import {
-  BUS_CATEGORIES,
   finishBusRound,
+  getRoundEndMode,
   getBusRound,
   submitBusAnswers,
   subscribeToBusRound,
   type BusAnswers,
   type BusRound,
 } from "@/services/busComplete";
+import type { RoundEndMode } from "@/services/rooms";
 import { colors } from "@/theme";
 
-const emptyAnswers: BusAnswers = {
-  boy: "",
-  girl: "",
-  animal: "",
-  plant: "",
-  object: "",
-  country: "",
-  food: "",
-  job: "",
-};
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+// Small autosave indicator: shows that answers are being saved, that they are
+// saved, or that the last save failed.
+export function SaveBadge({ status }: { status: SaveStatus }) {
+  if (status === "idle") return null;
+
+  return (
+    <View
+      style={[
+        styles.saveBadge,
+        status === "error" && styles.saveBadgeError,
+      ]}
+    >
+      <Text
+        style={[
+          styles.saveBadgeText,
+          status === "saved" && styles.saveBadgeSavedText,
+          status === "error" && styles.saveBadgeErrorText,
+        ]}
+      >
+        {status === "saving"
+          ? "بيتحفظ…"
+          : status === "saved"
+            ? "تم الحفظ ✓"
+            : "تعذر الحفظ ✕"}
+      </Text>
+    </View>
+  );
+}
+
+const emptyAnswers: BusAnswers = {};
 
 export default function BusCompleteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,8 +65,10 @@ export default function BusCompleteScreen() {
   const [answers, setAnswers] = useState<BusAnswers>(emptyAnswers);
   const [remaining, setRemaining] = useState(60);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  // How this room ends a round: by the timer, by the bus button, or both.
+  const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const finishRequested = useRef(false);
   const resultsNavigated = useRef(false);
   const answersRef = useRef<BusAnswers>(emptyAnswers);
@@ -50,12 +77,26 @@ export default function BusCompleteScreen() {
   const loadRound = useCallback(async () => {
     try {
       const result = await getBusRound(id);
+
+      // The round carries the categories it is played with, so a room that
+      // picked a few only ever asks for those.
+      const roundCategories = categoriesFromPayload(result.payload?.categories);
+
+      const nextAnswers: BusAnswers = {};
+
+      roundCategories.forEach((category) => {
+        nextAnswers[category.id] = answersRef.current[category.id] ?? "";
+      });
+
+      answersRef.current = nextAnswers;
+      setAnswers(nextAnswers);
       setRound(result);
     } catch (error) {
-      Alert.alert(
-        "خطأ",
-        error instanceof Error ? error.message : "تعذر تحميل الجولة",
-      );
+      Toast.show({
+        type: "error",
+        text1: "تعذر تحميل الجولة",
+        text2: error instanceof Error ? error.message : undefined,
+      });
     } finally {
       setLoading(false);
     }
@@ -70,6 +111,18 @@ export default function BusCompleteScreen() {
 
     return unsubscribe;
   }, [id, loadRound]);
+
+  useEffect(() => {
+    let active = true;
+
+    void getRoundEndMode(id).then((mode) => {
+      if (active) setEndMode(mode);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const isFinished = Boolean(round?.ended_at);
 
@@ -88,7 +141,20 @@ export default function BusCompleteScreen() {
 
   const saveAnswers = useCallback(
     (value: BusAnswers) => {
-      const task = saveQueue.current.then(() => submitBusAnswers(id, value));
+      const task = saveQueue.current
+        .then(() => {
+          setSaveStatus("saving");
+
+          return submitBusAnswers(id, value);
+        })
+        .then(() => {
+          setSaveStatus("saved");
+        })
+        .catch((error) => {
+          setSaveStatus("error");
+
+          throw error;
+        });
 
       saveQueue.current = task.catch(() => {});
 
@@ -98,7 +164,7 @@ export default function BusCompleteScreen() {
   );
 
   const handleFinish = useCallback(async () => {
-    if (finishRequested.current || isFinished || saving) return;
+    if (finishRequested.current || isFinished) return;
 
     finishRequested.current = true;
     setFinishing(true);
@@ -122,16 +188,19 @@ export default function BusCompleteScreen() {
     } catch (error) {
       finishRequested.current = false;
 
-      Alert.alert(
-        "خطأ",
-        error instanceof Error
-          ? error.message
-          : "تعذر حفظ الإجابات أو إنهاء الجولة",
-      );
+      Toast.show({
+        type: "error",
+        text1: "تعذر إنهاء الجولة",
+        text2:
+          error instanceof Error
+            ? error.message
+            : "تعذر حفظ الإجابات أو إنهاء الجولة",
+        visibilityTime: 4000,
+      });
     } finally {
       setFinishing(false);
     }
-  }, [id, isFinished, saving, saveAnswers, loadRound]);
+  }, [id, isFinished, saveAnswers, loadRound]);
 
   useEffect(() => {
     if (!round || isFinished) return;
@@ -145,7 +214,8 @@ export default function BusCompleteScreen() {
 
       setRemaining(nextRemaining);
 
-      if (nextRemaining <= 0) {
+      // In "bus" mode the countdown never ends the round by itself.
+      if (nextRemaining <= 0 && endMode !== "bus") {
         void handleFinish();
       }
     };
@@ -155,9 +225,9 @@ export default function BusCompleteScreen() {
     const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [round, isFinished, handleFinish]);
+  }, [round, isFinished, handleFinish, endMode]);
 
-  const handleChange = (category: keyof BusAnswers, value: string) => {
+  const handleChange = (category: string, value: string) => {
     const updatedAnswers = {
       ...answersRef.current,
       [category]: value,
@@ -175,30 +245,6 @@ export default function BusCompleteScreen() {
         console.error("Auto save failed:", error);
       });
     }, 700);
-  };
-
-  const handleSubmit = async () => {
-    if (isFinished || saving || finishing) return;
-
-    try {
-      setSaving(true);
-
-      if (autoSaveTimer.current) {
-        clearTimeout(autoSaveTimer.current);
-        autoSaveTimer.current = null;
-      }
-
-      await saveAnswers(answersRef.current);
-
-      Alert.alert("تم الحفظ", "تم حفظ إجاباتك بنجاح");
-    } catch (error) {
-      Alert.alert(
-        "خطأ",
-        error instanceof Error ? error.message : "تعذر حفظ الإجابات",
-      );
-    } finally {
-      setSaving(false);
-    }
   };
 
   useEffect(() => {
@@ -222,26 +268,42 @@ export default function BusCompleteScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>أتوبيس كومبليت 🚌</Text>
+      <View style={styles.headingRow}>
+        <MaterialCommunityIcons name='bus' size={24} color={colors.primary} />
+
+        <Text style={styles.heading}>أتوبيس كومبليت</Text>
+      </View>
 
       <View style={styles.letterCard}>
         <Text style={styles.muted}>الحرف المطلوب</Text>
         <Text style={styles.letter}>{round.payload.letter}</Text>
-        <Text style={styles.muted}>الجولة رقم {round.round_number}</Text>
+        <Text style={styles.muted}>
+          الجولة رقم {round.round_position ?? round.round_number}
+        </Text>
       </View>
 
-      <View style={styles.timerCard}>
-        <Text style={styles.timerLabel}>
-          {isFinished ? "انتهت الجولة" : "الوقت المتبقي"}
-        </Text>
-        <Text style={styles.timer}>
-          {isFinished ? "00:00" : `00:${String(remaining).padStart(2, "0")}`}
-        </Text>
-      </View>
+      {!isFinished && <SaveBadge status={saveStatus} />}
+
+      {endMode !== "bus" && (
+        <View style={styles.timerCard}>
+          <Text style={styles.timerLabel}>
+            {isFinished ? "انتهت الجولة" : "الوقت المتبقي"}
+          </Text>
+          <Text style={styles.timer}>
+            {isFinished ? "00:00" : `00:${String(remaining).padStart(2, "0")}`}
+          </Text>
+
+          {endMode === "timer" && !isFinished && (
+            <Text style={styles.timerHint}>
+              الجولة بتخلص لما الوقت يخلص
+            </Text>
+          )}
+        </View>
+      )}
 
       <Text style={styles.sectionTitle}>اكتب إجاباتك</Text>
 
-      {BUS_CATEGORIES.map((category) => (
+      {categoriesFromPayload(round.payload?.categories).map((category) => (
         <View key={category.id} style={styles.inputCard}>
           <Text style={styles.inputLabel}>{category.label}</Text>
 
@@ -258,31 +320,23 @@ export default function BusCompleteScreen() {
       ))}
 
       {!isFinished ? (
-        <>
-          <Pressable
-            style={[styles.saveButton, saving && styles.disabled]}
-            onPress={handleSubmit}
-            disabled={saving || finishing}
-          >
-            {saving ? (
-              <ActivityIndicator color='#fff' />
-            ) : (
-              <Text style={styles.buttonText}>حفظ الإجابات</Text>
-            )}
-          </Pressable>
-
+        endMode !== "timer" && (
           <Pressable
             style={[styles.finishButton, finishing && styles.disabled]}
             onPress={handleFinish}
-            disabled={finishing || saving}
+            disabled={finishing}
           >
             {finishing ? (
               <ActivityIndicator color='#fff' />
             ) : (
-              <Text style={styles.buttonText}>🚌 أتوبيس كومبليت!</Text>
+              <View style={styles.finishButtonRow}>
+                <MaterialCommunityIcons name='bus' size={18} color='#FFFFFF' />
+
+                <Text style={styles.buttonText}>أتوبيس كومبليت!</Text>
+              </View>
             )}
           </Pressable>
-        </>
+        )
       ) : (
         <View style={styles.finishedCard}>
           <Text style={styles.finishedText}>
@@ -309,12 +363,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     gap: 12,
   },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 18,
+  },
   heading: {
     color: colors.text,
     fontSize: 26,
     fontWeight: "900",
     textAlign: "center",
-    marginTop: 18,
   },
   letterCard: {
     backgroundColor: colors.surface,
@@ -375,22 +435,50 @@ const styles = StyleSheet.create({
     padding: 12,
     fontSize: 16,
   },
-  saveButton: {
-    backgroundColor: colors.primary,
-    padding: 16,
-    borderRadius: 14,
-    alignItems: "center",
-  },
   finishButton: {
     backgroundColor: "#dc2626",
     padding: 17,
     borderRadius: 14,
     alignItems: "center",
   },
+  timerHint: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 6,
+    textAlign: "center",
+  },
+  finishButtonRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   buttonText: {
     color: "#fff",
     fontWeight: "900",
     fontSize: 16,
+  },
+  saveBadge: {
+    alignSelf: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  saveBadgeError: {
+    borderColor: "#7F1D1D",
+  },
+  saveBadgeText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  saveBadgeSavedText: {
+    color: colors.primary,
+  },
+  saveBadgeErrorText: {
+    color: "#f87171",
   },
   disabled: {
     opacity: 0.5,

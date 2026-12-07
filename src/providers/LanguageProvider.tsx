@@ -1,21 +1,30 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+
+import { readString, writeString } from "@/lib/storage";
 
 const translations = {
   ar: {
     appName: "يلا نلعب",
     tagline: "اللعب أحلى لما نكون كلنا مع بعض",
     playAsGuest: "العب كضيف",
+    whatsYourName: "اسمك إيه؟",
+    nameWillShow: "الاسم ده هيظهر لأصحابك في الغرفة والنتائج",
+    yourName: "اكتب اسمك",
+    startPlaying: "يلا نلعب",
+    skipName: "تخطي",
+    enterYourName: "اكتب اسمك الأول أو دوس تخطي",
     loginOrCreate: "تسجيل الدخول أو إنشاء حساب",
     guestNote: "تقدر تبدأ كضيف وتعمل حساب في أي وقت",
     error: "حصل خطأ",
     tryAgain: "حاول مرة تانية",
-    welcome: "أهلاً بيك 👋",
+    welcome: "أهلاً بيك",
     readyToPlay: "جاهز تلعب؟",
     guestMode: "داخل كضيف",
     player: "لاعب",
@@ -57,19 +66,28 @@ const translations = {
     notConnected: "لسه بنجهز الاتصال",
     configureSupabaseFirst:
       "أضف بيانات مشروع Supabase وشغّل ملف قاعدة البيانات أولاً",
-    roomMvpNote:
-      "إنشاء الغرف والانضمام الفعلي هيتفعّل في الخطوة التالية بعد إعداد Supabase",
+    roomMvpNote: "شارك كود الغرفة مع أصحابك عشان يدخلوا يلعبوا معاك",
     enterRoomCode: "اكتب كود الغرفة اللي صاحبك بعتهولك",
+    invalidRoomCode: "الكود لازم يكون 6 حروف أو أرقام",
+    roomNotFound: "مفيش غرفة بالكود ده، راجع الكود وجرب تاني",
+    roomNotAccepting: "الغرفة بدأت خلاص، مش بتقبل لاعبين جداد",
+    roomFull: "الغرفة كاملة",
   },
   en: {
     appName: "Yalla Nel3ab",
     tagline: "Games are better together",
     playAsGuest: "Continue as guest",
+    whatsYourName: "What's your name?",
+    nameWillShow: "This is the name your friends see in the room and results",
+    yourName: "Your name",
+    startPlaying: "Let's play",
+    skipName: "Skip",
+    enterYourName: "Type your name first, or tap Skip",
     loginOrCreate: "Log in or create account",
     guestNote: "Start as a guest and create an account anytime",
     error: "Error",
     tryAgain: "Please try again",
-    welcome: "Welcome 👋",
+    welcome: "Welcome",
     readyToPlay: "Ready to play?",
     guestMode: "Playing as guest",
     player: "Player",
@@ -112,9 +130,12 @@ const translations = {
     notConnected: "Not connected yet",
     configureSupabaseFirst:
       "Add your Supabase project credentials and run the database SQL first",
-    roomMvpNote:
-      "Real room creation and joining will be enabled in the next step after Supabase setup",
+    roomMvpNote: "Share the room code with your friends so they can join you",
     enterRoomCode: "Enter the room code your friend sent you",
+    invalidRoomCode: "The code must be 6 letters or numbers",
+    roomNotFound: "No room with that code. Check it and try again",
+    roomNotAccepting: "This room already started and is not accepting players",
+    roomFull: "This room is full",
   },
 } as const;
 
@@ -126,8 +147,29 @@ const LanguageContext = createContext<{
   toggleLanguage: () => void;
 } | null>(null);
 
+const LANGUAGE_STORAGE_KEY = "language";
+
+function readStoredLanguage(): Language {
+  const stored = readString(LANGUAGE_STORAGE_KEY);
+
+  return stored === "ar" || stored === "en" ? stored : "ar";
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("ar");
+  // Read the saved choice on the first render, so a refresh keeps the language
+  // instead of falling back to Arabic.
+  const [language, setLanguage] = useState<Language>(readStoredLanguage);
+
+  useEffect(() => {
+    writeString(LANGUAGE_STORAGE_KEY, language);
+
+    // Keep the web document in sync with the UI language: Arabic reads right
+    // to left, English left to right.
+    if (typeof document === "undefined") return;
+
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  }, [language]);
   const value = useMemo(
     () => ({
       language,

@@ -7,6 +7,30 @@ export type GameType =
   | "trivia"
   | "mafia";
 
+// How a Bus Complete round ends: by the countdown, by the bus button, or both.
+export type RoundEndMode = "timer" | "bus" | "both";
+
+export const ROUND_END_MODE_LABELS: Record<RoundEndMode, string> = {
+  timer: "بالوقت",
+  bus: "بأتوبيس كومبليت",
+  both: "بالوقت أو أتوبيس كومبليت",
+};
+
+// Shorter labels for the three-choice row in the create-room screen.
+export const ROUND_END_MODE_SHORT_LABELS: Record<RoundEndMode, string> = {
+  timer: "بالوقت",
+  bus: "بأتوبيس",
+  both: "الاتنين",
+};
+
+export function isRoundEndMode(value: unknown): value is RoundEndMode {
+  return value === "timer" || value === "bus" || value === "both";
+}
+
+// Which Bus Complete categories a room plays with. Missing until the
+// room_round_categories.sql migration is run.
+export type RoomCategoryId = string;
+
 export type RoomPlayer = {
   id: string;
   room_id: string;
@@ -25,6 +49,9 @@ export type Room = {
   status: "waiting" | "playing" | "finished" | "cancelled";
   max_players: number;
   is_private: boolean;
+  // Missing until the room_round_end_mode.sql migration is run.
+  round_end_mode?: RoundEndMode | null;
+  round_categories?: RoomCategoryId[] | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -102,6 +129,33 @@ export async function getRoom(roomId: string): Promise<{
     room: roomResult.data as Room,
     players: playersResult.data as RoomPlayer[],
   };
+}
+
+// Choose how a round ends. The host sets it once, right after creating the room.
+export async function setRoomRoundEndMode(
+  roomId: string,
+  mode: RoundEndMode,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_round_end_mode", {
+    p_room_id: roomId,
+    p_mode: mode,
+  });
+
+  if (error) throw error;
+}
+
+// Choose the categories a round uses. The host sets them right after creating
+// the room, and the room needs at least one.
+export async function setRoomRoundCategories(
+  roomId: string,
+  categoryIds: RoomCategoryId[],
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_round_categories", {
+    p_room_id: roomId,
+    p_categories: categoryIds,
+  });
+
+  if (error) throw error;
 }
 
 // Set current player's ready state

@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,11 +9,14 @@ import {
   View,
 } from "react-native";
 
+import { categoriesFor, normalizeCategoryIds } from "@/lib/busCategories";
 import { useAuth } from "@/providers/AuthProvider";
 import {
   getRoom,
+  isRoundEndMode,
   isRoomMember,
   kickRoomPlayer,
+  ROUND_END_MODE_LABELS,
   setRoomReady,
   startRoom,
   subscribeToRoom,
@@ -193,10 +195,11 @@ export default function RoomScreen() {
 
       await loadRoom();
     } catch (err) {
-      Alert.alert(
-        "خطأ",
-        err instanceof Error ? err.message : "تعذر تحديث حالة الاستعداد",
-      );
+      Toast.show({
+        type: "error",
+        text1: "خطأ",
+        text2: err instanceof Error ? err.message : "تعذر تحديث حالة الاستعداد",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -218,18 +221,20 @@ export default function RoomScreen() {
           params: { id: roundId },
         });
       } else {
-        Alert.alert(
-          "بدأت اللعبة!",
-          `تم إنشاء جلسة اللعبة بنجاح.\nSession ID: ${sessionId}`,
-        );
+        Toast.show({
+          type: "success",
+          text1: "بدأت اللعبة!",
+          text2: `تم إنشاء جلسة اللعبة بنجاح. Session ID: ${sessionId}`,
+        });
       }
 
       await loadRoom();
     } catch (err) {
-      Alert.alert(
-        "خطأ",
-        err instanceof Error ? err.message : "تعذر بدء اللعبة",
-      );
+      Toast.show({
+        type: "error",
+        text1: "خطأ",
+        text2: err instanceof Error ? err.message : "تعذر بدء اللعبة",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -248,10 +253,11 @@ export default function RoomScreen() {
         params: { id: roundId },
       });
     } catch (err) {
-      Alert.alert(
-        "خطأ",
-        err instanceof Error ? err.message : "تعذر بدء الجولة التالية",
-      );
+      Toast.show({
+        type: "error",
+        text1: "خطأ",
+        text2: err instanceof Error ? err.message : "تعذر بدء الجولة التالية",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -334,6 +340,32 @@ export default function RoomScreen() {
         <Text style={styles.muted}>
           {players.length} / {room.max_players} لاعبين
         </Text>
+
+        {room.game_type === "bus_complete" && (
+          <>
+            <View style={styles.settingRow}>
+              <Text style={styles.muted}>نهاية الجولة</Text>
+
+              <Text style={styles.settingValue}>
+                {ROUND_END_MODE_LABELS[
+                  isRoundEndMode(room.round_end_mode)
+                    ? room.round_end_mode
+                    : "both"
+                ]}
+              </Text>
+            </View>
+
+            <View style={styles.settingRow}>
+              <Text style={styles.muted}>الفئات</Text>
+
+              <Text style={styles.settingValue}>
+                {categoriesFor(normalizeCategoryIds(room.round_categories))
+                  .map((category) => category.label)
+                  .join(" · ")}
+              </Text>
+            </View>
+          </>
+        )}
       </View>
 
       <View style={styles.sectionHeader}>
@@ -517,6 +549,17 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: "900",
     letterSpacing: 7,
+  },
+  settingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+    gap: 10,
+  },
+  settingValue: {
+    color: colors.primary,
+    fontWeight: "900",
   },
   gameName: {
     color: colors.text,
