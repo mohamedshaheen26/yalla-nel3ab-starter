@@ -386,3 +386,27 @@ The categories read in one fixed order everywhere they are drawn, the round's bo
 chips alike: اسم ولد، اسم بنت، حيوان، نبات، جماد، بلد، أكلة، مهنة. A category the host adds himself
 comes after those eight, in the order he added them. That order is his, not the export's: a room's
 stored list can be in whatever order the host toggled it, and the round's boxes used to follow that.
+
+## Playing a whole match
+
+Found while playing the cycle end to end with two guest accounts in the real
+project.
+
+- A match ended one round early: three rounds played two, five played four. The
+  first round of a session is stored as round 2 and sets `current_round` to 2,
+  and both the score trigger and the results screen compared that counter with
+  `rounds_per_match`. The trigger now counts the rounds that actually ended, and
+  the results screen compares `round_position` (the round's place in the
+  session) with the cap.
+- The round results said "مفيش نتائج لسه" ("no results yet, once the round ends
+  the ranking shows up here") on a round that had ended where nobody scored.
+  The ranking stays empty on purpose - a player with no points is not ranked -
+  but the copy now says so instead of claiming the round is still running.
+- The room page kept the host's editable setup while a match was running, so
+  every tap came back as "حاول تاني" because the database refuses settings
+  changes after the start. Mid-match the host now sees the same read-only
+  summary the other players see, and the button reads "ابدأ الجولة التالية"
+  instead of "ابدأ اللعب الآن".
+- The round results screen now refreshes when the round itself changes, not
+  only when someone writes an answer, so the ranking appears the moment the
+  round ends.

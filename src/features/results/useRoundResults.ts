@@ -9,7 +9,7 @@ import {
   getBusRoundContext,
   getBusRoundResults,
 } from "@/services/busComplete";
-import { getRoundsPerMatch, getSessionRoundNumber } from "@/services/rooms";
+import { getRoundsPerMatch } from "@/services/rooms";
 import type { BusPlayerResult, BusRound, BusRoundContext, RoomCategory } from "@/types/bus";
 
 // Loads the round's results and keeps them fresh while players' answers land.
@@ -39,12 +39,12 @@ export function useRoundResults() {
       setRoundContext(contextData);
 
       try {
-        const [cap, played] = await Promise.all([
-          getRoundsPerMatch(contextData.roomId),
-          getSessionRoundNumber(contextData.sessionId),
-        ]);
+        const cap = await getRoundsPerMatch(contextData.roomId);
 
-        setIsLastRound(cap > 0 && played >= cap);
+        // round_position is how many rounds this session has played, which is
+        // the number rounds_per_match is compared with. The stored round_number
+        // runs one ahead, so using it ended every match a round early.
+        setIsLastRound(cap > 0 && (roundData.round_position ?? 1) >= cap);
       } catch {
         // Without the cap the match simply keeps going, as it did before.
         setIsLastRound(false);
@@ -75,6 +75,20 @@ export function useRoundResults() {
           schema: "public",
           table: "player_answers",
           filter: `round_id=eq.${id}`,
+        },
+        () => {
+          void loadResults();
+        },
+      )
+      // The round itself, so the screen fills in the moment the round ends
+      // instead of waiting for someone to write an answer after it.
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "game_rounds",
+          filter: `id=eq.${id}`,
         },
         () => {
           void loadResults();

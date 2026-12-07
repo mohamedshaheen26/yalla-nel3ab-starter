@@ -150,7 +150,7 @@ export function RoomView({
 
   const setup = (
     <View style={{ gap: spacing.lg }}>
-      {isHost ? (
+      {isHost && !playing ? (
         <HostSettings
           endMode={endMode}
           durationSeconds={durationSeconds}
@@ -180,7 +180,7 @@ export function RoomView({
       {isHost ? (
         <View style={{ gap: spacing.sm }}>
           <Button
-            label={t("startGameWithCount", { count: players.length })}
+            label={playing ? t("nextRound") : t("startGameWithCount", { count: players.length })}
             icon='play-arrow'
             disabled={!allReady || actionLoading}
             loading={actionLoading}
