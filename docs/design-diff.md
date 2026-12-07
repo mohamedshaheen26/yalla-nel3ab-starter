@@ -251,3 +251,11 @@ Nel3ab, and the app's own name, which the browser tab and the home screen show, 
 web tab now follows the language on screen. The project's slug, its deep-link scheme and the
 store identifiers were renamed to el3abha too, at his word; the SQL files still carry the old
 name in their header comments, which nothing reads.
+
+The change-password card is the export's, and it is where the link in the recovery mail lands:
+the address is set as the reset redirect, the card reads the tokens the link carries, drops them
+from the address bar so a refresh cannot replay them, and swaps the form for the note once the
+password is saved. Supabase does not check the old password, so a signed-in player's card checks
+it the only way it can, by signing in with it before the change; a recovery link leaves that field
+out, because the password being replaced is the one nobody remembers. A link that arrives without
+a session says it has expired and offers a new one, which the export has no frame for.

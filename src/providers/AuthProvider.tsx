@@ -17,6 +17,10 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName?: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  // The recovery mail comes back with a pair of tokens instead of a session,
+  // because the client does not read the URL by itself.
+  restoreSession: (accessToken: string, refreshToken: string) => Promise<void>;
+  changePassword: (password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -198,8 +202,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function sendPasswordReset(email: string) {
     const { error } = await supabase.auth.resetPasswordForEmail(
       email,
-      Platform.OS === "web" ? { redirectTo: window.location.origin } : undefined,
+      // The mail's link lands on the card that sets the new password.
+      Platform.OS === "web"
+        ? { redirectTo: `${window.location.origin}/change-password` }
+        : undefined,
     );
+    if (error) throw error;
+  }
+  async function restoreSession(accessToken: string, refreshToken: string) {
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (error) throw error;
+  }
+  async function changePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
   }
   async function signInWithGoogle() {
@@ -226,6 +244,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       sendPasswordReset,
+      restoreSession,
+      changePassword,
       signInWithGoogle,
       signOut,
     }}>{children}</AuthContext.Provider>;
