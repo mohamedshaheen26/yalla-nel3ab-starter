@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
 import { customCategoryId } from "@/lib/categories";
+import { generateRoomCode, normalizeRoomCode } from "@/lib/roomCode";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import {
   createRoom,
@@ -17,8 +19,15 @@ import type { GameType, RoundEndMode } from "@/types/room";
 
 export function useCreateRoom() {
   const { t } = useLanguage();
+  const { displayName } = useAuth();
 
   const [selected, setSelected] = useState<GameType>("bus_complete");
+  // The design names a new room after its host and hands out a code the host can
+  // keep, retype or regenerate before the room exists.
+  const [roomName, setRoomName] = useState(() =>
+    t("roomNameDefault", { name: displayName ?? t("player") }),
+  );
+  const [code, setCodeState] = useState(() => generateRoomCode());
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const [durationSeconds, setDurationSeconds] = useState(60);
   const [categoryIds, setCategoryIds] = useState<string[]>(DEFAULT_BUS_CATEGORY_IDS);
@@ -79,7 +88,10 @@ export function useCreateRoom() {
       setLoading(true);
       setError("");
 
-      const result = await createRoom(selected, 8);
+      const result = await createRoom(selected, 8, {
+        name: roomName.trim() || undefined,
+        code: normalizeRoomCode(code) || undefined,
+      });
 
       try {
         await setRoomRoundEndMode(result.roomId, endMode);
@@ -101,19 +113,37 @@ export function useCreateRoom() {
         params: { id: result.roomId },
       });
     } catch (err) {
-      setError(
+      const message =
         err && typeof err === "object" && "message" in err
-          ? String((err as { message?: unknown }).message ?? "") || t("tryAgain")
-          : t("tryAgain"),
+          ? String((err as { message?: unknown }).message ?? "")
+          : "";
+
+      setError(
+        /already taken/i.test(message) ? t("roomCodeTaken") : message || t("tryAgain"),
       );
     } finally {
       setLoading(false);
     }
   };
 
+  const changeCode = (value: string) => {
+    setCodeState(normalizeRoomCode(value));
+    setError("");
+  };
+
+  const regenerateCode = () => {
+    setCodeState(generateRoomCode());
+    setError("");
+  };
+
   return {
     selected,
     setSelected,
+    roomName,
+    setRoomName,
+    code,
+    changeCode,
+    regenerateCode,
     endMode,
     setEndMode,
     durationSeconds,

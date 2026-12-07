@@ -59,6 +59,7 @@ export function HomeView({
         languageLabel={language === "ar" ? "EN" : "عربي"}
         onToggleLanguage={onToggleLanguage}
         onToggleTheme={onToggleTheme}
+        onCreateRoom={onCreateRoom}
         join={
           isDesktop ? (
             <JoinInline
@@ -90,13 +91,20 @@ export function HomeView({
         ) : null}
 
         {isDesktop ? null : (
-          <JoinRow
-            code={code}
-            joining={joining}
-            onChangeCode={onChangeCode}
-            onJoin={onJoin}
-            onClearError={onClearError}
-          />
+          <>
+            <JoinRow
+              code={code}
+              joining={joining}
+              onChangeCode={onChangeCode}
+              onJoin={onJoin}
+              onClearError={onClearError}
+            />
+            <Button
+              label={t("createRoomCta")}
+              icon='add-circle'
+              onPress={onCreateRoom}
+            />
+          </>
         )}
 
         <InlineError message={joinError} />
@@ -142,6 +150,7 @@ function TopBar({
   languageLabel,
   onToggleLanguage,
   onToggleTheme,
+  onCreateRoom,
   join,
 }: {
   playerName: string;
@@ -149,6 +158,7 @@ function TopBar({
   languageLabel: string;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
+  onCreateRoom: () => void;
   join?: ReactNode;
 }) {
   const { t } = useLanguage();
@@ -186,6 +196,7 @@ function TopBar({
       >
         <DesktopNav />
         {join}
+        {join ? <CreateRoomPill onPress={onCreateRoom} /> : null}
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
@@ -275,7 +286,7 @@ function JoinInline({
             setFocused(false);
             onClearError();
           }}
-          placeholder='ABC123'
+          placeholder='JMA-482'
           placeholderTextColor={colors.onSurfaceVariant}
           autoCapitalize='characters'
           style={{
@@ -288,8 +299,36 @@ function JoinInline({
         />
       </View>
 
-      <Button label={t("joinShort")} onPress={onJoin} loading={joining} />
+      <Button label={t("join")} onPress={onJoin} loading={joining} />
     </View>
+  );
+}
+
+// The header's own way into a new room, next to the join field.
+function CreateRoomPill({ onPress }: { onPress: () => void }) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={t("createRoomCta")}
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height: 36,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.full,
+        backgroundColor: colors.primary,
+      }}
+    >
+      <Icon name='add-circle' size={18} tone='onPrimary' />
+      <AppText variant='labelLg' tone='onPrimary'>
+        {t("createRoomCta")}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -342,7 +381,7 @@ function JoinRow({
               setFocused(false);
               onClearError();
             }}
-            placeholder='ABC123'
+            placeholder='JMA-482'
             placeholderTextColor={colors.onSurfaceVariant}
             autoCapitalize='characters'
             autoCorrect={false}

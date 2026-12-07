@@ -1,3 +1,4 @@
+import { normalizeRoomCode } from "@/lib/roomCode";
 import { supabase } from "@/lib/supabase";
 import type { RoomCategory } from "@/types/bus";
 import type {
@@ -9,15 +10,27 @@ import type {
   RoomCategoryId,
 } from "@/types/room";
 
-// Create a new room
+// Create a new room. The design's create-room screen names the room and lets the
+// host pick the code; both are optional so an older database keeps working.
 export async function createRoom(
   gameType: GameType,
   maxPlayers = 8,
+  options: { name?: string; code?: string } = {},
 ): Promise<CreateRoomResult> {
-  const { data, error } = await supabase.rpc("create_room", {
-    p_game_type: gameType,
-    p_max_players: maxPlayers,
+  const base = { p_game_type: gameType, p_max_players: maxPlayers };
+
+  let { data, error } = await supabase.rpc("create_room", {
+    ...base,
+    p_name: options.name ?? null,
+    p_code: options.code ?? null,
   });
+
+  // Before supabase/room_name_and_code.sql is applied the function only takes
+  // the game and the player limit, and PostgREST says so. The room is still
+  // created; it just gets the server's own code and no name.
+  if (error && isMissingRoomParams(error)) {
+    ({ data, error } = await supabase.rpc("create_room", base));
+  }
 
   if (error) throw error;
 
@@ -33,9 +46,19 @@ export async function createRoom(
   };
 }
 
-// Join an existing room using its code
+// PostgREST answers "Could not find the function ... in the schema cache" when
+// the arguments do not match the deployed function.
+function isMissingRoomParams(error: { code?: string; message?: string }) {
+  return (
+    error.code === "PGRST202" ||
+    /could not find the function/i.test(error.message ?? "")
+  );
+}
+
+// Join an existing room using its code. Codes are shown as "JMA-482" and stored
+// as "JMA482", so the dash is dropped before the lookup.
 export async function joinRoom(code: string): Promise<string> {
-  const normalizedCode = code.trim().toUpperCase();
+  const normalizedCode = normalizeRoomCode(code);
 
   if (!/^[A-Z0-9]{6}$/.test(normalizedCode)) {
     throw new Error("Invalid room code");

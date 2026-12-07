@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { BUS_CATEGORIES } from "@/constants/busCategories";
+import { formatRoomCode } from "@/lib/roomCode";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { withYouTag } from "@/lib/youTag";
@@ -130,7 +131,7 @@ export function RoomView({
               }}
             >
               <AppText variant='monoMd' tone='primary' numberOfLines={1}>
-                {room.code}
+                {formatRoomCode(room.code)}
               </AppText>
             </View>
 
@@ -306,7 +307,7 @@ function InviteCard({
           numberOfLines={1}
           style={{ flex: 1, letterSpacing: 4 }}
         >
-          {room.code}
+          {formatRoomCode(room.code)}
         </AppText>
 
         <Pressable

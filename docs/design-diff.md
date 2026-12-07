@@ -85,3 +85,36 @@ start_next_bus_round.
   categories card is titled "الفئات المختارة" with a "6 مختارة" badge at the left.
 - Ready pills in the light theme are pale green with green text ("جاهز") and pale amber
   with brown text ("يستعد..."), which is what the app now renders in both themes.
+
+## Create-room (s29 light / s30 dark / s31 light mobile / s32 dark mobile)
+
+The screen was rebuilt from these four exports, which arrived after the first pass:
+
+1. Desktop header: "الرجوع للألعاب" pill, an add-circle tile in the primary colour, then
+   "إنشاء غرفة جديدة" with "اختر اللعبة وظبط الإعدادات قبل ما تبعت الكود" under it; the
+   theme and language pills sit at the other end.
+2. "1. اختر اللعبة" with a green pill naming the chosen game. Four games: أتوبيس كومبليت
+   ("متاحة") and تحدي الحروف / بنك المعلومات / ارسم وخمّن ("قريباً"). Desktop shows them
+   as a 2x2 grid of cards with a 16:9 image; mobile as rows with a 64x56 thumbnail.
+3. "2. بيانات الغرفة": اسم الغرفة, then كود الغرفة المجهز (قابل للتعديل) with a توليد
+   button, then "حفظ ودخول الغرفة".
+4. The round rules (end mode, round length, categories) are gone from this screen. They
+   live in the room screen, which already has them, so nothing is lost.
+
+Deliberate deviations:
+- The code is shown as "JMA-482" but stored as six characters, like every room so far;
+  the join field accepts either form.
+- The mobile export draws the bottom tab bar on this screen; the app's create-room is a
+  stack route like the room and round screens, which do not have one either.
+- "مين الجاسوس؟" is not in the export's four games, so it can no longer be created from
+  this screen. Say the word and it goes back as a fifth card.
+- Rooms had no name and create_room made up the code. supabase/room_name_and_code.sql
+  adds the column and takes both from the host; until it is run the room is created with
+  the server's own code and no name, which is what the screen shows once it opens.
+
+## Home, after the exports were regenerated
+
+The regenerated exports add one control: "أنشئ غرفة" with an add-circle icon, next to the
+join field in the desktop header (s01, s15) and as a full-width button under the join row
+on mobile (s04, s22). The join button reads "انضم بكود" and the field's placeholder is
+"JMA-482"; the app now matches both.
