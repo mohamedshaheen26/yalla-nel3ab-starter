@@ -80,3 +80,14 @@ s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
 ## Not started
 - Home, join, welcome, login, create-room, games, how-to-play: not yet compared.
 - Desktop layout (s01–s04, s07, s09, s11, s14–s22): not compared, no responsive split yet.
+
+## Confirmed from the light exports (s08, s10)
+
+- Round results (s08) matches the dark export: podium with first place centred, player
+  tabs, points chips at the left of each answer, then "ابدأ الجولة الرابعة" and
+  "العودة للغرفة". The app still needs the podium and the tabs.
+- Room (s10): the end-mode card is titled "طريقة إنهاء الجولة" with a small
+  "إعدادات المضيف" chip at the left, not a section title with a hint sentence. The
+  categories card is titled "الفئات المختارة" with a "6 مختارة" badge at the left.
+- Ready pills in the light theme are pale green with green text ("جاهز") and pale amber
+  with brown text ("يستعد..."), which is what the app now renders in both themes.
