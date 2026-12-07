@@ -40,13 +40,21 @@ export function applyProfileAvatar(key: unknown) {
   if (isAvatarKey(key)) setCurrent(key);
 }
 
+// The pick is written as soon as it is made, so the account carries it without a
+// second step. A write that fails says so, rather than leaving the player
+// thinking the avatar is saved.
 export async function saveAvatarForUser(userId: string, key: AvatarKey) {
   const { error } = await supabase
     .from("profiles")
     .update({ avatar_key: key })
     .eq("id", userId);
 
-  if (error) console.warn("Could not save the avatar:", error.message);
+  if (error) {
+    console.warn("Could not save the avatar:", error.message);
+    return false;
+  }
+
+  return true;
 }
 
 export function useAvatar() {

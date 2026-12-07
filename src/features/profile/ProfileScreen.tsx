@@ -112,8 +112,14 @@ export function ProfileScreen() {
       // another device or after the app is reinstalled.
       onPickAvatar={(key) => {
         setAvatarKey(key);
+        setError(null);
+        setSavedNotice(null);
 
-        if (user?.id) void saveAvatarForUser(user.id, key);
+        if (!user?.id) return;
+
+        void saveAvatarForUser(user.id, key).then((saved) => {
+          if (!saved) setError(t("tryAgain"));
+        });
       }}
       onToggleTheme={toggleScheme}
       onToggleLanguage={toggleLanguage}
