@@ -5,6 +5,7 @@ import { ART } from "@/constants/art";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { AppText } from "@/ui/AppText";
 import { Avatar } from "@/ui/Avatar";
 import { Button, IconButton, LogoBadge } from "@/ui/Button";
@@ -47,6 +48,7 @@ export function HomeView({
 }: HomeViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
 
   return (
     <Screen scroll contentStyle={{ paddingBottom: spacing.section }}>
@@ -88,7 +90,13 @@ export function HomeView({
         <HeroCard onCreateRoom={onCreateRoom} />
 
         <Section title={t("moreGamesComing")} hint={t("comingSoonInApp")}>
-          <View style={{ gap: spacing.md }}>
+          <View
+            style={
+              isDesktop
+                ? { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.md }
+                : { gap: spacing.md }
+            }
+          >
             <ComingSoonCard
               art={ART.cardLetters}
               title={t("letterChallenge")}
@@ -274,6 +282,47 @@ function JoinRow({
 function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
+
+  if (isDesktop) {
+    return (
+      <Card
+        padded={false}
+        raised
+        style={{ overflow: "hidden", flexDirection: "row-reverse", alignItems: "stretch" }}
+      >
+        <Image
+          source={ART.busHero}
+          style={{ flex: 1, minHeight: 320 }}
+          resizeMode='cover'
+          accessibilityLabel={t("busComplete")}
+        />
+
+        <View style={{ flex: 1, padding: spacing.xl, gap: spacing.md, justifyContent: "center" }}>
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+            <Badge label={t("firstGameAvailable")} tone='success' />
+            <AppText variant='labelMd' tone='muted'>
+              {t("playersOnline")}
+            </AppText>
+          </View>
+
+          <AppText variant='headline'>{t("busComplete")}</AppText>
+
+          <AppText variant='bodyMd' tone='muted'>
+            {t("busHeroDesc")}
+          </AppText>
+
+          <Button
+            label={t("startRoomWithFriends")}
+            icon='play-arrow'
+            onPress={onCreateRoom}
+            fullWidth={false}
+            style={{ marginTop: spacing.xs, minWidth: 220 }}
+          />
+        </View>
+      </Card>
+    );
+  }
 
   return (
     <Card padded={false} raised style={{ overflow: "hidden" }}>
@@ -323,7 +372,7 @@ function ComingSoonCard({
   const { t } = useLanguage();
 
   return (
-    <Card padded={false} style={{ overflow: "hidden" }}>
+    <Card padded={false} style={{ overflow: "hidden", flex: 1, minWidth: 280 }}>
       <Image source={art} style={{ width: "100%", aspectRatio: 512 / 382 }} resizeMode='cover' />
       <View style={{ padding: spacing.md, gap: spacing.xs }}>
         <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>

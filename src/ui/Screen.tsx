@@ -3,6 +3,7 @@ import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { spacing } from "@/theme";
+import { CONTENT_MAX_WIDTH, useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 
@@ -20,11 +21,12 @@ export function Screen({
   edges?: ("top" | "bottom" | "left" | "right")[];
 }) {
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
 
   const inner = (
     <View
       style={[
-        { width: "100%", maxWidth: 720, alignSelf: "center", flexGrow: 1 },
+        { width: "100%", maxWidth: isDesktop ? CONTENT_MAX_WIDTH : 720, alignSelf: "center", flexGrow: 1 },
         contentStyle,
       ]}
     >
