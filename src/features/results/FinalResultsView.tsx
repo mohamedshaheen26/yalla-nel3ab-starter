@@ -1,11 +1,11 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Button } from "@/ui/Button";
+import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { InlineError } from "@/ui/InlineError";
@@ -22,6 +22,8 @@ export type FinalResultsViewProps = {
   onRetry: () => void;
   onBackToRoom: () => void;
   onNewMatch: () => void;
+  onToggleLanguage: () => void;
+  onToggleTheme: () => void;
 };
 
 export function FinalResultsView({
@@ -32,8 +34,10 @@ export function FinalResultsView({
   onRetry,
   onBackToRoom,
   onNewMatch,
+  onToggleLanguage,
+  onToggleTheme,
 }: FinalResultsViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { colors } = useTheme();
 
   const podium = players.slice(0, 3).map((player) => ({
@@ -47,7 +51,23 @@ export function FinalResultsView({
       <ScreenHeader
         title={t("finalResults")}
         onBack={onBackToRoom}
-        actions={<Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />}
+        actions={
+          <>
+            <Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />
+
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={t("changeLanguage")}
+              onPress={onToggleLanguage}
+            >
+              <AppText variant='labelMd' tone='muted'>
+                {language === "ar" ? "EN" : "ع"}
+              </AppText>
+            </Pressable>
+
+            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
+          </>
+        }
       />
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>

@@ -6,7 +6,7 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Button } from "@/ui/Button";
+import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
@@ -24,9 +24,14 @@ export type ResultsViewProps = {
   categories: RoomCategory[];
   currentUserId?: string;
   error?: string;
+  isHost?: boolean;
+  starting?: boolean;
   onRetry: () => void;
   onBackToRoom: () => void;
   onFinalResults: () => void;
+  onStartNextRound?: () => void;
+  onToggleLanguage: () => void;
+  onToggleTheme: () => void;
 };
 
 export function ResultsView({
@@ -36,10 +41,15 @@ export function ResultsView({
   categories,
   currentUserId,
   error,
+  isHost,
+  starting,
   onBackToRoom,
   onFinalResults,
+  onStartNextRound,
+  onToggleLanguage,
+  onToggleTheme,
 }: ResultsViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { colors } = useTheme();
 
   const ranks = computeRanks(results.map((player) => player.score));
@@ -63,7 +73,23 @@ export function ResultsView({
       <ScreenHeader
         title={t("roundResults")}
         onBack={onBackToRoom}
-        actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
+        actions={
+          <>
+            <Badge label={t("roundNumber", { number: roundNumber })} tone='success' />
+
+            <Pressable
+              accessibilityRole='button'
+              accessibilityLabel={t("changeLanguage")}
+              onPress={onToggleLanguage}
+            >
+              <AppText variant='labelMd' tone='muted'>
+                {language === "ar" ? "EN" : "ع"}
+              </AppText>
+            </Pressable>
+
+            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
+          </>
+        }
       />
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>
@@ -155,8 +181,33 @@ export function ResultsView({
         <InlineError message={error} />
 
         <View style={{ gap: spacing.sm }}>
-          <Button label={t("showFinalResults")} icon='leaderboard' onPress={onFinalResults} />
-          <Button label={t("backToRoom")} variant='secondary' icon='meeting-room' onPress={onBackToRoom} />
+          {isHost && onStartNextRound ? (
+            <Button
+              label={t("startNextRound", { number: roundNumber + 1 })}
+              icon='play-arrow'
+              loading={starting}
+              disabled={starting}
+              onPress={onStartNextRound}
+            />
+          ) : null}
+
+          <Button
+            label={t("showFinalResults")}
+            variant={isHost ? "secondary" : "primary"}
+            icon='leaderboard'
+            onPress={onFinalResults}
+          />
+
+          <Pressable
+            accessibilityRole='button'
+            onPress={onBackToRoom}
+            style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingVertical: spacing.sm }}
+          >
+            <Icon name='meeting-room' size={16} tone='muted' />
+            <AppText variant='labelMd' tone='muted'>
+              {t("backToRoom")}
+            </AppText>
+          </Pressable>
         </View>
       </View>
     </Screen>

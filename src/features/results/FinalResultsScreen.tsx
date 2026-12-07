@@ -10,6 +10,7 @@ import {
   type FinalRound,
 } from "@/services/sessionResults";
 import { spacing } from "@/theme";
+import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -21,7 +22,8 @@ import { FinalResultsView } from "./FinalResultsView";
 export function FinalResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, toggleLanguage } = useLanguage();
+  const { toggleScheme } = useTheme();
 
   const [rounds, setRounds] = useState<FinalRound[]>([]);
   const [players, setPlayers] = useState<FinalPlayer[]>([]);
@@ -83,6 +85,8 @@ export function FinalResultsScreen() {
       onRetry={() => void load()}
       onBackToRoom={goRoom}
       onNewMatch={() => router.replace("/create-room")}
+      onToggleLanguage={toggleLanguage}
+      onToggleTheme={toggleScheme}
     />
   );
 }

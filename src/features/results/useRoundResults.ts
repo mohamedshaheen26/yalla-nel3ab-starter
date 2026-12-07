@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { router, useLocalSearchParams } from "expo-router";
 
 import { supabase } from "@/lib/supabase";
@@ -8,6 +9,7 @@ import {
   getBusRoundContext,
   getBusRoundResults,
 } from "@/services/busComplete";
+import { startNextBusRound } from "@/services/busComplete";
 import type { BusPlayerResult, BusRound, BusRoundContext, RoomCategory } from "@/types/bus";
 
 // Loads the round's results and keeps them fresh while players' answers land.
@@ -79,6 +81,23 @@ export function useRoundResults() {
     });
   }, [roundContext]);
 
+  const [starting, setStarting] = useState(false);
+
+  const handleStartNextRound = useCallback(async () => {
+    if (!roundContext || starting) return;
+
+    setStarting(true);
+
+    try {
+      const roundId = await startNextBusRound(roundContext.roomId);
+
+      router.replace({ pathname: "/game/[id]", params: { id: roundId } });
+    } catch (err) {
+      console.warn("Could not start the next round:", err);
+      setStarting(false);
+    }
+  }, [roundContext, starting]);
+
   const handleFinalResults = useCallback(() => {
     if (!roundContext) return;
 
@@ -98,5 +117,8 @@ export function useRoundResults() {
     loadResults,
     handleBackToRoom,
     handleFinalResults,
+    handleStartNextRound,
+    starting,
+    isHost: Boolean(roundContext && roundContext.hostId === roundContext.currentUserId),
   };
 }

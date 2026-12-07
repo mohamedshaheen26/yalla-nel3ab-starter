@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
+import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -14,7 +15,8 @@ import { useRoundResults } from "./useRoundResults";
 
 export function ResultsScreen() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, toggleLanguage } = useLanguage();
+  const { toggleScheme } = useTheme();
   const {
     results,
     round,
@@ -24,6 +26,9 @@ export function ResultsScreen() {
     loadResults,
     handleBackToRoom,
     handleFinalResults,
+    handleStartNextRound,
+    starting,
+    isHost,
   } = useRoundResults();
 
   if (!round && (loading || error)) {
@@ -55,6 +60,11 @@ export function ResultsScreen() {
       onRetry={() => void loadResults()}
       onBackToRoom={handleBackToRoom}
       onFinalResults={handleFinalResults}
+      onStartNextRound={() => void handleStartNextRound()}
+      isHost={isHost}
+      starting={starting}
+      onToggleLanguage={toggleLanguage}
+      onToggleTheme={toggleScheme}
     />
   );
 }
