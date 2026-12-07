@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
+import { ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { spacing } from "@/theme";
@@ -22,11 +22,19 @@ export function Screen({
 }) {
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
+  const { width: windowWidth } = useWindowDimensions();
+
+  // On a wide window the column keeps a real gutter instead of growing until it
+  // touches the edges: the design's frames are capped at 72rem with space around
+  // them, and below that cap the same margin has to come out of the window.
+  const columnWidth = Math.min(CONTENT_MAX_WIDTH, Math.max(0, windowWidth - spacing.xl * 2));
 
   const inner = (
     <View
       style={[
-        { width: "100%", maxWidth: isDesktop ? CONTENT_MAX_WIDTH : 720, alignSelf: "center", flexGrow: 1 },
+        isDesktop
+          ? { width: columnWidth, maxWidth: CONTENT_MAX_WIDTH, alignSelf: "center", flexGrow: 1 }
+          : { width: "100%", maxWidth: 720, alignSelf: "center", flexGrow: 1 },
         contentStyle,
       ]}
     >
