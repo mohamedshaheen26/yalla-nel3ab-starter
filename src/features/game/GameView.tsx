@@ -73,7 +73,7 @@ export function GameView({
     <Screen scroll edges={["top", "bottom"]}>
       <View
         style={{
-          flexDirection: "row-reverse",
+          flexDirection: "row",
           alignItems: "center",
           gap: spacing.xs,
           paddingHorizontal: spacing.sm,
@@ -111,7 +111,7 @@ export function GameView({
         {endMode !== "bus" ? (
           <View
             style={{
-              flexDirection: "row-reverse",
+              flexDirection: "row",
               alignItems: "center",
               gap: 4,
               paddingHorizontal: 8,
@@ -143,7 +143,7 @@ export function GameView({
             onPress={onBus}
             disabled={finishing}
             style={({ pressed }) => ({
-              flexDirection: "row-reverse",
+              flexDirection: "row",
               alignItems: "center",
               gap: 4,
               paddingHorizontal: spacing.sm,
@@ -176,7 +176,7 @@ export function GameView({
               <View
                 key={friend.userId}
                 style={{
-                  flexDirection: "row-reverse",
+                  flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: spacing.sm,
@@ -200,7 +200,7 @@ export function GameView({
 
         <View style={{ flex: isDesktop ? 1.3 : 1, gap: spacing.md }}>
         <Card style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <View
               style={{
                 width: 64,
@@ -240,7 +240,7 @@ export function GameView({
         <View
           style={
             isDesktop
-              ? { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.md }
+              ? { flexDirection: "row", flexWrap: "wrap", gap: spacing.md }
               : { gap: spacing.md }
           }
         >
@@ -259,7 +259,7 @@ export function GameView({
             >
               <View
                 style={{
-                  flexDirection: "row-reverse",
+                  flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "space-between",
                 }}
@@ -291,7 +291,7 @@ export function GameView({
                   borderColor: done ? colors.outlineVariant : colors.primary,
                   backgroundColor: colors.containerLow,
                   color: colors.onSurface,
-                  textAlign: "right",
+                  textAlign: "auto",
                   fontSize: 16,
                 }}
               />

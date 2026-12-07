@@ -23,7 +23,7 @@ export function GamesScreen() {
         <Card padded={false} raised style={{ overflow: "hidden" }}>
           <Image source={ART.busHero} style={{ width: "100%", aspectRatio: 512 / 286 }} resizeMode='cover' />
           <View style={{ padding: spacing.md, gap: spacing.sm }}>
-            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
               <Badge label={t("firstGameAvailable")} tone='success' />
               <AppText variant='labelMd' tone='muted'>
                 {t("playersOnline")}
@@ -71,7 +71,7 @@ function ComingRow({
 
   return (
     <Card padded={false} style={{ overflow: "hidden" }}>
-      <View style={{ flexDirection: "row-reverse", alignItems: "center" }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Image
           source={art}
           style={{ width: 96, height: 96 }}
@@ -79,7 +79,7 @@ function ComingRow({
           accessibilityLabel={title}
         />
         <View style={{ flex: 1, padding: spacing.md, gap: spacing.xs }}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
             <Icon name={icon} size={16} tone='muted' />
             <Badge label={t("soon")} tone='muted' />
           </View>

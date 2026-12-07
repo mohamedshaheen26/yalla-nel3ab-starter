@@ -63,7 +63,7 @@ export function HomeView({
       <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
         {notice ? (
           <Card style={{ borderColor: colors.primary }}>
-            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
               <Icon name='meeting-room' size={16} tone='accent' />
               <AppText variant='labelMd' style={{ flex: 1 }}>
                 {notice}
@@ -93,7 +93,7 @@ export function HomeView({
           <View
             style={
               isDesktop
-                ? { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.md }
+                ? { flexDirection: "row", flexWrap: "wrap", gap: spacing.md }
                 : { gap: spacing.md }
             }
           >
@@ -141,7 +141,7 @@ function TopBar({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         gap: spacing.sm,
@@ -152,17 +152,17 @@ function TopBar({
         backgroundColor: colors.containerLowest,
       }}
     >
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <LogoBadge />
         <AppText variant='titleLg' numberOfLines={1}>
           {t("appName")}
         </AppText>
       </View>
 
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
         <View
           style={{
-            flexDirection: "row-reverse",
+            flexDirection: "row",
             alignItems: "center",
             gap: spacing.xs,
             paddingHorizontal: spacing.sm,
@@ -225,11 +225,11 @@ function JoinRow({
         {t("roomCode")}
       </AppText>
 
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <View
           style={{
             flex: 1,
-            flexDirection: "row-reverse",
+            flexDirection: "row",
             alignItems: "center",
             gap: spacing.sm,
             paddingHorizontal: spacing.md,
@@ -260,7 +260,7 @@ function JoinRow({
               flex: 1,
               height: "100%",
               color: colors.onSurface,
-              textAlign: "right",
+              textAlign: "auto",
               fontSize: 16,
               letterSpacing: 2,
             }}
@@ -289,7 +289,7 @@ function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
       <Card
         padded={false}
         raised
-        style={{ overflow: "hidden", flexDirection: "row-reverse", alignItems: "stretch" }}
+        style={{ overflow: "hidden", flexDirection: "row", alignItems: "stretch" }}
       >
         <Image
           source={ART.busHero}
@@ -299,7 +299,7 @@ function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
         />
 
         <View style={{ flex: 1, padding: spacing.xl, gap: spacing.md, justifyContent: "center" }}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <Badge label={t("firstGameAvailable")} tone='success' />
             <AppText variant='labelMd' tone='muted'>
               {t("playersOnline")}
@@ -334,7 +334,7 @@ function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
       />
 
       <View style={{ padding: spacing.md, gap: spacing.sm }}>
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Badge label={t("firstGameAvailable")} tone='success' />
           <AppText variant='labelMd' tone='muted'>
             {t("playersOnline")}
@@ -375,7 +375,7 @@ function ComingSoonCard({
     <Card padded={false} style={{ overflow: "hidden", flex: 1, minWidth: 280 }}>
       <Image source={art} style={{ width: "100%", aspectRatio: 512 / 382 }} resizeMode='cover' />
       <View style={{ padding: spacing.md, gap: spacing.xs }}>
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Badge label={t("soon")} tone='muted' />
           <Icon name={icon} size={18} tone='muted' />
         </View>

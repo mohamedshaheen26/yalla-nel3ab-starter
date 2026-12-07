@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { BUS_CATEGORIES } from "@/constants/busCategories";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
+import { withYouTag } from "@/lib/youTag";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
@@ -148,7 +149,7 @@ export function RoomView({
         style={{
           padding: spacing.md,
           gap: spacing.lg,
-          ...(isDesktop ? { flexDirection: "row-reverse", alignItems: "flex-start" } : null),
+          ...(isDesktop ? { flexDirection: "row", alignItems: "flex-start" } : null),
         }}
       >
         {kicked ? (
@@ -256,7 +257,7 @@ export function RoomView({
           accessibilityRole='button'
           onPress={onLeave}
           style={{
-            flexDirection: "row-reverse",
+            flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: spacing.xs,
@@ -298,7 +299,7 @@ function InviteCard({
         {t("roomCode")}
       </AppText>
 
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <AppText
           variant='headlineLg'
           tone='primary'
@@ -312,7 +313,7 @@ function InviteCard({
           accessibilityRole='button'
           onPress={onCopyLink}
           style={({ pressed }) => ({
-            flexDirection: "row-reverse",
+            flexDirection: "row",
             alignItems: "center",
             gap: spacing.xs,
             paddingHorizontal: spacing.md,
@@ -352,7 +353,7 @@ function PlayerRow({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
         paddingHorizontal: spacing.md,
@@ -379,10 +380,9 @@ function PlayerRow({
         <Avatar size={40} />
       </View>
 
-      <View style={{ flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
         <AppText variant='titleMd' numberOfLines={1}>
-          {player.display_name}
-          {isYou ? ` ${t("you")}` : ""}
+          {withYouTag(player.display_name, isYou, t("you"))}
         </AppText>
 
         {player.is_host ? <Badge label={t("host")} tone='primary' /> : null}
@@ -464,7 +464,7 @@ function HostSettings({
 
       </Card>
 
-      <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <SettingStepper
           label={t("roundDuration")}
           value={durationSeconds}
@@ -489,7 +489,7 @@ function HostSettings({
         <AppText variant='labelMd' tone='muted'>
           {t("categoriesTitle")}
         </AppText>
-        <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {BUS_CATEGORIES.map((category) => (
             <Chip
               key={category.id}
@@ -545,7 +545,7 @@ function PlayerSettings({
   return (
     <Section title={t("hostSettings")}>
       <Card style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
           <Icon name='lock' size={16} tone='muted' />
           <AppText variant='labelMd' tone='muted'>
             {t("roundEndMode")}
@@ -555,12 +555,12 @@ function PlayerSettings({
           {endMode === "timer" ? t("endByTimer") : endMode === "bus" ? t("endByBus") : t("endByBoth")}
         </AppText>
 
-        <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <SettingValue label={t("roundDuration")} value={`${durationSeconds} ${t("secondsShort")}`} />
           <SettingValue label={t("roundsCount")} value={String(roundsPerMatch)} />
         </View>
 
-        <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {BUS_CATEGORIES.filter((category) => categoryIds.includes(category.id)).map((category) => (
             <Chip key={category.id} label={category.label} selected />
           ))}
@@ -613,7 +613,7 @@ function SettingStepper({
 
       <View
         style={{
-          flexDirection: "row-reverse",
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
         }}
@@ -667,7 +667,7 @@ function StepButton({
 function SettingValue({ label, value }: { label: string; value: string }) {
   return (
     <Card style={{ flex: 1, gap: spacing.xs }}>
-      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
         <Icon name='lock' size={14} tone='muted' />
         <AppText variant='labelSm' tone='muted' numberOfLines={1}>
           {label}

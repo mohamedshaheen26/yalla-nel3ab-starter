@@ -91,7 +91,7 @@ export function CreateRoomScreen() {
         </Section>
 
         <Section title={t("roundDuration")} hint={t("roundDurationHint")}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <AppText variant='bodyMd' tone='muted'>
               {t("secondsShort")}
             </AppText>
@@ -107,7 +107,7 @@ export function CreateRoomScreen() {
         </Section>
 
         <Section title={t("categoriesTitle")} hint={t("categoriesHint")}>
-          <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {BUS_CATEGORIES.map((category) => (
               <Chip
                 key={category.id}
@@ -118,7 +118,7 @@ export function CreateRoomScreen() {
             ))}
           </View>
           {customCategories.length > 0 ? (
-            <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {customCategories.map((category) => (
                 <CustomCategoryChip
                   key={category.id}
@@ -190,7 +190,7 @@ function GameOption({
     >
       <View
         style={{
-          flexDirection: "row-reverse",
+          flexDirection: "row",
           alignItems: "center",
           gap: spacing.md,
           padding: spacing.md,

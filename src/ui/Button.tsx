@@ -60,7 +60,7 @@ export function Button({
       disabled={disabled || loading}
       style={({ pressed }) => [
         {
-          flexDirection: "row-reverse",
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
           gap: spacing.sm,

@@ -32,7 +32,7 @@ export function Chip({
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.xs,
         paddingHorizontal: spacing.md,

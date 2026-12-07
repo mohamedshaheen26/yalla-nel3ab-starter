@@ -33,7 +33,7 @@ export function Stepper({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.md,
         borderWidth: 1,

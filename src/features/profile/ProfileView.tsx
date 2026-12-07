@@ -88,11 +88,11 @@ export function ProfileView({
 
       <View style={{ padding: spacing.md, gap: spacing.lg }}>
         <Card style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <Avatar avatarKey={avatarKey} size={72} emphasis />
 
             <View style={{ flex: 1, gap: 2 }}>
-              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
                 <AppText variant='titleLg' numberOfLines={1}>
                   {playerName}
                 </AppText>
@@ -118,7 +118,7 @@ export function ProfileView({
           <AppText variant='labelMd' tone='muted'>
             {t("yourName")}
           </AppText>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <TextInput
               value={draftName}
               onChangeText={onChangeName}
@@ -138,7 +138,7 @@ export function ProfileView({
                 borderColor: focused ? colors.primary : colors.outlineVariant,
                 backgroundColor: colors.containerLowest,
                 color: colors.onSurface,
-                textAlign: "right",
+                textAlign: "auto",
                 fontSize: 16,
               }}
             />
@@ -163,7 +163,7 @@ export function ProfileView({
           <AppText variant='labelMd' tone='muted'>
             {t("chooseAvatar")}
           </AppText>
-          <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.sm }}>
             {AVATARS.map((avatar) => {
               const selected = avatar.key === avatarKey;
 
@@ -188,7 +188,7 @@ export function ProfileView({
           </View>
         </Card>
 
-        <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
           <StatCard value={stats ? String(stats.points) : "—"} label={t("pointsLabel")} />
           <StatCard
             value={stats?.wins === null || stats === null ? "—" : String(stats.wins)}
@@ -234,7 +234,7 @@ export function ProfileView({
                   accessibilityRole='button'
                   onPress={() => onOpenMatch(match)}
                   style={{
-                    flexDirection: "row-reverse",
+                    flexDirection: "row",
                     alignItems: "center",
                     gap: spacing.md,
                     padding: spacing.md,
@@ -322,7 +322,7 @@ function SettingRow({
       accessibilityRole='button'
       onPress={onPress}
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
         paddingVertical: spacing.sm,

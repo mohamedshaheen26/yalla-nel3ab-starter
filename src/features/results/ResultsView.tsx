@@ -5,6 +5,7 @@ import { computeRanks, rankLabel, roundHasWinner } from "@/lib/results";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
+import { withYouTag } from "@/lib/youTag";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button, IconButton } from "@/ui/Button";
@@ -62,7 +63,7 @@ export function ResultsView({
   const podium = hasWinner
     ? results.slice(0, 3).map((player) => ({
         userId: player.userId,
-        name: player.displayName,
+        name: withYouTag(player.displayName, player.userId === currentUserId, t("you")),
         score: player.score,
       }))
     : [];
@@ -114,14 +115,14 @@ export function ResultsView({
         <View
           style={
             isDesktop
-              ? { flexDirection: "row-reverse", alignItems: "flex-start", gap: spacing.md }
+              ? { flexDirection: "row", alignItems: "flex-start", gap: spacing.md }
               : { gap: spacing.md }
           }
         >
         <Card style={{ gap: spacing.md, flex: isDesktop ? 1.4 : undefined }}>
           <View
             style={{
-              flexDirection: "row-reverse",
+              flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
             }}
@@ -130,7 +131,7 @@ export function ResultsView({
             <Badge label={`${selected?.score ?? 0}+`} tone='muted' />
           </View>
 
-          <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
             {results.map((player) => {
               const active = player.userId === selected?.userId;
 
@@ -150,8 +151,7 @@ export function ResultsView({
                     variant='labelMd'
                     style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}
                   >
-                    {player.displayName}
-                    {player.userId === currentUserId ? ` ${t("you")}` : ""}
+                    {withYouTag(player.displayName, player.userId === currentUserId, t("you"))}
                   </AppText>
                 </Pressable>
               );
@@ -161,7 +161,7 @@ export function ResultsView({
           <View
             style={
               isDesktop
-                ? { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs }
+                ? { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }
                 : { gap: spacing.xs }
             }
           >
@@ -173,7 +173,7 @@ export function ResultsView({
                 <View
                   key={category.id}
                   style={{
-                    flexDirection: "row-reverse",
+                    flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: spacing.sm,
@@ -223,7 +223,7 @@ export function ResultsView({
           <Pressable
             accessibilityRole='button'
             onPress={onBackToRoom}
-            style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingVertical: spacing.sm }}
+            style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, paddingVertical: spacing.sm }}
           >
             <Icon name='meeting-room' size={16} tone='muted' />
             <AppText variant='labelMd' tone='muted'>

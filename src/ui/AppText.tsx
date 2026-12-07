@@ -1,5 +1,6 @@
 import { Text, type TextProps } from "react-native";
 
+import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { type as typeScale, type TypeVariant } from "@/theme";
 
@@ -22,11 +23,13 @@ type AppTextProps = TextProps & {
 export function AppText({
   variant = "bodyMd",
   tone = "default",
-  align = "right",
+  align,
   style,
   ...rest
 }: AppTextProps) {
   const { colors } = useTheme();
+  const { language } = useLanguage();
+  const direction = language === "ar" ? "rtl" : "ltr";
 
   const toneColor: Record<TextTone, string> = {
     default: colors.onSurface,
@@ -44,7 +47,11 @@ export function AppText({
       {...rest}
       style={[
         typeScale[variant],
-        { color: toneColor[tone], textAlign: align, writingDirection: "rtl" },
+        {
+          color: toneColor[tone],
+          textAlign: align ?? "auto",
+          writingDirection: direction,
+        },
         style,
       ]}
     />

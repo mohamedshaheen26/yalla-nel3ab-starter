@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
+import { withYouTag } from "@/lib/youTag";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
@@ -48,7 +49,7 @@ export function FinalResultsView({
 
   const podium = players.slice(0, 3).map((player) => ({
     userId: player.userId,
-    name: player.name,
+    name: withYouTag(player.name, player.userId === currentUserId, t("you")),
     score: player.total,
   }));
 
@@ -84,14 +85,14 @@ export function FinalResultsView({
         <View
           style={
             isDesktop
-              ? { flexDirection: "row-reverse", alignItems: "flex-start", gap: spacing.md }
+              ? { flexDirection: "row", alignItems: "flex-start", gap: spacing.md }
               : { gap: spacing.md }
           }
         >
         <Card style={{ gap: spacing.md, flex: isDesktop ? 1.4 : undefined }}>
           <View
             style={{
-              flexDirection: "row-reverse",
+              flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
             }}
@@ -103,7 +104,7 @@ export function FinalResultsView({
           {isDesktop ? (
             <View
               style={{
-                flexDirection: "row-reverse",
+                flexDirection: "row",
                 alignItems: "center",
                 gap: spacing.xs,
                 paddingHorizontal: spacing.sm,
@@ -137,7 +138,7 @@ export function FinalResultsView({
                 <View
                   key={player.userId}
                   style={{
-                    flexDirection: "row-reverse",
+                    flexDirection: "row",
                     alignItems: "center",
                     gap: spacing.xs,
                     paddingHorizontal: spacing.sm,
@@ -168,8 +169,7 @@ export function FinalResultsView({
                   </View>
 
                   <AppText variant='labelMd' numberOfLines={1} style={{ flex: 1 }}>
-                    {player.name}
-                    {player.userId === currentUserId ? ` ${t("you")}` : ""}
+                    {withYouTag(player.name, player.userId === currentUserId, t("you"))}
                   </AppText>
 
                   {rounds.map((round) => (

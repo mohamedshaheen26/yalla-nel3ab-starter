@@ -478,15 +478,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     writeString(LANGUAGE_STORAGE_KEY, language);
 
-    // The layout direction is written into the components themselves
-    // (row-reverse, and writingDirection on every text node), so the document
-    // stays LTR. Letting the browser mirror the tree on top of that flipped the
-    // same rows twice on web and not on native, which is how a screen ends up
-    // looking different in the two places.
+    // The layout is written with logical direction (flex "row", start/end and
+    // textAlign "auto"), so the document carries the direction and everything
+    // mirrors with it: Arabic reads right to left, English left to right.
     if (typeof document === "undefined") return;
 
     document.documentElement.lang = language;
-    document.documentElement.dir = "ltr";
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   }, [language]);
 
   const value = useMemo(

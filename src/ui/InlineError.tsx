@@ -17,7 +17,7 @@ export function InlineError({ message }: { message?: string | null }) {
     <View
       accessibilityRole='alert'
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
         paddingHorizontal: spacing.md,

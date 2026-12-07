@@ -28,7 +28,7 @@ export function Segmented<T extends string>({
   const { colors } = useTheme();
 
   return (
-    <View style={{ flexDirection: "row-reverse", gap: spacing.sm }}>
+    <View style={{ flexDirection: "row", gap: spacing.sm }}>
       {options.map((option) => {
         const active = option.value === value;
 

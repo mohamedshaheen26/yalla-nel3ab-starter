@@ -19,7 +19,7 @@ import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 
 import { AuthProvider } from "@/providers/AuthProvider";
-import { LanguageProvider } from "@/providers/LanguageProvider";
+import { LanguageProvider, useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
@@ -49,16 +49,18 @@ export default function RootLayout() {
 // follow the chosen scheme instead of flashing the wrong colour on launch.
 function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { isDark, colors: palette } = useTheme();
+  const { language } = useLanguage();
+  const direction = language === "ar" ? "rtl" : "ltr";
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: palette.background }} />;
   }
 
   return (
-    <>
+    <View style={{ flex: 1, direction, backgroundColor: palette.background }}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
-    </>
+    </View>
   );
 }
 

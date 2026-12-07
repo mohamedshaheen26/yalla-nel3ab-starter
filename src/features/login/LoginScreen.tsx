@@ -27,7 +27,7 @@ export function LoginScreen() {
     borderColor: colors.outlineVariant,
     backgroundColor: colors.containerLowest,
     color: colors.onSurface,
-    textAlign: "right" as const,
+    textAlign: "auto" as const,
     fontSize: 16,
   };
 

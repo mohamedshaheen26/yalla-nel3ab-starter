@@ -21,7 +21,7 @@ export function CustomCategoryChip({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.xs,
         paddingHorizontal: spacing.md,
@@ -67,7 +67,7 @@ export function AddCategoryRow({
   const { colors } = useTheme();
 
   return (
-    <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, width: "100%" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, width: "100%" }}>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -87,7 +87,7 @@ export function AddCategoryRow({
           borderColor: colors.outlineVariant,
           backgroundColor: colors.containerLowest,
           color: colors.onSurface,
-          textAlign: "right",
+          textAlign: "auto",
           fontSize: 15,
         }}
       />

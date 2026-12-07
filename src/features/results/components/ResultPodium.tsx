@@ -27,7 +27,7 @@ export function ResultPodium({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "flex-start",
         justifyContent: "center",
         gap: spacing.sm,
@@ -73,7 +73,7 @@ function PodiumCard({
     >
       <View
         style={{
-          flexDirection: "row-reverse",
+          flexDirection: "row",
           alignItems: "center",
           gap: 4,
           paddingHorizontal: spacing.sm,
@@ -97,7 +97,7 @@ function PodiumCard({
           style={{
             position: "absolute",
             bottom: -4,
-            left: -4,
+            start: -4,
             minWidth: 20,
             height: 20,
             paddingHorizontal: 4,

@@ -52,7 +52,7 @@ export function WelcomeScreen() {
     <Screen scroll edges={["top", "bottom"]}>
       <View
         style={{
-          flexDirection: "row-reverse",
+          flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
           padding: spacing.md,
@@ -60,7 +60,7 @@ export function WelcomeScreen() {
       >
         <LogoBadge size={44} />
 
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
           <IconButton
             icon={isDark ? "dark-mode" : "light-mode"}
             label={t("appearance")}
@@ -113,7 +113,7 @@ export function WelcomeScreen() {
                 borderColor: colors.outlineVariant,
                 backgroundColor: colors.containerLowest,
                 color: colors.onSurface,
-                textAlign: "right",
+                textAlign: "auto",
                 fontSize: 16,
               }}
             />
@@ -161,7 +161,7 @@ export function WelcomeScreen() {
               onPress={() => router.push("/(auth)/login")}
             />
 
-            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
               <Icon name='info-outline' size={14} tone='muted' />
               <AppText variant='labelSm' tone='muted' style={{ flex: 1 }}>
                 {t("guestNote")}

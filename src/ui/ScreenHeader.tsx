@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
+import { useLanguage } from "@/providers/LanguageProvider";
 import { AppText } from "@/ui/AppText";
 import { IconButton } from "@/ui/Button";
 import { spacing } from "@/theme";
@@ -20,11 +21,12 @@ export function ScreenHeader({
   actions?: ReactNode;
 }) {
   const { colors } = useTheme();
+  const { language } = useLanguage();
 
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
         paddingHorizontal: spacing.md,
@@ -34,7 +36,13 @@ export function ScreenHeader({
         backgroundColor: colors.containerLowest,
       }}
     >
-      {onBack ? <IconButton icon='arrow-forward' label='رجوع' onPress={onBack} /> : null}
+      {onBack ? (
+        <IconButton
+          icon={language === "ar" ? "arrow-forward" : "arrow-back"}
+          label={language === "ar" ? "رجوع" : "Back"}
+          onPress={onBack}
+        />
+      ) : null}
 
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant='titleLg' numberOfLines={2}>
@@ -48,7 +56,7 @@ export function ScreenHeader({
       </View>
 
       {actions ? (
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.xs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
           {actions}
         </View>
       ) : null}

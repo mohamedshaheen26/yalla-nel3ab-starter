@@ -21,7 +21,7 @@ export function DesktopNav({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: spacing.sm,

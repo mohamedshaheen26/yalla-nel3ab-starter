@@ -30,7 +30,7 @@ export function BottomBarView({
   return (
     <View
       style={{
-        flexDirection: "row-reverse",
+        flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-around",
         backgroundColor: colors.containerLowest,
