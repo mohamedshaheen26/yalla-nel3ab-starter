@@ -107,13 +107,13 @@ export function CreateRoomScreen() {
             </AppText>
           </View>
         ) : (
-          // On the phone the bar is the design's: the way back and the title,
-          // with the title kept in the middle of the bar.
+          // On the phone the bar is the design's: the way back and the title
+          // beside it, and nothing else.
           <View
             style={{
               flexDirection: "row",
               alignItems: "center",
-              gap: spacing.sm,
+              gap: 10,
               paddingHorizontal: spacing.md,
               paddingVertical: 12,
               borderBottomWidth: 1,
@@ -138,11 +138,9 @@ export function CreateRoomScreen() {
             >
               <Icon name={language === "ar" ? "arrow-forward" : "arrow-back"} size={18} />
             </Pressable>
-            <View style={{ flex: 1, alignItems: "center", paddingEnd: 36 }}>
-              <AppText variant='titleMd' numberOfLines={1}>
-                {t("createRoomTitle")}
-              </AppText>
-            </View>
+            <AppText variant='titleMd' numberOfLines={1} style={{ flexShrink: 1 }}>
+              {t("createRoomTitle")}
+            </AppText>
           </View>
         )}
 
