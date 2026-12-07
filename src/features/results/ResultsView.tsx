@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -7,7 +8,9 @@ import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { withYouTag } from "@/lib/youTag";
 import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
+import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
@@ -53,6 +56,14 @@ export function ResultsView({
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
 
+  // The phone keeps the tab bar on the results too, with the games tab lit.
+  const tabs = useBottomTabs();
+  const goTab = (key: string) => {
+    if (key === "index") router.navigate("/");
+    else if (key === "games") router.navigate("/games");
+    else router.navigate("/profile");
+  };
+
   const ranks = computeRanks(results.map((player) => player.score));
   const hasWinner = roundHasWinner(results[0]?.score ?? 0);
 
@@ -70,14 +81,23 @@ export function ResultsView({
     results.find((player) => player.userId === selectedId) ?? results[0] ?? undefined;
 
   return (
-    <Screen scroll edges={["top"]}>
-      <ScreenHeader
+    <View style={{ flex: 1 }}>
+      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : (
+          <ScreenHeader
         title={t("roundResults")}
         onBack={onBackToRoom}
         actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
-      />
+          />
+        )}
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>
+        {isDesktop ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <AppText variant='headlineMd'>{t("roundResults")}</AppText>
+            <Badge label={t("roundNumber", { number: roundNumber })} tone='success' />
+          </View>
+        ) : null}
         {podium.length > 0 ? (
           <ResultPodium entries={podium} />
         ) : (
@@ -215,7 +235,9 @@ export function ResultsView({
 
         <InlineError message={error} />
       </View>
-    </Screen>
+      </Screen>
+      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+    </View>
   );
 }
 

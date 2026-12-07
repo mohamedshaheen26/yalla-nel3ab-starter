@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
@@ -6,7 +7,9 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
+import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
@@ -43,6 +46,14 @@ export function FinalResultsView({
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
 
+  // The phone keeps the tab bar on the results too, with the games tab lit.
+  const tabs = useBottomTabs();
+  const goTab = (key: string) => {
+    if (key === "index") router.navigate("/");
+    else if (key === "games") router.navigate("/games");
+    else router.navigate("/profile");
+  };
+
   const podium = players.slice(0, 3).map((player) => ({
     userId: player.userId,
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
@@ -50,14 +61,23 @@ export function FinalResultsView({
   }));
 
   return (
-    <Screen scroll edges={["top"]}>
-      <ScreenHeader
+    <View style={{ flex: 1 }}>
+      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : (
+          <ScreenHeader
         title={t("finalResults")}
         onBack={onBackToRoom}
         actions={<Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />}
-      />
+          />
+        )}
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>
+        {isDesktop ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <AppText variant='headlineMd'>{t("finalResults")}</AppText>
+            <Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />
+          </View>
+        ) : null}
         {podium.length > 0 ? <ResultPodium entries={podium} firstLabel={t("championShort")} /> : null}
 
         <InlineError message={error} />
@@ -236,6 +256,8 @@ export function FinalResultsView({
         </View>
         </View>
       </View>
-    </Screen>
+      </Screen>
+      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+    </View>
   );
 }

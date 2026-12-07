@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Pressable, TextInput, View } from "react-native";
 
 import { letterHeading } from "@/lib/letters";
@@ -5,7 +6,9 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
+import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
@@ -61,109 +64,151 @@ export function GameView({
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
 
+  // The phone keeps the tab bar on the round too, with the games tab lit, the
+  // way the room and its builder draw it.
+  const tabs = useBottomTabs();
+  const goTab = (key: string) => {
+    if (key === "index") router.navigate("/");
+    else if (key === "games") router.navigate("/games");
+    else router.navigate("/profile");
+  };
+
   const urgent = remaining <= 10 && !isFinished;
 
-  return (
-    <Screen scroll edges={["top", "bottom"]}>
+  // The round's own controls. On the phone they are the bar, with the clock
+  // holding its middle; on the web the site's bar is the only bar, so they sit
+  // as a row under it.
+  const exitButton = (
+    <IconButton
+      icon='logout'
+      label={t("exit")}
+      onPress={onExit}
+      tone='muted'
+      mirror={language === "ar"}
+    />
+  );
+
+  const roundPill = (
+    <View
+      style={{
+        paddingHorizontal: spacing.sm,
+        paddingVertical: 4,
+        borderRadius: radius.full,
+        backgroundColor: colors.containerLow,
+      }}
+    >
+      <AppText variant='labelSm' tone='muted' numberOfLines={1}>
+        {t("roundNumber", { number: roundNumber })}
+      </AppText>
+    </View>
+  );
+
+  const clockPill =
+    endMode !== "bus" ? (
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: spacing.xs,
-          paddingHorizontal: spacing.sm,
-          paddingVertical: spacing.xs,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.outlineVariant,
-          backgroundColor: colors.containerLowest,
+          gap: 4,
+          paddingHorizontal: 8,
+          paddingVertical: 4,
+          borderRadius: radius.full,
+          backgroundColor: urgent ? colors.errorContainer : colors.gold,
         }}
       >
-        <IconButton
-          icon='logout'
-          label={t("exit")}
-          onPress={onExit}
-          tone='muted'
-          mirror={language === "ar"}
-        />
-
-        <View
-          style={{
-            paddingHorizontal: spacing.sm,
-            paddingVertical: 4,
-            borderRadius: radius.full,
-            backgroundColor: colors.containerLow,
-          }}
+        <AppText
+          variant='monoMd'
+          align='center'
+          numberOfLines={1}
+          style={{ color: urgent ? colors.error : "#221A06" }}
         >
-          <AppText variant='labelSm' tone='muted' numberOfLines={1}>
-            {t("roundNumber", { number: roundNumber })}
-          </AppText>
-        </View>
+          {formatTime(remaining)}
+        </AppText>
+        <Icon name='timer' size={14} color={urgent ? colors.error : "#221A06"} />
+      </View>
+    ) : null;
 
-        <View style={{ flex: 1 }} />
+  const busButton = !isFinished ? (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={t("busCompleteButton")}
+      onPress={onBus}
+      disabled={finishing}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: 6,
+        borderRadius: radius.md,
+        backgroundColor: colors.secondary,
+        opacity: finishing ? 0.6 : pressed ? 0.9 : 1,
+      })}
+    >
+      <Icon name='directions-bus' size={16} color={colors.onPrimary} />
+      <AppText variant='labelMd' tone='onPrimary' numberOfLines={1}>
+        {t("busCompleteButton")}
+      </AppText>
+    </Pressable>
+  ) : null;
 
-        {!isFinished ? (
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={t("busCompleteButton")}
-            onPress={onBus}
-            disabled={finishing}
-            style={({ pressed }) => ({
+  return (
+    <View style={{ flex: 1 }}>
+      <Screen scroll edges={["top", "bottom"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : (
+          <View
+            style={{
               flexDirection: "row",
               alignItems: "center",
-              gap: 4,
+              gap: spacing.xs,
               paddingHorizontal: spacing.sm,
-              paddingVertical: 6,
-              borderRadius: radius.md,
-              backgroundColor: colors.secondary,
-              opacity: finishing ? 0.6 : pressed ? 0.9 : 1,
-            })}
-          >
-            <Icon name='directions-bus' size={16} color={colors.onPrimary} />
-            <AppText variant='labelMd' tone='onPrimary' numberOfLines={1}>
-              {t("busCompleteButton")}
-            </AppText>
-          </Pressable>
-        ) : null}
-
-        {/* The clock holds the middle of the bar whatever the two ends carry,
-            so it is laid over the row instead of being pushed around by them. */}
-        {endMode !== "bus" ? (
-          <View
-            pointerEvents='none'
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              right: 0,
-              alignItems: "center",
-              justifyContent: "center",
+              paddingVertical: spacing.xs,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.outlineVariant,
+              backgroundColor: colors.containerLowest,
             }}
           >
+            {exitButton}
+            {roundPill}
+            <View style={{ flex: 1 }} />
+            {busButton}
+            {/* The clock holds the middle of the bar whatever the two ends
+                carry, so it is laid over the row instead of being pushed
+                around by them. */}
             <View
+              pointerEvents='none'
               style={{
-                flexDirection: "row",
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
                 alignItems: "center",
-                gap: 4,
-                paddingHorizontal: 8,
-                paddingVertical: 4,
-                borderRadius: radius.full,
-                backgroundColor: urgent ? colors.errorContainer : colors.gold,
+                justifyContent: "center",
               }}
             >
-              <AppText
-                variant='monoMd'
-                align='center'
-                numberOfLines={1}
-                style={{ color: urgent ? colors.error : "#221A06" }}
-              >
-                {formatTime(remaining)}
-              </AppText>
-              <Icon name='timer' size={14} color={urgent ? colors.error : "#221A06"} />
+              {clockPill}
             </View>
           </View>
-        ) : null}
-      </View>
+        )}
 
+        {isDesktop ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+              paddingTop: spacing.md,
+            }}
+          >
+            {exitButton}
+            {roundPill}
+            <View style={{ flex: 1 }} />
+            {clockPill}
+            {busButton}
+          </View>
+        ) : null}
       <View
         style={{
           padding: spacing.md,
@@ -334,7 +379,9 @@ export function GameView({
         ) : null}
         </View>
       </View>
-    </Screen>
+      </Screen>
+      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+    </View>
   );
 }
 

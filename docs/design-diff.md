@@ -183,6 +183,13 @@ the account page, not in a screen header. The round keeps one bar with the way o
 the clock and the bus button, and the clock holds the middle of the bar whatever the two ends
 carry. The way out points the way the language reads, so the same glyph is mirrored in Arabic.
 Round results and final results keep the way back, the title and the round pill, and nothing else.
+All three screens draw the phone's tab bar, with the games tab lit, the way the room does.
+
+On the web none of the three wears its own bar: they take the site's bar like every other page, and
+no tab bar is drawn. The round's controls move into the page as a row under the bar (the way out, the
+round pill, the clock and the bus button, in the order the desktop frame lays them), and the two
+results pages carry their title and their pill as the page heading, the way the games page carries
+its own.
 
 The phone's player is not a menu: tapping the avatar and name goes straight to the account
 page, and it carries no chevron that would promise a dropdown. The menu with حسابي and
