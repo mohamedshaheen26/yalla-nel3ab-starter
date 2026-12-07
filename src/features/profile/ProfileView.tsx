@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
+import { roundsWord } from "@/lib/plural";
 import { useLanguage } from "@/providers/LanguageProvider";
 import type { ProfileStats, RecentMatch } from "@/services/profile";
 import { radius, spacing } from "@/theme";
@@ -96,7 +97,7 @@ export function ProfileView({
     }
 
     if (typeof match.rounds === "number" && match.rounds > 0) {
-      parts.push(`${match.rounds} ${t("roundsWord")}`);
+      parts.push(`${match.rounds} ${roundsWord(match.rounds, language)}`);
     }
 
     return parts.length > 0 ? parts.join(" • ") : `${formatDate(match.createdAt)} • ${match.code}`;

@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
+import { roundsWord } from "@/lib/plural";
+import { roundHasWinner } from "@/lib/results";
 import { withYouTag } from "@/lib/youTag";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
@@ -13,6 +15,7 @@ import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
+import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
@@ -21,6 +24,10 @@ import { ResultPodium } from "./components/ResultPodium";
 
 export type FinalResultsViewProps = {
   rounds: FinalRound[];
+  // How many rounds the match was set to play. The badge counts the rounds that
+  // were actually played out of it, so a match that stopped early does not read
+  // as if it had played them all.
+  roundsPerMatch?: number;
   players: FinalPlayer[];
   currentUserId?: string;
   error?: string;
@@ -30,6 +37,7 @@ export type FinalResultsViewProps = {
 
 export function FinalResultsView({
   rounds,
+  roundsPerMatch,
   players,
   currentUserId,
   error,
@@ -39,6 +47,10 @@ export function FinalResultsView({
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
+  const roundBadge =
+    roundsPerMatch && roundsPerMatch > 0
+      ? `${rounds.length}/${roundsPerMatch}`
+      : String(rounds.length);
 
   // The phone keeps the tab bar on the results too, with the games tab lit.
   const tabs = useBottomTabs();
@@ -48,7 +60,12 @@ export function FinalResultsView({
     else router.navigate("/profile");
   };
 
-  const podium = players.slice(0, 3).map((player) => ({
+  // A match where every player finished on zero has no champion, the same rule
+  // the round results use: a player who wrote nothing must never win. The podium
+  // is what crowns the winner, so it is the podium that goes.
+  const hasWinner = roundHasWinner(players[0]?.total ?? 0);
+
+  const podium = (hasWinner ? players.slice(0, 3) : []).map((player) => ({
     userId: player.userId,
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
     avatarKey: player.avatarKey,
@@ -63,7 +80,7 @@ export function FinalResultsView({
           <ScreenHeader
         title={t("finalResults")}
         onBack={onBackToRoom}
-        actions={<Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />}
+        actions={<Badge label={roundBadge} tone='muted' />}
           />
         )}
 
@@ -71,10 +88,22 @@ export function FinalResultsView({
         {isDesktop ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <AppText variant='headlineMd'>{t("finalResults")}</AppText>
-            <Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />
+            <Badge label={roundBadge} tone='muted' />
           </View>
         ) : null}
-        {podium.length > 0 ? <ResultPodium entries={podium} firstLabel={t("championShort")} /> : null}
+        {podium.length > 0 ? (
+          <ResultPodium entries={podium} firstLabel={t("championShort")} />
+        ) : players.length > 0 ? (
+          <Card style={{ gap: spacing.xs, alignItems: "center" }}>
+            <Icon name='sentiment-neutral' size={28} tone='muted' />
+            <AppText variant='titleMd' align='center'>
+              {t("noScoresThisMatch")}
+            </AppText>
+            <AppText variant='bodyMd' tone='muted' align='center'>
+              {t("noScoresThisMatchHint")}
+            </AppText>
+          </Card>
+        ) : null}
 
         <InlineError message={error} />
 
@@ -93,7 +122,12 @@ export function FinalResultsView({
               justifyContent: "space-between",
             }}
           >
-            <AppText variant='titleMd'>{t("totalOfRounds", { count: rounds.length })}</AppText>
+            <AppText variant='titleMd'>
+              {t("totalOfRounds", {
+                count: rounds.length,
+                word: roundsWord(rounds.length, language),
+              })}
+            </AppText>
             <Badge label={t("total")} tone='muted' />
           </View>
 
@@ -110,10 +144,13 @@ export function FinalResultsView({
                 {t("player")}
               </AppText>
 
-              {rounds.map((round) => (
+              {rounds.map((round, index) => (
                 <View key={round.id} style={{ minWidth: 26, paddingHorizontal: 4 }}>
                   <AppText variant='labelSm' tone='muted' align='center'>
-                    {`${language === "ar" ? "ج" : "R"}${round.number}`}
+                    {/* The round's place in the match, not its stored number:
+                        the first round of a session is stored as round 2, so
+                        the stored number would label a five-round match 2 to 6. */}
+                    {`${language === "ar" ? "ج" : "R"}${index + 1}`}
                   </AppText>
                 </View>
               ))}
@@ -128,7 +165,9 @@ export function FinalResultsView({
 
           <View style={{ gap: spacing.sm }}>
             {players.map((player, index) => {
-              const isWinner = index === 0;
+              // The row styling is the other place a winner is drawn, so it
+              // follows the same rule as the podium.
+              const isWinner = hasWinner && index === 0;
 
               return (
                 <View

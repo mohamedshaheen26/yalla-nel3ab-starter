@@ -148,7 +148,12 @@ export async function getRecentMatches(
         ).length;
 
         scoreByRoom.set(roomId, score);
-        rankByRoom.set(roomId, ahead + 1);
+
+        // A player who finished on zero is not given a place, the same rule the
+        // round results use (rankLabel in src/lib/results.ts), so a match nobody
+        // scored in does not read as a first place for everyone.
+        if (score > 0) rankByRoom.set(roomId, ahead + 1);
+        else rankByRoom.delete(roomId);
         if (session.id) lastSessionByRoom.set(roomId, session.id as string);
       }
     });

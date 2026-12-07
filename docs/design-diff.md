@@ -386,3 +386,67 @@ The categories read in one fixed order everywhere they are drawn, the round's bo
 chips alike: اسم ولد، اسم بنت، حيوان، نبات، جماد، بلد، أكلة، مهنة. A category the host adds himself
 comes after those eight, in the order he added them. That order is his, not the export's: a room's
 stored list can be in whatever order the host toggled it, and the round's boxes used to follow that.
+
+## Playing a whole match
+
+Found while playing the cycle end to end with two guest accounts in the real
+project.
+
+- A match ended one round early: three rounds played two, five played four. The
+  first round of a session is stored as round 2 and sets `current_round` to 2,
+  and both the score trigger and the results screen compared that counter with
+  `rounds_per_match`. The trigger now counts the rounds that actually ended, and
+  the results screen compares `round_position` (the round's place in the
+  session) with the cap.
+- The round results said "مفيش نتائج لسه" ("no results yet, once the round ends
+  the ranking shows up here") on a round that had ended where nobody scored.
+  The ranking stays empty on purpose - a player with no points is not ranked -
+  but the copy now says so instead of claiming the round is still running.
+- The room page kept the host's editable setup while a match was running, so
+  every tap came back as "حاول تاني" because the database refuses settings
+  changes after the start. Mid-match the host now sees the same read-only
+  summary the other players see, and the button reads "ابدأ الجولة التالية"
+  instead of "ابدأ اللعب الآن".
+- The round results screen now refreshes when the round itself changes, not
+  only when someone writes an answer, so the ranking appears the moment the
+  round ends.
+
+- The final results badge counted the rounds it had against itself ("2/2"), so a
+  match that stopped early looked complete. It now reads the rounds played out
+  of the match's length ("2/3").
+
+## The screens outside a room
+
+Checked against the exports again: the games library, the profile, and the four
+account screens (sign in, sign up, forgot password, change password). The
+account screens have no export of their own - the design set stops at the game -
+so they were checked against each other and against the app's own card and
+button styles, and they agree.
+
+Two places where the profile does not match its export (s13 mobile, s14 and s21
+and s28 for the other variants). Neither is changed here, because both are
+decisions rather than fixes:
+
+- The export gives the phone's profile a page header that reads "حسابي" with the
+  player's avatar in it. The app draws the same app bar it draws on every tab,
+  with the gamepad mark and the player's name. The other two tabs have no mobile
+  export, so the app bar is the only reference for them, and one tab with a
+  different header would be the odd one out.
+- The export puts a player tag next to the name ("#EL3-482"). The app has no
+  such tag anywhere: it would be a new identifier, made up from the account,
+  shown only on this one screen. Worth adding only if he wants a player tag to
+  exist.
+
+Everything else in the profile matches: the name field and its save button, the
+four avatars to pick from, the three counters in the same order, the three
+settings rows, and the last matches with their points and rank line.
+
+- The Google button on sign in and sign up is text only. The account-circle
+  glyph it used to carry read as a red X on the dark button, which looks like a
+  blocked state rather than a sign-in. The design set has no account screens, so
+  there is no mark to match; if he wants the Google mark back it is a small asset.
+
+- The final results has no champion when every player finished on zero: no
+  podium, and no row is drawn as the winner. The design set has no such match,
+  and the round results already refuse to rank a round nobody scored in. The
+  screen says so instead, in the same card the round results use.

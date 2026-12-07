@@ -100,10 +100,12 @@ export function ResultsView({
           <Card style={{ gap: spacing.xs, alignItems: "center" }}>
             <Icon name='sentiment-neutral' size={28} tone='muted' />
             <AppText variant='titleMd' align='center'>
-              {t("noResults")}
+              {results.length > 0 ? t("noScoresThisRound") : t("noResults")}
             </AppText>
             <AppText variant='bodyMd' tone='muted' align='center'>
-              {t("noResultsHint")}
+              {results.length > 0
+                ? t("noScoresThisRoundHint")
+                : t("noResultsHint")}
             </AppText>
           </Card>
         )}

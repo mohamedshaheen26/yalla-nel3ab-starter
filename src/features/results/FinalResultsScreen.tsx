@@ -30,6 +30,7 @@ export function FinalResultsScreen() {
   const [rounds, setRounds] = useState<FinalRound[]>([]);
   const [players, setPlayers] = useState<FinalPlayer[]>([]);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [roundsPerMatch, setRoundsPerMatch] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,6 +41,7 @@ export function FinalResultsScreen() {
       setRounds(result.rounds);
       setPlayers(result.players);
       setRoomId(result.roomId);
+      setRoundsPerMatch(result.roundsPerMatch);
       setError("");
     } catch (err) {
       setError(
@@ -84,6 +86,7 @@ export function FinalResultsScreen() {
   return (
     <FinalResultsView
       rounds={rounds}
+      roundsPerMatch={roundsPerMatch}
       players={players}
       currentUserId={user?.id}
       error={error}

@@ -8,7 +8,7 @@ SET search_path = public
 AS $$
 DECLARE
     v_room_id uuid;
-    v_current_round int;
+    v_rounds_played int;
     v_session_started_at timestamptz;
     v_per_match int;
     v_room_status public.room_status;
@@ -21,16 +21,28 @@ BEGIN
         -- so the host can start another match in it: a new session from round
         -- one, the points from zero and the settings open again. The rounds and
         -- answers already played stay where they are, under their own session.
-        SELECT s.room_id, s.current_round, s.started_at, r.rounds_per_match, r.status
-        INTO v_room_id, v_current_round, v_session_started_at, v_per_match, v_room_status
+        SELECT s.room_id, s.started_at, r.rounds_per_match, r.status
+        INTO v_room_id, v_session_started_at, v_per_match, v_room_status
         FROM public.game_sessions s
         JOIN public.rooms r ON r.id = s.room_id
         WHERE s.id = NEW.session_id;
 
+        -- How many rounds this match has actually played, counted from the
+        -- rounds themselves. The session's current_round is not that number:
+        -- it runs one ahead (the first round of a session is stored as round 2
+        -- and sets current_round to 2), so comparing it with rounds_per_match
+        -- ended every match one round early. A match of three rounds ended
+        -- after two.
+        SELECT count(*)
+        INTO v_rounds_played
+        FROM public.game_rounds gr
+        WHERE gr.session_id = NEW.session_id
+          AND gr.ended_at IS NOT NULL;
+
         IF v_room_id IS NOT NULL
            AND v_room_status = 'playing'
            AND v_per_match > 0
-           AND v_current_round >= v_per_match THEN
+           AND v_rounds_played >= v_per_match THEN
             -- Only the room's newest session may reopen it: a late write to an
             -- older match must not disturb the one being played now.
             SELECT count(*)

@@ -23,6 +23,8 @@ export type FinalPlayer = {
 export type FinalResults = {
   roomId: string;
   hostId: string;
+  // Rounds the match was set to play; 0 means the room had no limit.
+  roundsPerMatch: number;
   rounds: FinalRound[];
   players: FinalPlayer[];
 };
@@ -57,13 +59,17 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
 
   const { data: room, error: roomError } = await supabase
     .from("rooms")
-    .select("host_id")
+    .select("host_id, rounds_per_match")
     .eq("id", roomId)
     .single();
 
   if (roomError) throw roomError;
 
   const hostId = room.host_id as string;
+
+  const roundsPerMatch = Number(
+    (room as { rounds_per_match?: number | null }).rounds_per_match ?? 0,
+  );
 
   const { data: players, error: playersError } = await supabase
     .from("room_players")
@@ -121,6 +127,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
   return {
     roomId,
     hostId,
+    roundsPerMatch,
     rounds: roundList,
     players: playerList.sort((a, b) => b.total - a.total),
   };

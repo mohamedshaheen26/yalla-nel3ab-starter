@@ -33,6 +33,8 @@ The publishable/anon key is intended for client apps. Never put a `service_role`
 4. Open SQL Editor and run `supabase/schema.sql`.
 5. Run the feature migrations, in this order. Each one is additive and safe to
    run once on a database that already has data:
+   - `supabase/game_functions.sql` - the round functions the app calls, the
+     scoring columns and the answer update policy (without it no round can start)
    - `supabase/room_round_end_mode.sql` - how a round ends (timer / bus / both)
    - `supabase/room_round_categories.sql` - which categories a room plays
    - `supabase/room_round_duration.sql` - round length, per room
