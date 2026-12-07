@@ -475,16 +475,19 @@ function HostSettings({
           step={15}
           disabled={saving}
         />
-        <SettingStepper
-          label={t("roundsCount")}
-          value={roundsPerMatch}
-          onChange={onChangeRounds}
-          min={1}
-          max={20}
-          step={1}
-          disabled={saving}
-        />
       </View>
+
+      <Card style={{ gap: spacing.sm }}>
+        <AppText variant='labelMd' tone='muted'>
+          {t("roundsCount")}
+        </AppText>
+        <Segmented
+          value={String(roundsPerMatch)}
+          onChange={(next) => onChangeRounds(Number(next))}
+          disabled={saving}
+          options={roundsOptions(roundsPerMatch)}
+        />
+      </Card>
 
       <Card style={{ gap: spacing.sm }}>
         <AppText variant='labelMd' tone='muted'>
@@ -583,6 +586,22 @@ function PlayerSettings({
 
 // One of the two number cards the design puts under the round-end choice: the
 // label, then the value between a minus and a plus.
+// A match is three, five or seven rounds, picked from a fixed row rather than
+// typed in. A room made before this row existed keeps its number as an extra
+// choice so the host can still see what it is set to.
+const ROUND_CHOICES = [3, 5, 7];
+
+function roundsOptions(current: number) {
+  const choices = ROUND_CHOICES.includes(current)
+    ? ROUND_CHOICES
+    : [...ROUND_CHOICES, current];
+
+  return choices.map((rounds) => ({
+    value: String(rounds),
+    label: String(rounds),
+  }));
+}
+
 function SettingStepper({
   label,
   value,
