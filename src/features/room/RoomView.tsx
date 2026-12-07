@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { BUS_CATEGORIES } from "@/constants/busCategories";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Avatar } from "@/ui/Avatar";
@@ -91,6 +92,7 @@ export function RoomView({
 }: RoomViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
 
   if (!room) {
     return (
@@ -142,7 +144,13 @@ export function RoomView({
         }
       />
 
-      <View style={{ padding: spacing.md, gap: spacing.lg }}>
+      <View
+        style={{
+          padding: spacing.md,
+          gap: spacing.lg,
+          ...(isDesktop ? { flexDirection: "row-reverse", alignItems: "flex-start" } : null),
+        }}
+      >
         {kicked ? (
           <Card style={{ gap: spacing.sm }}>
             <AppText variant='titleMd'>{error || "تم إخراجك من الغرفة"}</AppText>
@@ -150,7 +158,8 @@ export function RoomView({
           </Card>
         ) : null}
 
-        <InviteCard room={room} linkCopied={linkCopied} onCopyLink={onCopyLink} />
+        <View style={{ flex: 1, gap: spacing.lg }}>
+          <InviteCard room={room} linkCopied={linkCopied} onCopyLink={onCopyLink} />
 
         <Section
           title={t("playersInRoom")}
@@ -179,7 +188,9 @@ export function RoomView({
             ) : null}
           </Card>
         </Section>
+        </View>
 
+        <View style={{ flex: isDesktop ? 1.2 : 1, gap: spacing.lg }}>
         {isHost ? (
           <HostSettings
             endMode={endMode}
@@ -257,6 +268,7 @@ export function RoomView({
             {t("exit")}
           </AppText>
         </Pressable>
+        </View>
       </View>
     </Screen>
   );
