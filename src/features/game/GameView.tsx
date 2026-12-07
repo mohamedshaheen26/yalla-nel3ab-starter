@@ -168,8 +168,8 @@ export function GameView({
           ...(isDesktop ? { flexDirection: "row", alignItems: "flex-start" } : null),
         }}
       >
-        {isDesktop && friends && friends.length > 0 ? (
-          <Card style={{ flex: 0.7, gap: spacing.sm }}>
+        {friends && friends.length > 0 ? (
+          <Card style={isDesktop ? { flex: 0.7, gap: spacing.sm } : { gap: spacing.sm }}>
             <AppText variant='titleMd'>{t("friendsProgress")}</AppText>
 
             {friends.map((friend) => (
@@ -181,7 +181,7 @@ export function GameView({
                   justifyContent: "space-between",
                   gap: spacing.sm,
                   paddingHorizontal: spacing.sm,
-                  paddingVertical: spacing.sm,
+                  paddingVertical: isDesktop ? spacing.sm : 6,
                   borderRadius: radius.md,
                   borderWidth: 1,
                   borderColor: colors.outlineVariant,

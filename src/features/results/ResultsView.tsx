@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import { computeRanks, rankLabel, roundHasWinner } from "@/lib/results";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button, IconButton } from "@/ui/Button";
@@ -53,6 +54,7 @@ export function ResultsView({
 }: ResultsViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
 
   const ranks = computeRanks(results.map((player) => player.score));
   const hasWinner = roundHasWinner(results[0]?.score ?? 0);
@@ -109,7 +111,14 @@ export function ResultsView({
           </Card>
         )}
 
-        <Card style={{ gap: spacing.md }}>
+        <View
+          style={
+            isDesktop
+              ? { flexDirection: "row-reverse", alignItems: "flex-start", gap: spacing.md }
+              : { gap: spacing.md }
+          }
+        >
+        <Card style={{ gap: spacing.md, flex: isDesktop ? 1.4 : undefined }}>
           <View
             style={{
               flexDirection: "row-reverse",
@@ -149,7 +158,13 @@ export function ResultsView({
             })}
           </View>
 
-          <View style={{ gap: spacing.xs }}>
+          <View
+            style={
+              isDesktop
+                ? { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.xs }
+                : { gap: spacing.xs }
+            }
+          >
             {categories.map((category) => {
               const value = (selected?.answers[category.id] ?? "").trim();
               const points = selected?.categoryScores[category.id] ?? 0;
@@ -167,6 +182,7 @@ export function ResultsView({
                     borderRadius: radius.md,
                     borderWidth: 1,
                     borderColor: colors.outlineVariant,
+                    ...(isDesktop ? { width: "49%" } : null),
                   }}
                 >
                   <AppText variant='labelMd' numberOfLines={1} style={{ flex: 1 }}>
@@ -180,9 +196,13 @@ export function ResultsView({
           </View>
         </Card>
 
-        <InlineError message={error} />
+        <View style={{ gap: spacing.sm, flex: isDesktop ? 0.7 : undefined }}>
+          {isDesktop ? (
+            <Card style={{ gap: 2 }}>
+              <AppText variant='titleMd'>{t("readyForNextRound")}</AppText>
+            </Card>
+          ) : null}
 
-        <View style={{ gap: spacing.sm }}>
           {isHost && !isLastRound && onStartNextRound ? (
             <Button
               label={t("startNextRound", { number: roundNumber + 1 })}
@@ -211,6 +231,9 @@ export function ResultsView({
             </AppText>
           </Pressable>
         </View>
+        </View>
+
+        <InlineError message={error} />
       </View>
     </Screen>
   );

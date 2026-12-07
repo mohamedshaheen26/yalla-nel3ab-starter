@@ -42,7 +42,6 @@ export type ProfileViewProps = {
 export function ProfileView({
   playerName,
   playerTag,
-  isGuest,
   avatarKey,
   draftName,
   saving,
@@ -65,6 +64,10 @@ export function ProfileView({
   const { t } = useLanguage();
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+
+  // The level is derived from points, never stored: every 400 points is one
+  // level, starting at 1. Change the 400 here and the whole app follows.
+  const level = 1 + Math.floor((stats?.points ?? 0) / 400);
 
   return (
     <Screen scroll edges={["top"]}>
@@ -108,8 +111,7 @@ export function ProfileView({
               </View>
 
               <AppText variant='labelSm' tone='muted'>
-                {isGuest ? t("guestPlayer") : t("registeredAccount")}
-              </AppText>
+                {t("levelLabel", { level: level })}</AppText>
             </View>
           </View>
 
@@ -256,10 +258,25 @@ export function ProfileView({
                       {formatDate(match.createdAt)} • {match.code}
                     </AppText>
                   </View>
-                  <Badge
-                    label={match.status === "finished" ? t("matchEnded") : t("ready")}
-                    tone={match.status === "finished" ? "muted" : "success"}
-                  />
+                  {typeof match.score === "number" ? (
+                    <View
+                      style={{
+                        paddingHorizontal: spacing.sm,
+                        paddingVertical: 2,
+                        borderRadius: radius.full,
+                        backgroundColor: colors.primary,
+                      }}
+                    >
+                      <AppText variant='monoMd' style={{ color: colors.onPrimary }}>
+                        {match.score}
+                      </AppText>
+                    </View>
+                  ) : (
+                    <Badge
+                      label={match.status === "finished" ? t("matchEnded") : t("ready")}
+                      tone={match.status === "finished" ? "muted" : "success"}
+                    />
+                  )}
                 </Pressable>
               </Card>
             ))

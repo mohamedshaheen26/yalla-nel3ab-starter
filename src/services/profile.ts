@@ -16,6 +16,9 @@ export type RecentMatch = {
   gameType: GameType;
   status: RoomStatus;
   createdAt: string;
+  // The points this player scored in that match, from the match's stored
+  // totals (match_scores.sql). Null until the match has totals.
+  score?: number | null;
 };
 
 type AnswerRow = { round_id: string; user_id: string; score: number | null };
@@ -106,11 +109,42 @@ export async function getRecentMatches(
 
   if (error) throw error;
 
-  return (data ?? []).map((room) => ({
+  const rooms = data ?? [];
+
+  // The match totals live on the session, so one extra read gives every row its
+  // score. Without match_scores.sql the column is missing and every score stays
+  // null, which the list already handles.
+  const scoresByRoom = new Map<string, number>();
+
+  try {
+    const { data: sessions, error: sessionsError } = await supabase
+      .from("game_sessions")
+      .select("room_id, player_totals, started_at")
+      .in("room_id", roomIds)
+      .order("started_at", { ascending: true });
+
+    if (sessionsError) throw sessionsError;
+
+    (sessions ?? []).forEach((session) => {
+      const totals = (session.player_totals ?? {}) as Record<string, number>;
+      const score = totals[userId];
+
+      // Later sessions overwrite earlier ones, so the row shows the last match
+      // played in that room.
+      if (typeof score === "number") {
+        scoresByRoom.set(session.room_id as string, score);
+      }
+    });
+  } catch (err) {
+    console.warn("Could not read the match totals:", err);
+  }
+
+  return rooms.map((room) => ({
     id: room.id as string,
     code: room.code as string,
     gameType: room.game_type as GameType,
     status: room.status as RoomStatus,
     createdAt: room.created_at as string,
+    score: scoresByRoom.get(room.id as string) ?? null,
   }));
 }
