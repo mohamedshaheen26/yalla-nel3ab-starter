@@ -22,6 +22,37 @@ import {
 } from "@/services/busComplete";
 import { colors } from "@/theme";
 
+type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+// Small autosave indicator: shows that answers are being saved, that they are
+// saved, or that the last save failed.
+export function SaveBadge({ status }: { status: SaveStatus }) {
+  if (status === "idle") return null;
+
+  return (
+    <View
+      style={[
+        styles.saveBadge,
+        status === "error" && styles.saveBadgeError,
+      ]}
+    >
+      <Text
+        style={[
+          styles.saveBadgeText,
+          status === "saved" && styles.saveBadgeSavedText,
+          status === "error" && styles.saveBadgeErrorText,
+        ]}
+      >
+        {status === "saving"
+          ? "بيتحفظ…"
+          : status === "saved"
+            ? "تم الحفظ ✓"
+            : "تعذر الحفظ ✕"}
+      </Text>
+    </View>
+  );
+}
+
 const emptyAnswers: BusAnswers = {
   boy: "",
   girl: "",
@@ -41,6 +72,7 @@ export default function BusCompleteScreen() {
   const [remaining, setRemaining] = useState(60);
   const [loading, setLoading] = useState(true);
   const [finishing, setFinishing] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const finishRequested = useRef(false);
   const resultsNavigated = useRef(false);
   const answersRef = useRef<BusAnswers>(emptyAnswers);
@@ -88,7 +120,20 @@ export default function BusCompleteScreen() {
 
   const saveAnswers = useCallback(
     (value: BusAnswers) => {
-      const task = saveQueue.current.then(() => submitBusAnswers(id, value));
+      const task = saveQueue.current
+        .then(() => {
+          setSaveStatus("saving");
+
+          return submitBusAnswers(id, value);
+        })
+        .then(() => {
+          setSaveStatus("saved");
+        })
+        .catch((error) => {
+          setSaveStatus("error");
+
+          throw error;
+        });
 
       saveQueue.current = task.catch(() => {});
 
@@ -210,6 +255,8 @@ export default function BusCompleteScreen() {
           الجولة رقم {round.round_position ?? round.round_number}
         </Text>
       </View>
+
+      {!isFinished && <SaveBadge status={saveStatus} />}
 
       <View style={styles.timerCard}>
         <Text style={styles.timerLabel}>
@@ -354,6 +401,29 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "900",
     fontSize: 16,
+  },
+  saveBadge: {
+    alignSelf: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  saveBadgeError: {
+    borderColor: "#7F1D1D",
+  },
+  saveBadgeText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  saveBadgeSavedText: {
+    color: colors.primary,
+  },
+  saveBadgeErrorText: {
+    color: "#f87171",
   },
   disabled: {
     opacity: 0.5,
