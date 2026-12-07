@@ -13,6 +13,7 @@ import { Badge } from "@/ui/Chip";
 import { Card } from "@/ui/Card";
 import { Icon, type IconName } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
+import { DesktopNav } from "@/ui/DesktopNav";
 import { Screen, Section } from "@/ui/Screen";
 
 export type HomeViewProps = {
@@ -157,6 +158,10 @@ function TopBar({
         <AppText variant='titleLg' numberOfLines={1}>
           {t("appName")}
         </AppText>
+      </View>
+
+      <View style={{ flex: 1, alignItems: "center" }}>
+        <DesktopNav />
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>

@@ -74,6 +74,7 @@ export function ProfileView({
       <ScreenHeader
         title={t("profile")}
         subtitle={t("profileSubtitle")}
+        nav
         actions={
           <>
             <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>

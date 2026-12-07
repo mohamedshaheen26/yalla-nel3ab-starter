@@ -17,7 +17,7 @@ export function GamesScreen() {
 
   return (
     <Screen scroll edges={["top"]}>
-      <ScreenHeader title={t("gamesLibrary")} subtitle={t("chooseGame")} />
+      <ScreenHeader title={t("gamesLibrary")} subtitle={t("chooseGame")} nav />
 
       <View style={{ padding: spacing.md, gap: spacing.lg }}>
         <Card padded={false} raised style={{ overflow: "hidden" }}>

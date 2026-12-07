@@ -1,11 +1,10 @@
-import { Tabs, router, usePathname } from "expo-router";
+import { Tabs } from "expo-router";
 import { View } from "react-native";
 
 import { useLanguage, type TranslationKey } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { BottomBarView, type BottomTab } from "@/ui/BottomBar";
-import { DesktopNav } from "@/ui/DesktopNav";
 import type { IconName } from "@/ui/Icon";
 
 const TABS: { name: string; labelKey: TranslationKey; icon: IconName }[] = [
@@ -18,7 +17,6 @@ export default function TabsLayout() {
   const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
-  const pathname = usePathname();
 
   const tabs: BottomTab[] = TABS.map((tab) => ({
     key: tab.name,
@@ -26,24 +24,8 @@ export default function TabsLayout() {
     icon: tab.icon,
   }));
 
-  // Which pill is lit in the desktop nav. The tabs live under /(tabs), so the
-  // path is the only thing to go on here.
-  const activeKey = pathname.startsWith("/games")
-    ? "games"
-    : pathname.startsWith("/profile")
-      ? "profile"
-      : "index";
-
   return (
     <View style={{ flex: 1 }}>
-      {isDesktop ? (
-        <DesktopNav
-          tabs={tabs}
-          activeKey={activeKey}
-          onPress={(key) => router.push(key === "index" ? "/" : `/${key}`)}
-        />
-      ) : null}
-
       <Tabs
         screenOptions={{
           headerShown: false,

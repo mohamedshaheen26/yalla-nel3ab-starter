@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { useLanguage } from "@/providers/LanguageProvider";
+import { DesktopNav } from "@/ui/DesktopNav";
 import { AppText } from "@/ui/AppText";
 import { IconButton } from "@/ui/Button";
 import { spacing } from "@/theme";
@@ -14,11 +15,14 @@ export function ScreenHeader({
   subtitle,
   onBack,
   actions,
+  nav,
 }: {
   title: string;
   subtitle?: string;
   onBack?: () => void;
   actions?: ReactNode;
+  // Desktop only: the nav pills sit in the same row as the title and actions.
+  nav?: boolean;
 }) {
   const { colors } = useTheme();
   const { language } = useLanguage();
@@ -54,6 +58,12 @@ export function ScreenHeader({
           </AppText>
         ) : null}
       </View>
+
+      {nav ? (
+        <View style={{ flex: 1, alignItems: "center" }}>
+          <DesktopNav />
+        </View>
+      ) : null}
 
       {actions ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
