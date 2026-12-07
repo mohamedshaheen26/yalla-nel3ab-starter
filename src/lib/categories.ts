@@ -8,6 +8,29 @@ import type { BusCategoryId, RoomCategory } from "@/types/bus";
 // lowercase slug, up to 40 characters.
 const CATEGORY_ID = /^[a-z0-9_]{1,40}$/;
 
+// The one order the categories are read in, wherever they are shown: the eight
+// the app ships with, in the order the round asks for them. A category the host
+// added himself is not in this map and sorts after all eight, keeping the order
+// the room stored them in.
+const CATEGORY_ORDER = new Map<string, number>(
+  BUS_CATEGORIES.map((category, index) => [category.id, index]),
+);
+
+function canonicalRank(id: string): number {
+  return CATEGORY_ORDER.get(id) ?? BUS_CATEGORIES.length;
+}
+
+/** Sorts anything with a category id into that one order, stably. */
+export function sortByCategoryOrder<T extends { id: string }>(list: T[]): T[] {
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const byRank = canonicalRank(a.item.id) - canonicalRank(b.item.id);
+      return byRank !== 0 ? byRank : a.index - b.index;
+    })
+    .map((entry) => entry.item);
+}
+
 export function isBusCategoryId(value: unknown): value is BusCategoryId {
   return BUS_CATEGORIES.some((category) => category.id === value);
 }
@@ -31,7 +54,15 @@ export function normalizeCategoryIds(values: unknown): string[] {
     if (CATEGORY_ID.test(id) && !picked.includes(id)) picked.push(id);
   });
 
-  return picked.length > 0 ? picked : [...DEFAULT_BUS_CATEGORY_IDS];
+  const chosen = picked.length > 0 ? picked : [...DEFAULT_BUS_CATEGORY_IDS];
+
+  return chosen
+    .map((id, index) => ({ id, index }))
+    .sort((a, b) => {
+      const byRank = canonicalRank(a.id) - canonicalRank(b.id);
+      return byRank !== 0 ? byRank : a.index - b.index;
+    })
+    .map((entry) => entry.id);
 }
 
 /**
@@ -117,7 +148,7 @@ export function categoriesFromPayload(value: unknown): RoomCategory[] {
     picked.push({ id: cleanId, label: cleanLabel });
   });
 
-  return picked.length > 0 ? picked : builtInCategories();
+  return picked.length > 0 ? sortByCategoryOrder(picked) : builtInCategories();
 }
 
 export function builtInCategories(): RoomCategory[] {

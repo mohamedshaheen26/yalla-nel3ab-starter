@@ -379,3 +379,10 @@ own.
 The final results page is still there and is reachable only from that button. Its way out is
 العودة للغرفة, so the room stays open for another match; the host's "أغلق الغرفة" action is no longer
 drawn there.
+
+## The order of the categories
+
+The categories read in one fixed order everywhere they are drawn, the round's boxes and the lobby's
+chips alike: اسم ولد، اسم بنت، حيوان، نبات، جماد، بلد، أكلة، مهنة. A category the host adds himself
+comes after those eight, in the order he added them. That order is his, not the export's: a room's
+stored list can be in whatever order the host toggled it, and the round's boxes used to follow that.
