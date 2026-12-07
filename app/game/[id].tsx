@@ -40,7 +40,6 @@ export default function BusCompleteScreen() {
   const [answers, setAnswers] = useState<BusAnswers>(emptyAnswers);
   const [remaining, setRemaining] = useState(60);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const finishRequested = useRef(false);
   const resultsNavigated = useRef(false);
@@ -99,7 +98,7 @@ export default function BusCompleteScreen() {
   );
 
   const handleFinish = useCallback(async () => {
-    if (finishRequested.current || isFinished || saving) return;
+    if (finishRequested.current || isFinished) return;
 
     finishRequested.current = true;
     setFinishing(true);
@@ -135,7 +134,7 @@ export default function BusCompleteScreen() {
     } finally {
       setFinishing(false);
     }
-  }, [id, isFinished, saving, saveAnswers, loadRound]);
+  }, [id, isFinished, saveAnswers, loadRound]);
 
   useEffect(() => {
     if (!round || isFinished) return;
@@ -179,36 +178,6 @@ export default function BusCompleteScreen() {
         console.error("Auto save failed:", error);
       });
     }, 700);
-  };
-
-  const handleSubmit = async () => {
-    if (isFinished || saving || finishing) return;
-
-    try {
-      setSaving(true);
-
-      if (autoSaveTimer.current) {
-        clearTimeout(autoSaveTimer.current);
-        autoSaveTimer.current = null;
-      }
-
-      await saveAnswers(answersRef.current);
-
-      Toast.show({
-        type: "success",
-        text1: "تم حفظ الإجابات",
-        text2: "إجاباتك اتحفظت، كمّل أو دوس أتوبيس كومبليت",
-        visibilityTime: 1800,
-      });
-    } catch (error) {
-      Toast.show({
-        type: "error",
-        text1: "تعذر حفظ الإجابات",
-        text2: error instanceof Error ? error.message : undefined,
-      });
-    } finally {
-      setSaving(false);
-    }
   };
 
   useEffect(() => {
@@ -272,21 +241,9 @@ export default function BusCompleteScreen() {
       {!isFinished ? (
         <>
           <Pressable
-            style={[styles.saveButton, saving && styles.disabled]}
-            onPress={handleSubmit}
-            disabled={saving || finishing}
-          >
-            {saving ? (
-              <ActivityIndicator color='#fff' />
-            ) : (
-              <Text style={styles.buttonText}>حفظ الإجابات</Text>
-            )}
-          </Pressable>
-
-          <Pressable
             style={[styles.finishButton, finishing && styles.disabled]}
             onPress={handleFinish}
-            disabled={finishing || saving}
+            disabled={finishing}
           >
             {finishing ? (
               <ActivityIndicator color='#fff' />
@@ -386,12 +343,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 12,
     fontSize: 16,
-  },
-  saveButton: {
-    backgroundColor: colors.primary,
-    padding: 16,
-    borderRadius: 14,
-    alignItems: "center",
   },
   finishButton: {
     backgroundColor: "#dc2626",
