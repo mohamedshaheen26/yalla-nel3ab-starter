@@ -117,9 +117,10 @@ export function AppHeaderView({
         ) : null}
         {isDesktop && signedIn ? <CreateRoomPill onPress={onCreateRoom} /> : null}
 
-        {/* The phone bar carries the player and nothing else; the theme and the
-            language switches live on the desktop bar. */}
-        {isDesktop ? (
+        {/* The phone bar carries the player and nothing else while there is a
+            player: their switches live on the account page. A visitor has no
+            account page, so the two switches ride in the bar instead. */}
+        {isDesktop || !signedIn ? (
           <HeaderCircle
             icon={isDark ? "light-mode" : "dark-mode"}
             label='theme'
@@ -127,7 +128,9 @@ export function AppHeaderView({
           />
         ) : null}
 
-        {isDesktop ? <LangCircle label={languageLabel} onPress={onToggleLanguage} /> : null}
+        {isDesktop || !signedIn ? (
+          <LangCircle label={languageLabel} onPress={onToggleLanguage} />
+        ) : null}
 
         {isDesktop ? (
           signedIn ? (

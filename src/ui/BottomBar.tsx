@@ -35,6 +35,7 @@ export function useBottomTabs(): BottomTab[] {
   }));
 }
 
+
 // The design's bottom bar: icon over a label, the active tab on a tinted pill.
 // It is drawn here rather than by the navigator so the same component can be
 // rendered on its own in review screenshots.

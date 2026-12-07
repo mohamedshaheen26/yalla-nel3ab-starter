@@ -1,6 +1,7 @@
-import { Tabs } from "expo-router";
+import { Tabs, router } from "expo-router";
 import { View } from "react-native";
 
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useIsDesktop } from "@/theme/breakpoints";
@@ -12,6 +13,7 @@ export default function TabsLayout() {
   const isDesktop = useIsDesktop();
 
   const tabs = useBottomTabs();
+  const { user } = useAuth();
 
   return (
     <View style={{ flex: 1 }}>
@@ -28,6 +30,14 @@ export default function TabsLayout() {
                   tabs={tabs}
                   activeKey={state.routes[state.index]?.name ?? "index"}
                   onPress={(key) => {
+                    // حسابي belongs to a player. The tab stays on the bar for a
+                    // visitor, but tapping it opens the sign-in card instead of
+                    // a page they have no account for.
+                    if (key === "profile" && !user) {
+                      router.push("/(auth)/login");
+                      return;
+                    }
+
                     const route = state.routes.find((item) => item.name === key);
 
                     if (route) navigateToTab(route.key);

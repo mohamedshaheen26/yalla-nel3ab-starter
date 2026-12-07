@@ -22,7 +22,7 @@ function errorText(error: unknown) {
 }
 
 export function ProfileScreen() {
-  const { user, displayName, updateDisplayName, signOut } = useAuth();
+  const { user, loading: authLoading, displayName, updateDisplayName, signOut } = useAuth();
   const { t, language, toggleLanguage } = useLanguage();
   const { isDark, toggleScheme } = useTheme();
   const { avatarKey, setAvatarKey } = useAvatar();
@@ -37,6 +37,12 @@ export function ProfileScreen() {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [matches, setMatches] = useState<RecentMatch[]>([]);
   const [matchesLoading, setMatchesLoading] = useState(true);
+
+  // The account page belongs to a player: a visitor who reaches the address gets
+  // the sign-in card, the same as the tab.
+  useEffect(() => {
+    if (!authLoading && !user) router.replace("/(auth)/login");
+  }, [authLoading, user]);
 
   useEffect(() => {
     if (displayName) setDraftName(displayName);
