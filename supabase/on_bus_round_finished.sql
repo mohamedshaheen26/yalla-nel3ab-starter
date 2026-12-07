@@ -45,6 +45,19 @@ BEGIN
                     started_at = NULL
                 WHERE id = v_room_id
                   AND status = 'playing';
+
+                -- Everyone marks ready again for the next match, the host
+                -- included, so nobody is carried into a new match by the
+                -- readiness they gave for the last one.
+                UPDATE public.room_players rp
+                SET is_ready = false
+                WHERE rp.room_id = v_room_id
+                  AND EXISTS (
+                      SELECT 1
+                      FROM public.rooms r2
+                      WHERE r2.id = v_room_id
+                        AND r2.status = 'waiting'
+                  );
             END IF;
         END IF;
     END IF;
