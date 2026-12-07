@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from "react";
-import Toast from "react-native-toast-message";
 
 import { finishBusRound } from "@/services/busComplete";
 import type { BusAnswers } from "@/types/bus";
 
-// Saves whatever is typed and ends the round, only once.
+// Saves whatever is typed and ends the round, only once. A failure comes back
+// in `error` so the game screen can show it inline.
 export function useFinishRound({
   id,
   isFinished,
@@ -23,6 +23,7 @@ export function useFinishRound({
   loadRound: () => Promise<void>;
 }) {
   const [finishing, setFinishing] = useState(false);
+  const [error, setError] = useState("");
   const finishRequested = useRef(false);
 
   const handleFinish = useCallback(async () => {
@@ -30,6 +31,7 @@ export function useFinishRound({
 
     finishRequested.current = true;
     setFinishing(true);
+    setError("");
 
     try {
       clearAutoSave();
@@ -44,22 +46,18 @@ export function useFinishRound({
       await finishBusRound(id);
 
       await loadRound();
-    } catch (error) {
+    } catch (err) {
       finishRequested.current = false;
 
-      Toast.show({
-        type: "error",
-        text1: "تعذر إنهاء الجولة",
-        text2:
-          error instanceof Error
-            ? error.message
-            : "تعذر حفظ الإجابات أو إنهاء الجولة",
-        visibilityTime: 4000,
-      });
+      setError(
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message?: unknown }).message ?? "")
+          : "تعذر حفظ الإجابات أو إنهاء الجولة",
+      );
     } finally {
       setFinishing(false);
     }
   }, [id, isFinished, clearAutoSave, saveAnswers, answersRef, saveQueue, loadRound]);
 
-  return { finishing, handleFinish };
+  return { finishing, error, handleFinish };
 }

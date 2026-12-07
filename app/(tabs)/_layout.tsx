@@ -1,59 +1,55 @@
-import { Tabs } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Tabs, router } from "expo-router";
+import { View } from "react-native";
 
-import { TabItem } from "@/features/tabs/components/TabItem";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { colors } from "@/theme";
+import { useTheme } from "@/theme/ThemeProvider";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { BOTTOM_TABS, BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 
 export default function TabsLayout() {
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
+
+  const tabs = useBottomTabs();
+  const { user } = useAuth();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
-        tabBarShowLabel: false,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 60 + insets.bottom,
-          paddingTop: 8,
-          paddingBottom: 8 + insets.bottom,
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t("home"),
-          headerTitle: t("appName"),
-          tabBarIcon: ({ color }) => (
-            <TabItem name='index' label={t("home")} color={color} />
-          ),
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: colors.background },
         }}
-      />
-      <Tabs.Screen
-        name="games"
-        options={{
-          title: t("games"),
-          tabBarIcon: ({ color }) => (
-            <TabItem name='games' label={t("games")} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t("profile"),
-          tabBarIcon: ({ color }) => (
-            <TabItem name='profile' label={t("profile")} color={color} />
-          ),
-        }}
-      />
-    </Tabs>
+        tabBar={
+          isDesktop
+            ? () => null
+            : ({ state, navigateToTab }) => (
+                <BottomBarView
+                  tabs={tabs}
+                  activeKey={state.routes[state.index]?.name ?? "index"}
+                  onPress={(key) => {
+                    // حسابي belongs to a player. The tab stays on the bar for a
+                    // visitor, but tapping it opens the sign-in card instead of
+                    // a page they have no account for.
+                    if (key === "profile" && !user) {
+                      router.push("/(auth)/login");
+                      return;
+                    }
+
+                    const route = state.routes.find((item) => item.name === key);
+
+                    if (route) navigateToTab(route.key);
+                  }}
+                />
+              )
+        }
+      >
+        {BOTTOM_TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: t(tab.labelKey) }} />
+        ))}
+      </Tabs>
+    </View>
   );
 }

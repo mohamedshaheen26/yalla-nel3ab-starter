@@ -1,0 +1,385 @@
+import { router } from "expo-router";
+import { Pressable, TextInput, View } from "react-native";
+
+import { letterHeading } from "@/lib/letters";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
+import { AppText } from "@/ui/AppText";
+import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Badge } from "@/ui/Chip";
+import { Icon } from "@/ui/Icon";
+import { InlineError } from "@/ui/InlineError";
+import { Screen } from "@/ui/Screen";
+import type { BusAnswers, RoomCategory, SaveStatus } from "@/types/bus";
+import type { FriendProgress } from "./useFriendsProgress";
+import type { RoundEndMode } from "@/types/room";
+
+export type GameViewProps = {
+  letter: string;
+  roundNumber: number;
+  remaining: number;
+  endMode: RoundEndMode;
+  categories: RoomCategory[];
+  answers: BusAnswers;
+  filled: number;
+  total: number;
+  saveStatus: SaveStatus;
+  finishing: boolean;
+  error?: string;
+  isFinished: boolean;
+  friends?: FriendProgress[];
+  // Asks before leaving the room; false means there was nothing to guard.
+  onRequestLeave: (destination?: string) => boolean;
+  onChange: (category: string, value: string) => void;
+  onBus: () => void;
+  onShowResults: () => void;
+};
+
+// The round itself, laid out the way the design draws it: one bar with the
+// clock and the bus button, the letter card, then one card per box.
+export function GameView({
+  letter,
+  roundNumber,
+  remaining,
+  endMode,
+  categories,
+  answers,
+  filled,
+  total,
+  saveStatus,
+  finishing,
+  error,
+  isFinished,
+  friends,
+  onRequestLeave,
+  onChange,
+  onBus,
+  onShowResults,
+}: GameViewProps) {
+  const { t, language } = useLanguage();
+  const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
+
+  // The phone keeps the tab bar on the round too, with the games tab lit, the
+  // way the room and its builder draw it.
+  const tabs = useBottomTabs();
+  const goTab = (key: string) => {
+    const destination = key === "index" ? "/" : key === "games" ? "/games" : "/profile";
+
+    // Inside a room the tab asks first; a player who is not in one just moves.
+    if (!onRequestLeave(destination)) router.navigate(destination);
+  };
+
+  const urgent = remaining <= 10 && !isFinished;
+
+  // The round's own controls. On the phone they are the bar, with the clock
+  // holding its middle; on the web the site's bar is the only bar, so they sit
+  // as a row under it. There is no way out of a live round in the bar: the
+  // player is in the round, and the tabs are the way off the screen.
+  const roundPill = (
+    <View
+      style={{
+        paddingHorizontal: spacing.sm,
+        paddingVertical: 4,
+        borderRadius: radius.full,
+        backgroundColor: colors.containerLow,
+      }}
+    >
+      <AppText variant='labelSm' tone='muted' numberOfLines={1}>
+        {t("roundNumber", { number: roundNumber })}
+      </AppText>
+    </View>
+  );
+
+  const clockPill =
+    endMode !== "bus" ? (
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 4,
+          paddingHorizontal: 8,
+          paddingVertical: 4,
+          borderRadius: radius.full,
+          backgroundColor: urgent ? colors.errorContainer : colors.gold,
+        }}
+      >
+        <AppText
+          variant='monoMd'
+          align='center'
+          numberOfLines={1}
+          style={{ color: urgent ? colors.error : "#221A06" }}
+        >
+          {formatTime(remaining)}
+        </AppText>
+        <Icon name='timer' size={14} color={urgent ? colors.error : "#221A06"} />
+      </View>
+    ) : null;
+
+  const busButton = !isFinished ? (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={t("busCompleteButton")}
+      onPress={onBus}
+      disabled={finishing}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: 6,
+        borderRadius: radius.md,
+        backgroundColor: colors.secondary,
+        opacity: finishing ? 0.6 : pressed ? 0.9 : 1,
+      })}
+    >
+      <Icon name='directions-bus' size={16} color={colors.onPrimary} />
+      <AppText variant='labelMd' tone='onPrimary' numberOfLines={1}>
+        {t("busCompleteButton")}
+      </AppText>
+    </Pressable>
+  ) : null;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Screen scroll edges={["top", "bottom"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {isDesktop ? null : (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.xs,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: spacing.xs,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.outlineVariant,
+              backgroundColor: colors.containerLowest,
+            }}
+          >
+            {roundPill}
+            <View style={{ flex: 1 }} />
+            {busButton}
+            {/* The clock holds the middle of the bar whatever the two ends
+                carry, so it is laid over the row instead of being pushed
+                around by them. */}
+            <View
+              pointerEvents='none'
+              style={{
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {clockPill}
+            </View>
+          </View>
+        )}
+
+        {isDesktop ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+              paddingTop: spacing.md,
+            }}
+          >
+            {roundPill}
+            <View style={{ flex: 1 }} />
+            {clockPill}
+            {busButton}
+          </View>
+        ) : null}
+      <View
+        style={{
+          padding: spacing.md,
+          gap: spacing.md,
+          ...(isDesktop ? { flexDirection: "row", alignItems: "flex-start" } : null),
+        }}
+      >
+        {friends && friends.length > 0 ? (
+          <Card style={isDesktop ? { flex: 0.7, gap: spacing.sm } : { gap: spacing.sm }}>
+            <AppText variant='titleMd'>{t("friendsProgress")}</AppText>
+
+            {friends.map((friend) => (
+              <View
+                key={friend.userId}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: spacing.sm,
+                  paddingHorizontal: spacing.sm,
+                  paddingVertical: isDesktop ? spacing.sm : 6,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: colors.outlineVariant,
+                }}
+              >
+                <AppText variant='labelMd' numberOfLines={1} style={{ flex: 1 }}>
+                  {friend.name}
+                </AppText>
+                <AppText variant='monoMd' tone='muted'>
+                  {`${friend.filled}/${total}`}
+                </AppText>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        <View style={{ flex: isDesktop ? 1.3 : 1, gap: spacing.md }}>
+        <Card style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: radius.md,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.primary,
+              }}
+            >
+              <AppText variant='headlineLg' tone='onPrimary' align='center'>
+                {letter}
+              </AppText>
+            </View>
+
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant='labelSm' tone='primary'>
+                {t("currentLetter")}
+              </AppText>
+              <AppText variant='titleLg'>
+                {letterHeading(letter, language)}
+              </AppText>
+            </View>
+
+            <View style={{ alignItems: "center", gap: 2 }}>
+              <Badge
+                label={`${filled}/${total}`}
+                tone={filled >= total ? "success" : "primary"}
+              />
+              <AppText variant='labelSm' tone='muted'>
+                {t("completed")}
+              </AppText>
+            </View>
+          </View>
+        </Card>
+
+        <View
+          style={
+            isDesktop
+              ? { flexDirection: "row", flexWrap: "wrap", gap: spacing.md }
+              : { gap: spacing.md }
+          }
+        >
+        {categories.map((category) => {
+          const value = answers[category.id] ?? "";
+          const done = value.trim().length > 0;
+
+          return (
+            <Card
+              key={category.id}
+              style={{
+                gap: spacing.sm,
+                borderColor: done ? colors.outlineVariant : colors.primary,
+                ...(isDesktop ? { width: "48%" } : null),
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <AppText variant='labelMd' style={{ color: done ? colors.onSurface : colors.primary }}>
+                  {category.label}
+                </AppText>
+
+                {done ? (
+                  <Icon name='check-circle' size={18} color={colors.success} />
+                ) : (
+                  <AppText variant='labelSm' tone='primary'>
+                    {t("required")}
+                  </AppText>
+                )}
+              </View>
+
+              <TextInput
+                value={value}
+                onChangeText={(next) => onChange(category.id, next)}
+                placeholder={t("placeAnswer", { category: category.label, letter })}
+                placeholderTextColor={colors.onSurfaceVariant}
+                editable={!isFinished}
+                style={{
+                  height: 44,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: done ? colors.outlineVariant : colors.primary,
+                  backgroundColor: colors.containerLow,
+                  color: colors.onSurface,
+                  textAlign: "auto",
+                  fontSize: 16,
+                }}
+              />
+            </Card>
+          );
+        })}
+
+        {isDesktop ? (
+          <Card style={{ gap: 2, width: "48%" }}>
+            <AppText variant='labelMd'>{t("pointsSplitTitle")}</AppText>
+            <AppText variant='labelSm' tone='muted'>
+              {t("pointsSplitBody")}
+            </AppText>
+          </Card>
+        ) : null}
+        </View>
+
+        <InlineError message={error} />
+
+        {saveStatus === "saving" || saveStatus === "error" ? (
+          <AppText variant='labelSm' tone={saveStatus === "error" ? "error" : "muted"} align='center'>
+            {saveStatus === "error" ? t("saveFailed") : t("saving")}
+          </AppText>
+        ) : null}
+
+        {isFinished ? (
+          <Card style={{ gap: spacing.sm, alignItems: "center" }}>
+            <Icon name='directions-bus' size={28} tone='accent' />
+            <AppText variant='titleMd' align='center'>
+              {t("roundStopped")}
+            </AppText>
+            <AppText variant='bodyMd' tone='muted' align='center'>
+              {t("collectingAnswers")}
+            </AppText>
+            <Button label={t("showResults")} variant='secondary' onPress={onShowResults} />
+          </Card>
+        ) : null}
+        </View>
+      </View>
+      </Screen>
+      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+    </View>
+  );
+}
+
+function formatTime(seconds: number) {
+  const safe = Math.max(0, seconds);
+  const minutes = Math.floor(safe / 60);
+  const rest = safe % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+}

@@ -1,0 +1,409 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, TextInput, useWindowDimensions, View } from "react-native";
+
+import { useJoinRoom } from "@/features/joinRoom/useJoinRoom";
+import { useAvatar } from "@/lib/avatar";
+import { formatRoomCode } from "@/lib/roomCode";
+import { useAuth } from "@/providers/AuthProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { useTheme } from "@/theme/ThemeProvider";
+import { AppText } from "@/ui/AppText";
+import { Avatar } from "@/ui/Avatar";
+import { LogoBadge } from "@/ui/Button";
+import { DesktopNav } from "@/ui/DesktopNav";
+import { Icon, type IconName } from "@/ui/Icon";
+import { PlayerMenu } from "@/ui/PlayerMenu";
+
+// The app bar. It is the same bar on every tab: the brand with its tagline, the
+// nav track, the join field, the way into a new room, and the player. On the
+// phone it keeps only the brand and the player, because the bottom bar carries
+// the nav and the join field sits in the page.
+export function AppHeaderView({
+  playerName,
+  avatarKey,
+  code,
+  joining,
+  onChangeCode,
+  onJoin,
+  onClearError,
+  onCreateRoom,
+  languageLabel,
+  onToggleLanguage,
+  onToggleTheme,
+  onOpenProfile,
+  onSignOut,
+}: {
+  playerName: string;
+  avatarKey?: string | null;
+  code: string;
+  joining: boolean;
+  onChangeCode: (value: string) => void;
+  onJoin: () => void;
+  onClearError: () => void;
+  onCreateRoom: () => void;
+  languageLabel: string;
+  onToggleLanguage: () => void;
+  onToggleTheme: () => void;
+  onOpenProfile: () => void;
+  onSignOut: () => void;
+}) {
+  const { t } = useLanguage();
+  const { colors, isDark } = useTheme();
+  const isDesktop = useIsDesktop();
+  const { width } = useWindowDimensions();
+  // The tagline under the app name and the player's name need real room; below
+  // those widths they drop out so the bar still holds on a single line.
+  const showTagline = width >= 1240;
+  const showPlayerName = width >= 1120;
+  const compact = width < 1120;
+
+  const { user } = useAuth();
+  // Signed in means there is a session, a guest's included: a guest came in
+  // through the sign-in card and can play. With no session the page only shows
+  // the games, so the room controls are not drawn at all and the bar's last slot
+  // is the way into the sign-in card.
+  const signedIn = Boolean(user);
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: compact ? spacing.sm : 12,
+        paddingHorizontal: isDesktop ? spacing.xl : spacing.md,
+        paddingVertical: isDesktop ? spacing.md : spacing.sm,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.outlineVariant,
+        backgroundColor: colors.containerLowest,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <LogoBadge size={40} />
+        <View>
+          <AppText variant='titleLg' numberOfLines={1}>
+            {t("appName")}
+          </AppText>
+          {showTagline ? (
+            <AppText variant='labelSm' tone='muted' numberOfLines={1}>
+              {`${t("tagline")} • ${t("appNameLatin")}`}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
+
+      <View style={{ flex: 1, minWidth: spacing.sm }} />
+
+      {isDesktop ? <DesktopNav /> : null}
+
+      {isDesktop ? <View style={{ flex: 1, minWidth: spacing.sm }} /> : null}
+
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: compact ? spacing.sm : 12,
+        }}
+      >
+        {isDesktop && signedIn ? (
+          <JoinInline
+            code={code}
+            joining={joining}
+            onChangeCode={onChangeCode}
+            onJoin={onJoin}
+            onClearError={onClearError}
+          />
+        ) : null}
+        {isDesktop && signedIn ? <CreateRoomPill onPress={onCreateRoom} /> : null}
+
+        {/* The phone bar carries the player and nothing else while there is a
+            player: their switches live on the account page. A visitor has no
+            account page, so the two switches ride in the bar instead. */}
+        {isDesktop || !signedIn ? (
+          <HeaderCircle
+            icon={isDark ? "light-mode" : "dark-mode"}
+            label='theme'
+            onPress={onToggleTheme}
+          />
+        ) : null}
+
+        {isDesktop || !signedIn ? (
+          <LangCircle label={languageLabel} onPress={onToggleLanguage} />
+        ) : null}
+
+        {isDesktop ? (
+          signedIn ? (
+            <PlayerMenu
+              playerName={playerName}
+              avatarKey={avatarKey}
+              showName={showPlayerName}
+              onOpenProfile={onOpenProfile}
+              onSignOut={onSignOut}
+            />
+          ) : (
+            <SignInPill onPress={() => router.push("/(auth)/login")} />
+          )
+        ) : signedIn ? (
+          // The phone has no menu: the player is a straight way into the account
+          // page, so no chevron that would promise one.
+          <Pressable
+            accessibilityRole='button'
+            accessibilityLabel={playerName}
+            onPress={onOpenProfile}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.xs,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: 4,
+              borderRadius: radius.full,
+              backgroundColor: colors.container,
+            }}
+          >
+            <Avatar avatarKey={avatarKey} size={28} />
+            <AppText variant='labelMd' numberOfLines={1} style={{ maxWidth: 90 }}>
+              {playerName}
+            </AppText>
+          </Pressable>
+        ) : (
+          <SignInPill compact onPress={() => router.push("/(auth)/login")} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+// The bar wired to the app's own state, for the screens that do not carry it
+// themselves.
+export function AppHeader() {
+  const { displayName, signOut } = useAuth();
+  const { avatarKey } = useAvatar();
+  const { t, language, toggleLanguage } = useLanguage();
+  const { toggleScheme } = useTheme();
+  const { code, loading, error, changeCode, clearError, handleJoinRoom } = useJoinRoom();
+
+  return (
+    <AppHeaderView
+      playerName={displayName ?? t("player")}
+      avatarKey={avatarKey}
+      code={code}
+      joining={loading}
+      onChangeCode={changeCode}
+      onJoin={() => void handleJoinRoom()}
+      onClearError={clearError}
+      onCreateRoom={() => router.push("/create-room")}
+      languageLabel={language === "ar" ? "EN" : "عربي"}
+      onToggleLanguage={toggleLanguage}
+      onToggleTheme={toggleScheme}
+      onOpenProfile={() => router.push("/profile")}
+      onSignOut={() => {
+        void signOut().then(() => router.replace("/(tabs)"));
+      }}
+    />
+  );
+}
+
+// A round icon button in the bar, on the bar's own surface.
+function HeaderCircle({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: radius.full,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.container,
+      }}
+    >
+      <Icon name={icon} size={20} />
+    </Pressable>
+  );
+}
+
+// The language switch: the language you would switch to, inside a ring.
+function LangCircle({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: radius.full,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.containerLowest,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <AppText variant='labelMd'>{label}</AppText>
+    </Pressable>
+  );
+}
+
+// The header version of the join controls: the code field and its button on one
+// line, the way the reference draws them in the top bar.
+function JoinInline({
+  code,
+  joining,
+  onChangeCode,
+  onJoin,
+  onClearError,
+}: {
+  code: string;
+  joining: boolean;
+  onChangeCode: (value: string) => void;
+  onJoin: () => void;
+  onClearError: () => void;
+}) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <View
+        style={{
+          alignItems: "center",
+          justifyContent: "center",
+          width: width < 1120 ? 124 : 140,
+          height: 40,
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: focused ? colors.primary : colors.outlineVariant,
+          backgroundColor: colors.containerLow,
+        }}
+      >
+        <TextInput
+          value={code}
+          onChangeText={onChangeCode}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onClearError();
+          }}
+          placeholder={formatRoomCode("JMA482")}
+          placeholderTextColor={colors.onSurfaceVariant}
+          autoCapitalize='characters'
+          autoCorrect={false}
+          maxLength={6}
+          style={{
+            width: "100%",
+            color: colors.onSurface,
+            textAlign: "center",
+            fontFamily: "JetBrainsMono_600SemiBold",
+            fontSize: 13,
+            letterSpacing: 1,
+            paddingVertical: 0,
+          }}
+        />
+      </View>
+
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={t("join")}
+        onPress={joining ? undefined : onJoin}
+        disabled={joining}
+        style={{
+          height: 40,
+          paddingHorizontal: spacing.md,
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          backgroundColor: colors.containerLowest,
+          alignItems: "center",
+          justifyContent: "center",
+          opacity: joining ? 0.6 : 1,
+        }}
+      >
+        {joining ? (
+          <ActivityIndicator size='small' color={colors.accentText} />
+        ) : (
+          <AppText variant='labelLg' tone='accent' numberOfLines={1}>
+            {t("join")}
+          </AppText>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+// The header's own way into a new room, next to the join field.
+function CreateRoomPill({ onPress }: { onPress: () => void }) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={t("createRoomCta")}
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height: 40,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.full,
+        backgroundColor: colors.primary,
+      }}
+    >
+      <AppText variant='labelLg' tone='onPrimary' numberOfLines={1}>
+        {t("createRoomCta")}
+      </AppText>
+      <Icon name='add-circle' size={18} tone='onPrimary' />
+    </Pressable>
+  );
+}
+
+// The way into an account, in the slot the player's own button takes once they
+// have one.
+function SignInPill({ onPress, compact }: { onPress: () => void; compact?: boolean }) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={t("signIn")}
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height: compact ? 36 : 40,
+        paddingHorizontal: compact ? spacing.sm : spacing.md,
+        borderRadius: radius.full,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.containerLow,
+      }}
+    >
+      <Icon name='person' size={18} tone='primary' />
+      <AppText variant='labelLg' numberOfLines={1}>
+        {t("signIn")}
+      </AppText>
+    </Pressable>
+  );
+}

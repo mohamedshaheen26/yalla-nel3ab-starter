@@ -31,8 +31,12 @@ begin
     raise exception 'Room not found';
   end if;
 
-  if v_room_status <> 'waiting' then
-    raise exception 'Room is not waiting';
+  -- A player marks himself ready in the lobby and again between rounds. The
+  -- room stays 'playing' for the whole match, so a ready change is refused only
+  -- once the room is over. Without this a player - the host included - could
+  -- never get ready again after the first round.
+  if v_room_status not in ('waiting', 'playing') then
+    raise exception 'Room is closed';
   end if;
 
   update public.room_players rp

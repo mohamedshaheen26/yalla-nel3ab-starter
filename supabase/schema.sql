@@ -9,17 +9,39 @@ create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'Player',
   avatar_url text,
+  -- One of the app's four avatar keys, the one the player picked.
+  avatar_key text,
   preferred_language text not null default 'ar' check (preferred_language in ('ar', 'en')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+-- One of the four avatars, picked from the id, so an account always gets the
+-- same one and no profile shows an empty circle.
+create or replace function public.default_avatar_key(p_id uuid)
+returns text language sql immutable
+as $$
+  select 'avatar-' || (1 + (abs(hashtext(p_id::text)::bigint) % 4));
+$$;
+
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', case when new.is_anonymous then 'Guest' else split_part(coalesce(new.email, 'Player'), '@', 1) end));
+  insert into public.profiles (id, display_name, avatar_key, avatar_url)
+  values (
+    new.id,
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'display_name', ''),
+      nullif(new.raw_user_meta_data ->> 'full_name', ''),
+      nullif(new.raw_user_meta_data ->> 'name', ''),
+      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+      'Guest'
+    ),
+    public.default_avatar_key(new.id),
+    nullif(new.raw_user_meta_data ->> 'avatar_url', '')
+  )
+  on conflict (id) do nothing;
   return new;
 end;
 $$;
@@ -171,6 +193,8 @@ create policy "Profiles readable by authenticated users" on public.profiles
 for select to authenticated using (true);
 create policy "Users update own profile" on public.profiles
 for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
+create policy "Users insert own profile" on public.profiles
+for insert to authenticated with check (id = (select auth.uid()));
 
 create policy "Members can read rooms" on public.rooms
 for select to authenticated using (public.is_room_member(id) or (status = 'waiting' and is_private = false));
@@ -203,7 +227,8 @@ grant execute on function public.create_room(public.game_type, int) to authentic
 grant execute on function public.join_room(text) to authenticated;
 grant execute on function public.is_room_member(uuid) to authenticated;
 grant select on public.profiles, public.rooms, public.room_players, public.game_sessions, public.game_rounds, public.player_answers to authenticated;
-grant update (display_name, avatar_url, preferred_language, updated_at) on public.profiles to authenticated;
+grant update (display_name, avatar_url, avatar_key, preferred_language, updated_at) on public.profiles to authenticated;
+grant insert (id, display_name, avatar_key) on public.profiles to authenticated;
 grant insert on public.player_answers to authenticated;
 
 -- IMPORTANT: Scores and game-state transitions are intentionally not writable by clients.

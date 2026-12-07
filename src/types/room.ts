@@ -1,3 +1,5 @@
+import type { RoomCategory } from "./bus";
+
 export type GameType =
   | "bus_complete"
   | "spy"
@@ -21,6 +23,8 @@ export type RoomPlayer = {
   is_host: boolean;
   is_ready: boolean;
   joined_at: string;
+  // The avatar the player picked, read from their profile when the room loads.
+  avatar_key?: string | null;
 };
 
 export type Room = {
@@ -35,6 +39,15 @@ export type Room = {
   round_end_mode?: RoundEndMode | null;
   // Missing until the room_round_categories.sql migration is run.
   round_categories?: RoomCategoryId[] | null;
+  // Missing until the room_custom_categories.sql migration is run.
+  custom_categories?: RoomCategory[] | null;
+  // Missing until the room_round_duration.sql migration is run.
+  round_duration_seconds?: number | null;
+  // Missing until the room_rounds_per_match.sql migration is run. 0 = no limit.
+  rounds_per_match?: number | null;
+  // Missing until the close_room.sql migration is run. Set when the host closes
+  // the room, which sends every player home.
+  closed_at?: string | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;

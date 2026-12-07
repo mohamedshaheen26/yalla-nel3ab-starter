@@ -13,6 +13,14 @@ export type BusCategory = {
   readonly label: string;
 };
 
+// A category a round is played with. The eight built-in ones have their own id
+// type; a category the host typed himself carries a slug of its own, so the two
+// share this shape.
+export type RoomCategory = {
+  readonly id: string;
+  readonly label: string;
+};
+
 // Answers are keyed by category id; a round only carries the categories the
 // room picked.
 export type BusAnswers = Record<string, string>;
@@ -23,7 +31,7 @@ export type BusRound = {
   round_number: number;
   payload: {
     letter: string;
-    categories: BusCategory[];
+    categories: RoomCategory[];
     duration_seconds: number;
     state: "active" | "finished";
   };
@@ -35,6 +43,8 @@ export type BusRound = {
 export type BusPlayerResult = {
   userId: string;
   displayName: string;
+  // The avatar the player picked, read from their profile with the results.
+  avatarKey?: string | null;
   answers: Record<string, string>;
   score: number;
   categoryScores: Record<string, number>;

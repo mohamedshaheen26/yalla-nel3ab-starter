@@ -1,27 +1,104 @@
-import { ScrollView, Text } from "react-native";
+import { router } from "expo-router";
 
+import { ART } from "@/constants/art";
+import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
-
-import { GameCard } from "./components/GameCard";
-import { GAMES } from "./games";
-import { styles } from "./games.styles";
+import { spacing } from "@/theme";
+import { AppText } from "@/ui/AppText";
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Badge } from "@/ui/Chip";
+import { Icon } from "@/ui/Icon";
+import { Screen, Section } from "@/ui/Screen";
+import { AppHeader } from "@/ui/AppHeader";
+import { Image, View } from "react-native";
 
 export function GamesScreen() {
   const { t } = useLanguage();
+  // A visitor with no session only looks: the way to a room is the sign-in card.
+  const { user } = useAuth();
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>{t("gamesLibrary")}</Text>
+    <Screen scroll edges={["top"]} bleedTop={<AppHeader />}>
+      <View style={{ padding: spacing.md, gap: spacing.lg }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant='headlineMd'>{t("gamesLibrary")}</AppText>
+          <AppText variant='bodyMd' tone='muted'>
+            {t("chooseGame")}
+          </AppText>
+        </View>
 
-      {GAMES.map((game) => (
-        <GameCard
-          key={game.title}
-          game={game}
-          title={t(game.title)}
-          desc={t(game.desc)}
-          badge={t("soon")}
+        <Card padded={false} raised style={{ overflow: "hidden" }}>
+          <Image source={ART.busHero} style={{ width: "100%", aspectRatio: 512 / 286 }} resizeMode='cover' />
+          <View style={{ padding: spacing.md, gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <Badge label={t("firstGameAvailable")} tone='success' />
+              <AppText variant='labelMd' tone='muted'>
+                {t("playersOnline")}
+              </AppText>
+            </View>
+            <AppText variant='headlineMd'>{t("busComplete")}</AppText>
+            <AppText variant='bodyMd' tone='muted'>
+              {t("busHeroDesc")}
+            </AppText>
+            {user ? (
+              <Button
+                label={t("startRoomWithFriends")}
+                icon='play-arrow'
+                onPress={() => router.push("/create-room")}
+              />
+            ) : null}
+          </View>
+        </Card>
+
+        <Section title={t("moreGamesComing")}>
+          <ComingRow
+            art={ART.cardLetters}
+            title={t("letterChallenge")}
+            desc={t("letterChallengeDesc")}
+            icon='text-fields'
+          />
+          <ComingRow art={ART.cardTrivia} title={t("trivia")} desc={t("triviaDescLong")} icon='lightbulb-outline' />
+          <ComingRow art={ART.cardDraw} title={t("drawGuess")} desc={t("drawDescLong")} icon='brush' />
+        </Section>
+      </View>
+    </Screen>
+  );
+}
+
+function ComingRow({
+  art,
+  title,
+  desc,
+  icon,
+}: {
+  art: number;
+  title: string;
+  desc: string;
+  icon: Parameters<typeof Icon>[0]["name"];
+}) {
+  const { t } = useLanguage();
+
+  return (
+    <Card padded={false} style={{ overflow: "hidden" }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Image
+          source={art}
+          style={{ width: 96, height: 96 }}
+          resizeMode='cover'
+          accessibilityLabel={title}
         />
-      ))}
-    </ScrollView>
+        <View style={{ flex: 1, padding: spacing.md, gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+            <Icon name={icon} size={16} tone='muted' />
+            <Badge label={t("soon")} tone='muted' />
+          </View>
+          <AppText variant='titleMd'>{title}</AppText>
+          <AppText variant='bodyMd' tone='muted' numberOfLines={2}>
+            {desc}
+          </AppText>
+        </View>
+      </View>
+    </Card>
   );
 }

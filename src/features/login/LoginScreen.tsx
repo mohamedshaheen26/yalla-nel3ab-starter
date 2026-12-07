@@ -1,53 +1,73 @@
-import { useLanguage } from "@/providers/LanguageProvider";
-import { colors } from "@/theme";
-import { Link } from "expo-router";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import { Pressable } from "react-native";
 
-import { styles } from "./login.styles";
+import { AuthCard } from "@/features/auth/AuthCard";
+import { AuthField } from "@/features/auth/AuthField";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { AppText } from "@/ui/AppText";
+import { Button } from "@/ui/Button";
+import { InlineError } from "@/ui/InlineError";
+
 import { useCredentialsForm } from "./useCredentialsForm";
 
+// The sign-in card from the design: the address and the password, then Google,
+// then the quick way in as a guest, and the way to a new account at the foot.
 export function LoginScreen() {
   const { t } = useLanguage();
-  const { email, password, busy, setEmail, setPassword, submit } =
+  const { email, password, busy, error, notice, setEmail, setPassword, submit } =
     useCredentialsForm();
 
   return (
-    <View style={styles.container}>
-      <Link href='/(auth)' style={styles.back}>
-        ‹ {t("back")}
-      </Link>
-      <Text style={styles.title}>{t("account")}</Text>
-      <TextInput
-        style={styles.input}
-        placeholder={t("email")}
-        placeholderTextColor={colors.muted}
-        autoCapitalize='none'
-        keyboardType='email-address'
+    <AuthCard
+      icon='login'
+      title={t("loginTitle")}
+      subtitle={t("loginSubtitle")}
+      onGoogle={() => void submit("google")}
+      onGuest={() => void submit("guest")}
+      footerText={t("noAccountYet")}
+      footerAction={t("createAccountLink")}
+      onFooterAction={() => router.push("/(auth)/signup")}
+    >
+      <AuthField
+        label={t("emailOrUsername")}
         value={email}
         onChangeText={setEmail}
+        placeholder={t("emailPlaceholder")}
+        icon='mail'
+        latin
+        email
       />
-      <TextInput
-        style={styles.input}
-        placeholder={t("password")}
-        placeholderTextColor={colors.muted}
-        secureTextEntry
+
+      <AuthField
+        label={t("password")}
         value={password}
         onChangeText={setPassword}
+        placeholder='••••••••'
+        icon='lock'
+        latin
+        secure
+        labelAccessory={
+          <Pressable
+            accessibilityRole='button'
+            accessibilityLabel={t("forgotPassword")}
+            onPress={() => router.push("/(auth)/forgot")}
+          >
+            <AppText variant='labelMd' tone='accent'>
+              {t("forgotPassword")}
+            </AppText>
+          </Pressable>
+        }
       />
-      <Pressable
-        style={styles.primary}
-        disabled={busy}
-        onPress={() => submit("login")}
-      >
-        <Text style={styles.primaryText}>{t("login")}</Text>
-      </Pressable>
-      <Pressable
-        style={styles.secondary}
-        disabled={busy}
-        onPress={() => submit("signup")}
-      >
-        <Text style={styles.secondaryText}>{t("createAccount")}</Text>
-      </Pressable>
-    </View>
+
+      <InlineError message={error} />
+
+      {notice ? (
+        <AppText variant='labelMd' tone='success'>
+          {notice}
+        </AppText>
+      ) : null}
+
+      <Button label={t("signIn")} loading={busy} onPress={() => void submit("login")} />
+    </AuthCard>
   );
 }

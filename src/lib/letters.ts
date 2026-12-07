@@ -39,3 +39,44 @@ export function pickUnusedLetter(
 
   return letters[index];
 }
+
+// The round's letter written the way the design writes it ("حرف الحاء (ح)")
+// instead of showing the bare character.
+const LETTER_NAMES: Record<string, string> = {
+  ا: "الألف",
+  ب: "الباء",
+  ت: "التاء",
+  ث: "الثاء",
+  ج: "الجيم",
+  ح: "الحاء",
+  خ: "الخاء",
+  د: "الدال",
+  ذ: "الذال",
+  ر: "الراء",
+  ز: "الزاي",
+  س: "السين",
+  ش: "الشين",
+  ص: "الصاد",
+  ض: "الضاد",
+  ط: "الطاء",
+  ظ: "الظاء",
+  ع: "العين",
+  غ: "الغين",
+  ف: "الفاء",
+  ق: "القاف",
+  ك: "الكاف",
+  ل: "اللام",
+  م: "الميم",
+  ن: "النون",
+  ه: "الهاء",
+  و: "الواو",
+  ي: "الياء",
+};
+
+export function letterHeading(letter: string, language: "ar" | "en") {
+  if (language === "en") return `Letter ${letter}`;
+
+  const name = LETTER_NAMES[normalizeLetter(letter)];
+
+  return name ? `حرف ${name} (${letter})` : `حرف ${letter}`;
+}

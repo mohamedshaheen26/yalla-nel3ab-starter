@@ -1,18 +1,19 @@
 import { BUS_CATEGORIES } from "@/constants/busCategories";
 import {
-  categoriesFor,
+  builtInCategories,
   categoriesFromPayload,
-  normalizeCategoryIds,
+  roomCategories,
 } from "@/lib/categories";
 import { pickUnusedLetter } from "@/lib/letters";
+import { avatarKeysFor } from "@/lib/playerAvatars";
 import { isRoundEndMode } from "@/lib/roundEndMode";
 import { supabase } from "@/lib/supabase";
 import type {
   BusAnswers,
-  BusCategory,
   BusPlayerResult,
   BusRound,
   BusRoundContext,
+  RoomCategory,
 } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
 
@@ -59,23 +60,40 @@ async function pickLetterForSession(sessionId: string): Promise<string> {
   return pickUnusedLetter(used, used[used.length - 1]);
 }
 
-// The categories this room plays with. Falls back to all of them when the room
-// predates the setting or the column is not there yet.
-async function getRoomCategories(roomId: string): Promise<BusCategory[]> {
-  try {
+// The categories this room plays with: the built-in ones it picked plus the
+// host's own. Each column is asked for on its own so a database that has not run
+// one of the migrations still returns the rest instead of nothing.
+async function getRoomCategories(roomId: string): Promise<RoomCategory[]> {
+  const read = async (columns: string) => {
     const { data, error } = await supabase
       .from("rooms")
-      .select("round_categories")
+      .select(columns)
       .eq("id", roomId)
       .single();
 
     if (error) throw error;
 
-    return categoriesFor(normalizeCategoryIds(data?.round_categories));
-  } catch (err) {
-    console.warn("Could not read the room categories:", err);
+    return data as {
+      round_categories?: unknown;
+      custom_categories?: unknown;
+    } | null;
+  };
 
-    return [...BUS_CATEGORIES];
+  try {
+    const room = await read("round_categories, custom_categories");
+
+    return roomCategories(room?.round_categories, room?.custom_categories);
+  } catch {
+    // No custom_categories column yet: fall back to the picked built-in ones.
+    try {
+      const room = await read("round_categories");
+
+      return roomCategories(room?.round_categories, []);
+    } catch (err) {
+      console.warn("Could not read the room categories:", err);
+
+      return builtInCategories();
+    }
   }
 }
 
@@ -94,7 +112,7 @@ async function getRoomIdForSession(sessionId: string): Promise<string | null> {
 // The categories a round was played with, taken from the round itself.
 export async function getBusRoundCategories(
   roundId: string,
-): Promise<BusCategory[]> {
+): Promise<RoomCategory[]> {
   const { data, error } = await supabase
     .from("game_rounds")
     .select("payload")
@@ -383,6 +401,8 @@ export async function getBusRoundResults(
     }
   });
 
+  const avatars = await avatarKeysFor(roster.map((player) => player.userId));
+
   return roster
     .map((player) => {
       const answer = answersMap.get(player.userId);
@@ -390,6 +410,7 @@ export async function getBusRoundResults(
       return {
         userId: player.userId,
         displayName: player.displayName,
+        avatarKey: avatars.get(player.userId) ?? null,
         answers: (answer?.answer_payload as Record<string, string>) ?? {},
         score: answer?.score ?? 0,
         categoryScores:

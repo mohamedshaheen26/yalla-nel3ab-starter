@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import Toast from "react-native-toast-message";
 
 import { EMPTY_ANSWERS } from "@/constants/answers";
 import { categoriesFromPayload } from "@/lib/categories";
@@ -17,6 +16,7 @@ export function useBusRound(id: string) {
   const [round, setRound] = useState<BusRound | null>(null);
   const [answers, setAnswers] = useState<BusAnswers>(EMPTY_ANSWERS);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   // How this room ends a round: by the timer, by the bus button, or both.
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const answersRef = useRef<BusAnswers>(EMPTY_ANSWERS);
@@ -38,12 +38,13 @@ export function useBusRound(id: string) {
       answersRef.current = nextAnswers;
       setAnswers(nextAnswers);
       setRound(result);
-    } catch (error) {
-      Toast.show({
-        type: "error",
-        text1: "تعذر تحميل الجولة",
-        text2: error instanceof Error ? error.message : undefined,
-      });
+      setError("");
+    } catch (err) {
+      setError(
+        err && typeof err === "object" && "message" in err
+          ? String((err as { message?: unknown }).message ?? "")
+          : "تعذر تحميل الجولة",
+      );
     } finally {
       setLoading(false);
     }
@@ -71,5 +72,5 @@ export function useBusRound(id: string) {
     };
   }, [id]);
 
-  return { round, answers, setAnswers, answersRef, loading, endMode, loadRound };
+  return { round, answers, setAnswers, answersRef, loading, error, endMode, loadRound };
 }

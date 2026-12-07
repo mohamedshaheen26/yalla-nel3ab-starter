@@ -1,20 +1,36 @@
+import { router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+
 import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+  customCategoryId,
+  normalizeCategoryIds,
+  normalizeCustomCategories,
+} from "@/lib/categories";
+import { setFlashMessage } from "@/lib/flash";
+import { useAuth } from "@/providers/AuthProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { useLeaveGuard } from "@/lib/useLeaveGuard";
+import { useTheme } from "@/theme/ThemeProvider";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
+import {
+  setRoomCustomCategories,
+  setRoomRoundCategories,
+  setRoomRoundDuration,
+  setRoomRoundsPerMatch,
+  setRoomRoundEndMode,
+} from "@/services/rooms";
+import type { RoomCategory } from "@/types/bus";
+import type { RoundEndMode } from "@/types/room";
+import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
 
-import { colors } from "@/theme";
-
-import { PlayersSection } from "./components/PlayersSection";
-import { RoomActions } from "./components/RoomActions";
-import { RoomCard } from "./components/RoomCard";
-import { styles } from "./room.styles";
+import { RoomView } from "./RoomView";
 import { useRoom } from "./useRoom";
 
+const noop = () => {};
+
 export function RoomScreen() {
+  const { t } = useLanguage();
+  const { loading: authLoading } = useAuth();
   const {
     user,
     room,
@@ -22,67 +38,357 @@ export function RoomScreen() {
     loading,
     actionLoading,
     error,
+    kicked,
     currentPlayer,
     isHost,
     allReady,
-    gameName,
     loadRoom,
     handleToggleReady,
     handleStartGame,
     handleStartNextRound,
     handleLeaveRoom,
+    leaveRoomSilently,
     handleKickPlayer,
   } = useRoom();
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size='large' color={colors.primary} />
-        <Text style={styles.muted}>جاري تحميل الغرفة...</Text>
-      </View>
-    );
-  }
+  // A room link opened without a session goes to the sign-in card: the room has
+  // nothing to show a visitor who is not in.
+  useEffect(() => {
+    if (!authLoading && !user) router.replace("/(auth)/login");
+  }, [authLoading, user]);
+
+  const [endMode, setEndMode] = useState<RoundEndMode>("both");
+  const [durationSeconds, setDurationSeconds] = useState(60);
+  // 0 means the room has no limit, which is how rooms played before the
+  // rounds-per-match migration. The stepper starts at 5 for a new room.
+  const [roundsPerMatch, setRoundsPerMatch] = useState(5);
+  const [categoryIds, setCategoryIds] = useState<string[]>(
+    normalizeCategoryIds(null),
+  );
+  const [customCategories, setCustomCategories] = useState<RoomCategory[]>([]);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsError, setSettingsError] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  // Follow the room's stored settings whenever the room changes.
+  useEffect(() => {
+    if (!room) return;
+
+    setEndMode(room.round_end_mode ?? "both");
+    setDurationSeconds(room.round_duration_seconds ?? 60);
+    setRoundsPerMatch(room.rounds_per_match && room.rounds_per_match > 0 ? room.rounds_per_match : 5);
+    setCategoryIds(normalizeCategoryIds(room.round_categories));
+    setCustomCategories(normalizeCustomCategories(room.custom_categories));
+  }, [room]);
+
+  const changeEndMode = useCallback(
+    async (mode: RoundEndMode) => {
+      if (!room || settingsSaving) return;
+
+      const previous = endMode;
+
+      setEndMode(mode);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomRoundEndMode(room.id, mode);
+      } catch (err) {
+        // Put the switch back rather than showing a setting the room does not
+        // actually have.
+        setEndMode(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the round end mode:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, endMode, settingsSaving, t],
+  );
+
+  const changeDuration = useCallback(
+    async (seconds: number) => {
+      if (!room || settingsSaving) return;
+      // When the bus ends the round nothing is timing it, so the round length is
+      // not a setting the room has: it is not written while that mode is on.
+      if (endMode === "bus") return;
+
+      const previous = durationSeconds;
+
+      setDurationSeconds(seconds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomRoundDuration(room.id, seconds);
+      } catch (err) {
+        setDurationSeconds(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the round length:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, endMode, durationSeconds, settingsSaving, t],
+  );
+
+  const changeRounds = useCallback(
+    async (rounds: number) => {
+      if (!room || settingsSaving) return;
+
+      const previous = roundsPerMatch;
+
+      setRoundsPerMatch(rounds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomRoundsPerMatch(room.id, rounds);
+      } catch (err) {
+        setRoundsPerMatch(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the rounds per match:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, roundsPerMatch, settingsSaving, t],
+  );
+
+  const toggleCategory = useCallback(
+    async (id: string) => {
+      if (!room || settingsSaving) return;
+
+      // A round needs at least one category, so the last one stays.
+      if (categoryIds.includes(id) && categoryIds.length === 1) return;
+
+      const next = categoryIds.includes(id)
+        ? categoryIds.filter((categoryId) => categoryId !== id)
+        : [...categoryIds, id];
+
+      const previous = categoryIds;
+
+      setCategoryIds(next);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomRoundCategories(room.id, next);
+      } catch (err) {
+        setCategoryIds(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the round categories:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, categoryIds, settingsSaving, t],
+  );
+
+  // A custom category has to exist on the room before an id can be picked, so
+  // the list is saved first and the picked ids right after it.
+  const addCustomCategory = useCallback(
+    async (label: string) => {
+      if (!room || settingsSaving) return;
+
+      const trimmed = label.trim();
+
+      if (!trimmed) return;
+
+      const taken = [
+        ...BUS_CATEGORIES.map((category) => category.id as string),
+        ...customCategories.map((category) => category.id),
+      ];
+
+      const category: RoomCategory = {
+        id: customCategoryId(trimmed, taken),
+        label: trimmed,
+      };
+
+      const previousCategories = customCategories;
+      const previousIds = categoryIds;
+      const nextCategories = [...customCategories, category];
+      const nextIds = [...categoryIds, category.id];
+
+      setCustomCategories(nextCategories);
+      setCategoryIds(nextIds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomCustomCategories(room.id, nextCategories);
+        await setRoomRoundCategories(room.id, nextIds);
+      } catch (err) {
+        setCustomCategories(previousCategories);
+        setCategoryIds(previousIds);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the custom category:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, categoryIds, customCategories, settingsSaving, t],
+  );
+
+  const removeCustomCategory = useCallback(
+    async (id: string) => {
+      if (!room || settingsSaving) return;
+
+      const previousCategories = customCategories;
+      const previousIds = categoryIds;
+      const nextCategories = customCategories.filter(
+        (category) => category.id !== id,
+      );
+      const remainingIds = categoryIds.filter((categoryId) => categoryId !== id);
+      const nextIds =
+        remainingIds.length > 0 ? remainingIds : [...DEFAULT_BUS_CATEGORY_IDS];
+
+      setCustomCategories(nextCategories);
+      setCategoryIds(nextIds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        // Saving the shorter list drops the id from the room's picks too, so
+        // the order here is what keeps the room consistent.
+        await setRoomCustomCategories(room.id, nextCategories);
+        await setRoomRoundCategories(room.id, nextIds);
+      } catch (err) {
+        setCustomCategories(previousCategories);
+        setCategoryIds(previousIds);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not remove the custom category:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, categoryIds, customCategories, settingsSaving, t],
+  );
+
+  const copyLink = useCallback(async () => {
+    if (!room) return;
+
+    const link = `https://el3abha.app/join/${room.code}`;
+
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(link);
+      }
+    } catch {
+      // Clipboard access can be blocked; the code is on screen either way.
+    }
+
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
+  }, [room]);
+
+  const goHome = useCallback(() => router.replace("/"), []);
+
+  // The host can close the room while a player is still sitting here. The room
+  // row carries closed_at, so the next refresh sends them home with a note.
+  useEffect(() => {
+    if (!room?.closed_at) return;
+
+    setFlashMessage(t("roomClosedByHost"));
+    router.replace("/(tabs)");
+  }, [room?.closed_at, t]);
+
+  // Anything that would take him out of the room asks first; only the dialog's
+  // yes really leaves, which takes him off the roster the others see.
+  const { asking, busy, requestLeave, cancel, confirm } = useLeaveGuard({
+    enabled: Boolean(room) && !kicked && !room?.closed_at,
+    onLeave: leaveRoomSilently,
+  });
+
+  const leaveDialog = (
+    <ConfirmDialog
+      visible={asking}
+      icon='logout'
+      title={t("leaveRoomTitle")}
+      body={t("leaveRoomBody")}
+      confirmLabel={t("leaveRoomYes")}
+      cancelLabel={t("leaveRoomNo")}
+      busy={busy}
+      onConfirm={confirm}
+      onCancel={cancel}
+    />
+  );
 
   if (!room) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error || "الغرفة غير موجودة"}</Text>
-
-        <Pressable style={styles.primaryButton} onPress={loadRoom}>
-          <Text style={styles.primaryText}>إعادة المحاولة</Text>
-        </Pressable>
-      </View>
+      <>
+      <RoomView
+        room={null}
+        players={[]}
+        isHost={false}
+        allReady={false}
+        actionLoading={false}
+        error={loading ? t("loadingRoom") : error || t("roomMissing")}
+        kicked={kicked}
+        endMode={endMode}
+        durationSeconds={durationSeconds}
+        roundsPerMatch={roundsPerMatch}
+        categoryIds={categoryIds}
+        customCategories={customCategories}
+        settingsSaving={false}
+        linkCopied={false}
+        onChangeEndMode={noop}
+        onChangeDuration={noop}
+        onChangeRounds={noop}
+        onToggleCategory={noop}
+        onAddCustomCategory={noop}
+        onRemoveCustomCategory={noop}
+        onToggleReady={noop}
+        onStartGame={noop}
+        onStartNextRound={noop}
+        onLeave={goHome}
+        onRequestLeave={requestLeave}
+        onKick={noop}
+        onRefresh={loadRoom}
+        onCopyLink={noop}
+        onBackHome={goHome}
+      />
+      {leaveDialog}
+      </>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>غرفة اللعب</Text>
-
-      <RoomCard room={room} playerCount={players.length} gameName={gameName} />
-
-      <PlayersSection
-        players={players}
-        currentUserId={user?.id}
-        isHost={isHost}
-        actionLoading={actionLoading}
-        onRefresh={loadRoom}
-        onKick={handleKickPlayer}
-      />
-
-      <RoomActions
-        room={room}
-        currentPlayer={currentPlayer}
-        isHost={isHost}
-        allReady={allReady}
-        actionLoading={actionLoading}
-        onToggleReady={handleToggleReady}
-        onStartGame={handleStartGame}
-        onStartNextRound={handleStartNextRound}
-        onLeave={handleLeaveRoom}
-      />
-
-      {error !== "" && <Text style={styles.error}>{error}</Text>}
-    </ScrollView>
+    <>
+    <RoomView
+      room={room}
+      players={players}
+      currentUserId={user?.id}
+      isHost={isHost}
+      currentPlayer={currentPlayer}
+      allReady={allReady}
+      actionLoading={actionLoading}
+      error={[error, settingsError].filter(Boolean).join(" • ")}
+      kicked={kicked}
+      endMode={endMode}
+      durationSeconds={durationSeconds}
+      roundsPerMatch={roundsPerMatch}
+      categoryIds={categoryIds}
+      customCategories={customCategories}
+      settingsSaving={settingsSaving}
+      linkCopied={linkCopied}
+      onChangeEndMode={changeEndMode}
+      onChangeDuration={changeDuration}
+      onChangeRounds={changeRounds}
+      onToggleCategory={toggleCategory}
+      onAddCustomCategory={addCustomCategory}
+      onRemoveCustomCategory={removeCustomCategory}
+      onToggleReady={handleToggleReady}
+      onStartGame={handleStartGame}
+      onStartNextRound={handleStartNextRound}
+      onLeave={handleLeaveRoom}
+      onRequestLeave={requestLeave}
+      onKick={handleKickPlayer}
+      onRefresh={loadRoom}
+      onCopyLink={copyLink}
+      onBackHome={goHome}
+    />
+    {leaveDialog}
+    </>
   );
 }

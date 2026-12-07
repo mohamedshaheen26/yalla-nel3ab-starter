@@ -31,7 +31,18 @@ The publishable/anon key is intended for client apps. Never put a `service_role`
 2. In Authentication settings, enable **Anonymous Sign-ins**.
 3. If using email registration, configure the email confirmation settings.
 4. Open SQL Editor and run `supabase/schema.sql`.
-5. Copy the Project URL and publishable (or legacy anon) key into `.env`.
+5. Run the feature migrations, in this order. Each one is additive and safe to
+   run once on a database that already has data:
+   - `supabase/room_round_end_mode.sql` - how a round ends (timer / bus / both)
+   - `supabase/room_round_categories.sql` - which categories a room plays
+   - `supabase/room_round_duration.sql` - round length, per room
+   - `supabase/room_custom_categories.sql` - categories the host types himself
+   - `supabase/room_rounds_per_match.sql` - how many rounds a match lasts
+   - `supabase/close_room.sql` - the host closing the room for everyone
+   - `supabase/match_scores.sql` - each player's points for a finished match, so the profile can show them
+   - `supabase/room_name_and_code.sql` - the room's name and a code the host picks when creating it
+   - `supabase/profile_avatar.sql` - the avatar each account picked, kept on its profile, and a profile row for every account
+6. Copy the Project URL and publishable (or legacy anon) key into `.env`.
 
 ## 4) Run
 
