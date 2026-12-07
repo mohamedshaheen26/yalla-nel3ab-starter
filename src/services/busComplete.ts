@@ -222,6 +222,8 @@ export type BusPlayerResult = {
   answers: Record<string, string>;
   score: number;
   categoryScores: Record<string, number>;
+  // false when the player sent no answers in this round
+  hasAnswers: boolean;
 };
 
 export async function getBusRoundResults(
@@ -254,32 +256,58 @@ export async function getBusRoundResults(
 
   if (answersError) throw answersError;
 
-  const userIds = [...new Set((answers ?? []).map((answer) => answer.user_id))];
-
-  if (userIds.length === 0) {
-    return [];
-  }
-
   const { data: players, error: playersError } = await supabase
     .from("room_players")
     .select("user_id, display_name")
-    .eq("room_id", session.room_id)
-    .in("user_id", userIds);
+    .eq("room_id", session.room_id);
 
   if (playersError) throw playersError;
 
-  const playersMap = new Map(
-    (players ?? []).map((player) => [player.user_id, player.display_name]),
+  const answersMap = new Map(
+    (answers ?? []).map((answer) => [answer.user_id, answer]),
   );
 
-  return (answers ?? [])
-    .map((answer) => ({
-      userId: answer.user_id,
-      displayName: playersMap.get(answer.user_id) ?? "لاعب",
-      answers: answer.answer_payload as Record<string, string>,
-      score: answer.score ?? 0,
-      categoryScores: (answer.category_scores as Record<string, number>) ?? {},
-    }))
+  // Start from the room roster, not from the answers: player_answers only holds
+  // players who sent something, so building the results from it made a player
+  // who wrote nothing vanish from the ranking entirely.
+  const roster: { userId: string; displayName: string }[] = (players ?? []).map(
+    (player) => ({
+      userId: player.user_id,
+      displayName: player.display_name || "لاعب",
+    }),
+  );
+
+  const rosterIds = new Set(roster.map((player) => player.userId));
+
+  // An answer left by someone who is no longer in the room still counts, so a
+  // score is never lost.
+  (answers ?? []).forEach((answer) => {
+    if (!rosterIds.has(answer.user_id)) {
+      roster.push({ userId: answer.user_id, displayName: "لاعب" });
+    }
+  });
+
+  return roster
+    .map((player) => {
+      const answer = answersMap.get(player.userId);
+
+      const playerAnswers =
+        (answer?.answer_payload as Record<string, string>) ?? {};
+
+      const hasAnswers = Object.values(playerAnswers).some(
+        (value) => typeof value === "string" && value.trim().length > 0,
+      );
+
+      return {
+        userId: player.userId,
+        displayName: player.displayName,
+        answers: playerAnswers,
+        score: answer?.score ?? 0,
+        categoryScores:
+          (answer?.category_scores as Record<string, number>) ?? {},
+        hasAnswers,
+      };
+    })
     .sort((a, b) => b.score - a.score);
 }
 

@@ -20,7 +20,10 @@ import {
   type BusRoundContext,
 } from "@/services/busComplete";
 
-function rankLabel(rank: number) {
+function rankLabel(rank: number, score: number) {
+  // A player with no points is not ranked, so a round where nobody scored does
+  // not read as a first place.
+  if (score === 0) return "من غير نقاط";
   if (rank === 1) return "المركز الأول 🏆";
   if (rank === 2) return "المركز الثاني";
   if (rank === 3) return "المركز الثالث";
@@ -173,7 +176,14 @@ export default function ResultsScreen() {
   });
 
   const topScore = results[0]?.score ?? 0;
-  const winners = results.filter((player) => player.score === topScore);
+
+  // A player who wrote nothing must never win, so a round where nobody scored
+  // has no winner at all.
+  const hasWinner = topScore > 0;
+
+  const winners = hasWinner
+    ? results.filter((player) => player.score === topScore)
+    : [];
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -193,14 +203,23 @@ export default function ResultsScreen() {
             <Text style={styles.summaryValue}>{results.length}</Text>
           </View>
 
-          <View style={styles.podium}>
-            {results[1] && renderPodiumPlayer(results[1], ranks[1])}
-            {results[0] && renderPodiumPlayer(results[0], ranks[0])}
-            {results[2] && renderPodiumPlayer(results[2], ranks[2])}
-          </View>
+          {hasWinner && (
+            <View style={styles.podium}>
+              {results[1] && results[1].score > 0 &&
+                renderPodiumPlayer(results[1], ranks[1])}
+              {results[0] && results[0].score > 0 &&
+                renderPodiumPlayer(results[0], ranks[0])}
+              {results[2] && results[2].score > 0 &&
+                renderPodiumPlayer(results[2], ranks[2])}
+            </View>
+          )}
 
           <View style={styles.winnerMessage}>
-            {winners.length > 1 ? (
+            {!hasWinner ? (
+              <Text style={styles.winnerMessageText}>
+                محدش جاب نقطة في الجولة دي
+              </Text>
+            ) : winners.length > 1 ? (
               <>
                 <Text style={styles.winnerMessageText}>
                   🤝 تعادل!{" "}
@@ -235,14 +254,23 @@ export default function ResultsScreen() {
       {results.map((player, index) => (
         <View key={player.userId} style={styles.playerCard}>
           <View style={styles.playerHeader}>
-            <View style={[styles.rank, ranks[index] === 1 && styles.firstRank]}>
-              <Text style={styles.rankText}>{ranks[index]}</Text>
+            <View
+              style={[
+                styles.rank,
+                player.score > 0 && ranks[index] === 1 && styles.firstRank,
+              ]}
+            >
+              <Text style={styles.rankText}>
+                {player.score > 0 ? ranks[index] : "—"}
+              </Text>
             </View>
 
             <View style={styles.playerInfo}>
               <Text style={styles.playerName}>{player.displayName}</Text>
 
-              <Text style={styles.playerRank}>{rankLabel(ranks[index])}</Text>
+              <Text style={styles.playerRank}>
+                {rankLabel(ranks[index], player.score)}
+              </Text>
             </View>
 
             <View style={styles.scoreBox}>
@@ -252,39 +280,55 @@ export default function ResultsScreen() {
             </View>
           </View>
 
-          <View style={styles.answers}>
-            {BUS_CATEGORIES.map((category) => {
-              const answer = player.answers[category.id] ?? "";
+          {!player.hasAnswers && (
+            <View style={styles.noAnswers}>
+              <MaterialCommunityIcons
+                name='inbox-outline'
+                size={22}
+                color='#82958A'
+              />
 
-              const points = player.categoryScores?.[category.id] ?? 0;
+              <Text style={styles.noAnswersText}>
+                مكتبش أي إجابة في الجولة دي
+              </Text>
+            </View>
+          )}
 
-              return (
-                <View key={category.id} style={styles.answerRow}>
-                  <View style={styles.answerInfo}>
-                    <Text style={styles.categoryName}>{category.label}</Text>
+          {player.hasAnswers && (
+            <View style={styles.answers}>
+              {BUS_CATEGORIES.map((category) => {
+                const answer = player.answers[category.id] ?? "";
 
-                    <Text style={styles.answerText}>{answer || "—"}</Text>
-                  </View>
+                const points = player.categoryScores?.[category.id] ?? 0;
 
-                  <View
-                    style={[
-                      styles.pointsBadge,
-                      points > 0 ? styles.positivePoints : styles.zeroPoints,
-                    ]}
-                  >
-                    <Text
+                return (
+                  <View key={category.id} style={styles.answerRow}>
+                    <View style={styles.answerInfo}>
+                      <Text style={styles.categoryName}>{category.label}</Text>
+
+                      <Text style={styles.answerText}>{answer || "—"}</Text>
+                    </View>
+
+                    <View
                       style={[
-                        styles.categoryPoints,
-                        points === 0 && styles.zeroPointsText,
+                        styles.pointsBadge,
+                        points > 0 ? styles.positivePoints : styles.zeroPoints,
                       ]}
                     >
-                      {points} نقطة
-                    </Text>
+                      <Text
+                        style={[
+                          styles.categoryPoints,
+                          points === 0 && styles.zeroPointsText,
+                        ]}
+                      >
+                        {points} نقطة
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              );
-            })}
-          </View>
+                );
+              })}
+            </View>
+          )}
         </View>
       ))}
 
@@ -539,6 +583,20 @@ const styles = StyleSheet.create({
   },
   zeroPointsText: {
     color: "#89948D",
+  },
+  noAnswers: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#EDF1EE",
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  noAnswersText: {
+    color: "#82958A",
+    fontSize: 14,
+    fontWeight: "700",
   },
   emptyCard: {
     backgroundColor: "#FFFFFF",
