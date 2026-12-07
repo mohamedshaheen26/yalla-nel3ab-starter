@@ -270,9 +270,10 @@ word: it made a visitor choose between playing as a guest and signing in before 
 anything. The bar's last slot carries "تسجيل الدخول" in the place where a player with an account
 has their picture and name, and signing out leaves the player on the home page, signed out.
 
-A visitor with no session only looks: the join field, the create-room button and the hero's "ابدأ
-غرفة مع أصحابك" are not drawn for them, on the phone and on the web, and a link to the room builder
-or to a room sends them to the sign-in card. Playing starts there, with a real account or with
+A visitor with no session only looks: the join field and the create-room button are not drawn for
+them, on the phone and on the web, and a link to the room builder or to a room sends them to the
+sign-in card. The hero keeps its button and changes it: where a player reads "ابدأ غرفة مع
+أصحابك", a visitor reads "سجل الآن والعبها", which opens the sign-in card. Playing starts there, with a real account or with
 "العب كضيف", which makes the guest account. A guest is a session like any other, so the room
 controls come back for them.
 

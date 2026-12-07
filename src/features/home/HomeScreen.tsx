@@ -31,8 +31,10 @@ export function HomeScreen() {
       onJoin={() => void handleJoinRoom()}
       onClearError={clearError}
       onCreateRoom={() => router.push("/create-room")}
-      // With no session the page only shows the games; the way in is the bar.
+      // With no session the page shows the games, and the hero carries the way
+      // in where a player would find the way into a room.
       canPlay={Boolean(user)}
+      onSignIn={() => router.push("/(auth)/login")}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
       onOpenProfile={() => router.push("/profile")}

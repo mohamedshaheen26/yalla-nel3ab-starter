@@ -146,6 +146,7 @@ const translations = {
     busHeroDesc:
       "لعبة الورقة والقلم اللي كلنا بنحبها، دلوقتي أونلاين مع أصحابك! اختاروا الحرف، املوا الخانات بأسرع وقت: ولد، بنت، حيوان، نبات، جماد، بلد، واضغطوا «أتوبيس كومبليت!» قبل أي حد.",
     startRoomWithFriends: "ابدأ غرفة مع أصحابك",
+    heroSignUpCta: "سجل الآن والعبها",
     moreGamesComing: "ألعاب تانية جاية في السكة",
     comingSoonInApp: "قريباً في العبها!",
     letterChallenge: "تحدي الحروف",
@@ -426,6 +427,7 @@ const translations = {
     busHeroDesc:
       "The pen-and-paper game everyone loves, now online with your friends. Pick the letter, fill the boxes fast: name, animal, plant, object, country, and hit \"Bus Complete!\" before anyone else.",
     startRoomWithFriends: "Start a room with friends",
+    heroSignUpCta: "Sign up now and play",
     moreGamesComing: "More games on the way",
     comingSoonInApp: "Coming soon to El3abha",
     letterChallenge: "Letter chain",

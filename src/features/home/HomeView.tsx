@@ -26,9 +26,10 @@ export type HomeViewProps = {
   onJoin: () => void;
   onClearError: () => void;
   onCreateRoom: () => void;
-  // A visitor with no session gets the games to look at and nothing to press:
-  // playing starts from the sign-in card.
+  // A visitor with no session gets the games to look at, and the hero offers the
+  // way in instead of a room.
   canPlay: boolean;
+  onSignIn: () => void;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
   onOpenProfile: () => void;
@@ -48,6 +49,7 @@ export function HomeView({
   onClearError,
   onCreateRoom,
   canPlay,
+  onSignIn,
   onToggleLanguage,
   onToggleTheme,
   onOpenProfile,
@@ -117,7 +119,10 @@ export function HomeView({
 
         <InlineError message={joinError} />
 
-        <HeroCard onCreateRoom={canPlay ? onCreateRoom : undefined} />
+        <HeroCard
+          onCreateRoom={canPlay ? onCreateRoom : undefined}
+          onSignIn={canPlay ? undefined : onSignIn}
+        />
 
         <Section title={t("moreGamesComing")} hint={t("comingSoonInApp")}>
           <View
@@ -229,7 +234,13 @@ function JoinRow({
   );
 }
 
-function HeroCard({ onCreateRoom }: { onCreateRoom?: () => void }) {
+function HeroCard({
+  onCreateRoom,
+  onSignIn,
+}: {
+  onCreateRoom?: () => void;
+  onSignIn?: () => void;
+}) {
   const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
@@ -270,6 +281,14 @@ function HeroCard({ onCreateRoom }: { onCreateRoom?: () => void }) {
               fullWidth={false}
               style={{ marginTop: spacing.xs, minWidth: 220 }}
             />
+          ) : onSignIn ? (
+            <Button
+              label={t("heroSignUpCta")}
+              icon='person-add'
+              onPress={onSignIn}
+              fullWidth={false}
+              style={{ marginTop: spacing.xs, minWidth: 220 }}
+            />
           ) : null}
         </View>
       </Card>
@@ -304,6 +323,13 @@ function HeroCard({ onCreateRoom }: { onCreateRoom?: () => void }) {
             label={t("startRoomWithFriends")}
             icon='play-arrow'
             onPress={onCreateRoom}
+            style={{ marginTop: spacing.xs }}
+          />
+        ) : onSignIn ? (
+          <Button
+            label={t("heroSignUpCta")}
+            icon='person-add'
+            onPress={onSignIn}
             style={{ marginTop: spacing.xs }}
           />
         ) : null}
