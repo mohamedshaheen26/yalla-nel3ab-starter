@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
+  // Name the guest typed in the entry flow. Null when they have none yet.
+  displayName: string | null;
   loading: boolean;
   signInAsGuest: () => Promise<void>;
   updateDisplayName: (name: string) => Promise<void>;
@@ -19,6 +21,29 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 // derived from their user id and store it on their profile.
 export function guestDisplayName(userId: string) {
   return `لاعب ${userId.slice(-4).toUpperCase()}`;
+}
+
+// The generated name ("لاعب 4F2A") is only a fallback, not something the player
+// picked, so screens keep their usual guest label until a real name is set.
+const GENERATED_GUEST_NAME = /^لاعب\s[0-9A-F]{4}$/;
+
+async function readGuestDisplayName(user: User | null) {
+  if (!user?.is_anonymous) return null;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.warn("Could not read guest display name:", error.message);
+    return null;
+  }
+
+  const name = data?.display_name?.trim() ?? "";
+
+  return name && !GENERATED_GUEST_NAME.test(name) ? name : null;
 }
 
 async function ensureGuestDisplayName(user: User) {
@@ -49,17 +74,23 @@ async function ensureGuestDisplayName(user: User) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
       setLoading(false);
-      if (data.session?.user) void ensureGuestDisplayName(data.session.user);
+
+      if (data.session?.user) {
+        await ensureGuestDisplayName(data.session.user);
+        setDisplayName(await readGuestDisplayName(data.session.user));
+      }
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       setLoading(false);
+      void readGuestDisplayName(nextSession?.user ?? null).then(setDisplayName);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -93,6 +124,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq("id", data.user.id);
 
     if (updateError) throw updateError;
+
+    setDisplayName(trimmed);
   }
   async function signIn(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -110,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={{
       session,
       user: session?.user ?? null,
+      displayName,
       loading,
       signInAsGuest,
       updateDisplayName,

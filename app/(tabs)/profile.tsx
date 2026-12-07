@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, displayName, signOut } = useAuth();
   const { t, language, toggleLanguage } = useLanguage();
 
   async function logout() {
@@ -21,7 +21,8 @@ export default function ProfileScreen() {
     <View style={styles.container}>
       <Text style={styles.avatar}>👤</Text>
       <Text style={styles.title}>
-        {user?.is_anonymous ? t("guestPlayer") : (user?.email ?? t("player"))}
+        {displayName ??
+          (user?.is_anonymous ? t("guestPlayer") : (user?.email ?? t("player")))}
       </Text>
       <Text style={styles.sub}>
         {user?.is_anonymous ? t("guestMode") : t("registeredAccount")}

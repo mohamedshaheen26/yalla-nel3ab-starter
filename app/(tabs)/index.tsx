@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function HomeScreen() {
-  const { user } = useAuth();
+  const { user, displayName } = useAuth();
   const { t } = useLanguage();
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -13,7 +13,8 @@ export default function HomeScreen() {
         <Text style={styles.eyebrow}>{t("welcome")}</Text>
         <Text style={styles.heading}>{t("readyToPlay")}</Text>
         <Text style={styles.sub}>
-          {user?.is_anonymous ? t("guestMode") : (user?.email ?? t("player"))}
+          {displayName ??
+            (user?.is_anonymous ? t("guestMode") : (user?.email ?? t("player")))}
         </Text>
       </View>
       <View style={styles.actions}>
