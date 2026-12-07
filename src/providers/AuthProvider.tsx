@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { Platform } from "react-native";
 import { GENERATED_GUEST_NAME } from "@/constants/guestName";
 import { applyProfileAvatar, defaultAvatarKey } from "@/lib/avatar";
 import { guestDisplayName } from "@/lib/guestName";
@@ -15,6 +16,8 @@ type AuthContextValue = {
   updateDisplayName: (name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -184,6 +187,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signUp({ email, password });
     if (error) throw error;
   }
+  // Supabase sends its own recovery mail. On the web the link comes back to the
+  // page that asked for it.
+  async function sendPasswordReset(email: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email,
+      Platform.OS === "web" ? { redirectTo: window.location.origin } : undefined,
+    );
+    if (error) throw error;
+  }
+  async function signInWithGoogle() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: Platform.OS === "web" ? window.location.origin : undefined,
+      },
+    });
+    if (error) throw error;
+  }
   async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
@@ -198,6 +219,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateDisplayName,
       signIn,
       signUp,
+      sendPasswordReset,
+      signInWithGoogle,
       signOut,
     }}>{children}</AuthContext.Provider>;
 }

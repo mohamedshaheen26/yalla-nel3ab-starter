@@ -209,3 +209,25 @@ new picture at that point.
 
 The player's picture in the web app bar is 36, a little under the export's size, because he
 asked for it smaller. The phone bar's picture stays at 28: the phone pill is already tight.
+
+The sign-in screen is the export's: the brand bar with the theme and language switches on the
+web, then one centred card with the icon tile, the heading, the two fields with their icons and
+the eye, the forgot link beside the password label, the primary button, the "أو" divider, the
+Google button, the guest link, and the new-account line under a rule. Before this it was a plain
+page with a back header and two stacked buttons, and the email and password were unlabelled
+placeholders.
+
+The Google button asks Supabase for Google sign-in. It only works once the Google provider is
+enabled for the project and the app's address is in its redirect list; until then the button
+shows the error Supabase returns. On the phone build it says it is web only for now, because the
+return trip from Google needs a deep link back into the app.
+
+"نسيت كلمة المرور؟" asks Supabase to mail a recovery link. There is no screen to set a new
+password yet, so the link in the mail lands in the app with nothing to fill in; that screen is
+new work the design does not cover.
+
+The card has no back arrow, as the export draws it: the browser's back button and the phone's own
+back gesture are the way out to the welcome screen.
+
+Heights follow the export's padding for the fields and the Google button; the primary button keeps
+the app's 48 so it matches every other primary button.
