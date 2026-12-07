@@ -1,0 +1,51 @@
+export type GameType =
+  | "bus_complete"
+  | "spy"
+  | "draw_guess"
+  | "trivia"
+  | "mafia";
+
+export type RoomStatus = "waiting" | "playing" | "finished" | "cancelled";
+
+// How a Bus Complete round ends: by the countdown, by the bus button, or both.
+export type RoundEndMode = "timer" | "bus" | "both";
+
+// Ids of the Bus Complete categories, as stored on a room.
+export type RoomCategoryId = string;
+
+export type RoomPlayer = {
+  id: string;
+  room_id: string;
+  user_id: string;
+  display_name: string;
+  is_host: boolean;
+  is_ready: boolean;
+  joined_at: string;
+};
+
+export type Room = {
+  id: string;
+  code: string;
+  host_id: string;
+  game_type: GameType;
+  status: RoomStatus;
+  max_players: number;
+  is_private: boolean;
+  // Missing until the room_round_end_mode.sql migration is run.
+  round_end_mode?: RoundEndMode | null;
+  // Missing until the room_round_categories.sql migration is run.
+  round_categories?: RoomCategoryId[] | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+};
+
+export type CreateRoomResult = {
+  roomId: string;
+  roomCode: string;
+};
+
+export type RoomWithPlayers = {
+  room: Room;
+  players: RoomPlayer[];
+};

@@ -1,31 +1,5 @@
-// The letters a Bus Complete round can use.
-export const BUS_LETTERS = [
-  "أ",
-  "ب",
-  "ت",
-  "ج",
-  "ح",
-  "خ",
-  "د",
-  "ر",
-  "ز",
-  "س",
-  "ش",
-  "ص",
-  "ط",
-  "ع",
-  "ف",
-  "ق",
-  "ك",
-  "ل",
-  "م",
-  "ن",
-  "ه",
-  "و",
-  "ي",
-] as const;
-
-export type BusLetter = (typeof BUS_LETTERS)[number];
+import { BUS_LETTERS } from "@/constants/letters";
+import type { BusLetter } from "@/constants/letters";
 
 // Rounds are stored with upper(trim(letter)), so compare the same way.
 export function normalizeLetter(value: string) {
@@ -58,7 +32,10 @@ export function pickUnusedLetter(
 
   const letters = pool.length > 0 ? pool : BUS_LETTERS;
 
-  const index = Math.min(Math.floor(random() * letters.length), letters.length - 1);
+  const index = Math.min(
+    Math.floor(random() * letters.length),
+    letters.length - 1,
+  );
 
   return letters[index];
 }

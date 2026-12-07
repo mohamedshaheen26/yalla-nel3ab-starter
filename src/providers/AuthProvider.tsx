@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { GENERATED_GUEST_NAME } from "@/constants/guestName";
+import { guestDisplayName } from "@/lib/guestName";
 import { supabase } from "@/lib/supabase";
 
 type AuthContextValue = {
@@ -15,17 +17,6 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-// Every anonymous user is created as "Guest", which makes players impossible to
-// tell apart on the results screen. Give each guest a stable, readable name
-// derived from their user id and store it on their profile.
-export function guestDisplayName(userId: string) {
-  return `لاعب ${userId.slice(-4).toUpperCase()}`;
-}
-
-// The generated name ("لاعب 4F2A") is only a fallback, not something the player
-// picked, so screens keep their usual guest label until a real name is set.
-const GENERATED_GUEST_NAME = /^لاعب\s[0-9A-F]{4}$/;
 
 async function readGuestDisplayName(user: User | null) {
   if (!user?.is_anonymous) return null;
