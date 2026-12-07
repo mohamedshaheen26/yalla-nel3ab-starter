@@ -60,7 +60,7 @@ export function GameScreen() {
     onExpire: handleFinish,
   });
 
-  const { roomId } = useFriendsProgress(id, user?.id);
+  const { friends, roomId } = useFriendsProgress(id, user?.id);
 
   useRoomClosed(roomId, "game");
 
@@ -124,6 +124,7 @@ export function GameScreen() {
       error={finishError}
       isFinished={isFinished}
       languageLabel={language === "ar" ? "EN" : "ع"}
+      friends={friends}
       onToggleLanguage={toggleLanguage}
       onToggleTheme={toggleScheme}
       onChange={handleChange}

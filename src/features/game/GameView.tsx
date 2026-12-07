@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { letterHeading } from "@/lib/letters";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button, IconButton } from "@/ui/Button";
@@ -12,6 +13,7 @@ import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
 import type { BusAnswers, RoomCategory, SaveStatus } from "@/types/bus";
+import type { FriendProgress } from "./useFriendsProgress";
 import type { RoundEndMode } from "@/types/room";
 
 export type GameViewProps = {
@@ -28,6 +30,7 @@ export type GameViewProps = {
   error?: string;
   isFinished: boolean;
   languageLabel: string;
+  friends?: FriendProgress[];
   onChange: (category: string, value: string) => void;
   onExit: () => void;
   onBus: () => void;
@@ -52,6 +55,7 @@ export function GameView({
   error,
   isFinished,
   languageLabel,
+  friends,
   onChange,
   onExit,
   onBus,
@@ -61,6 +65,7 @@ export function GameView({
 }: GameViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
 
   const urgent = remaining <= 10 && !isFinished;
 
@@ -156,7 +161,44 @@ export function GameView({
         ) : null}
       </View>
 
-      <View style={{ padding: spacing.md, gap: spacing.md }}>
+      <View
+        style={{
+          padding: spacing.md,
+          gap: spacing.md,
+          ...(isDesktop ? { flexDirection: "row", alignItems: "flex-start" } : null),
+        }}
+      >
+        {isDesktop && friends && friends.length > 0 ? (
+          <Card style={{ flex: 0.7, gap: spacing.sm }}>
+            <AppText variant='titleMd'>{t("friendsProgress")}</AppText>
+
+            {friends.map((friend) => (
+              <View
+                key={friend.userId}
+                style={{
+                  flexDirection: "row-reverse",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: spacing.sm,
+                  paddingHorizontal: spacing.sm,
+                  paddingVertical: spacing.sm,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: colors.outlineVariant,
+                }}
+              >
+                <AppText variant='labelMd' numberOfLines={1} style={{ flex: 1 }}>
+                  {friend.name}
+                </AppText>
+                <AppText variant='monoMd' tone='muted'>
+                  {`${friend.filled}/${total}`}
+                </AppText>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        <View style={{ flex: isDesktop ? 1.3 : 1, gap: spacing.md }}>
         <Card style={{ gap: spacing.md }}>
           <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: spacing.md }}>
             <View
@@ -195,6 +237,13 @@ export function GameView({
           </View>
         </Card>
 
+        <View
+          style={
+            isDesktop
+              ? { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.md }
+              : { gap: spacing.md }
+          }
+        >
         {categories.map((category) => {
           const value = answers[category.id] ?? "";
           const done = value.trim().length > 0;
@@ -205,6 +254,7 @@ export function GameView({
               style={{
                 gap: spacing.sm,
                 borderColor: done ? colors.outlineVariant : colors.primary,
+                ...(isDesktop ? { width: "48%" } : null),
               }}
             >
               <View
@@ -248,6 +298,7 @@ export function GameView({
             </Card>
           );
         })}
+        </View>
 
         <InlineError message={error} />
 
@@ -269,6 +320,7 @@ export function GameView({
             <Button label={t("showResults")} variant='secondary' onPress={onShowResults} />
           </Card>
         ) : null}
+        </View>
       </View>
     </Screen>
   );
