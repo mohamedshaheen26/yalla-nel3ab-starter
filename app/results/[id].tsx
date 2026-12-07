@@ -13,8 +13,9 @@ import Toast from "react-native-toast-message";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/providers/LanguageProvider";
+import type { BusCategory } from "@/lib/busCategories";
 import {
-  BUS_CATEGORIES,
+  getBusRoundCategories,
   getBusRoundContext,
   getBusRoundResults,
   type BusPlayerResult,
@@ -39,19 +40,22 @@ export default function ResultsScreen() {
   const [roundContext, setRoundContext] = useState<BusRoundContext | null>(
     null,
   );
+  const [categories, setCategories] = useState<BusCategory[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadResults = useCallback(async () => {
     try {
-      const [resultsData, contextData] = await Promise.all([
+      const [resultsData, contextData, categoriesData] = await Promise.all([
         getBusRoundResults(id),
         getBusRoundContext(id),
+        getBusRoundCategories(id),
       ]);
 
       setResults(resultsData);
       setRoundContext(contextData);
+      setCategories(categoriesData);
       setError("");
     } catch (err) {
       setError(
@@ -309,7 +313,7 @@ export default function ResultsScreen() {
           </View>
 
           <View style={styles.answers}>
-            {BUS_CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const answer = player.answers[category.id] ?? "";
 
               const points = player.categoryScores?.[category.id] ?? 0;

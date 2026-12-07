@@ -37,6 +37,7 @@ create table public.rooms (
   max_players int not null default 8 check (max_players between 2 and 20),
   is_private boolean not null default true,
   round_end_mode text not null default 'both' check (round_end_mode in ('timer', 'bus', 'both')),
+  round_categories text[] not null default array['boy', 'girl', 'animal', 'plant', 'object', 'country', 'food', 'job'],
   created_at timestamptz not null default now(),
   started_at timestamptz,
   finished_at timestamptz

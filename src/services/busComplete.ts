@@ -1,21 +1,18 @@
+import {
+  BUS_CATEGORIES,
+  categoriesFor,
+  categoriesFromPayload,
+  normalizeCategoryIds,
+  type BusCategory,
+} from "@/lib/busCategories";
 import { pickUnusedLetter } from "@/lib/letters";
 import { supabase } from "@/lib/supabase";
 import { isRoundEndMode, type RoundEndMode } from "@/services/rooms";
 
-export const BUS_CATEGORIES = [
-  { id: "boy", label: "اسم ولد" },
-  { id: "girl", label: "اسم بنت" },
-  { id: "animal", label: "حيوان" },
-  { id: "plant", label: "نبات" },
-  { id: "object", label: "جماد" },
-  { id: "country", label: "بلاد" },
-  { id: "food", label: "أكلة" },
-  { id: "job", label: "مهنة" },
-] as const;
+export { BUS_CATEGORIES, type BusCategory, type BusCategoryId } from "@/lib/busCategories";
 
-export type BusCategoryId = (typeof BUS_CATEGORIES)[number]["id"];
+export type BusAnswers = Record<string, string>;
 
-export type BusAnswers = Record<BusCategoryId, string>;
 
 export type BusRound = {
   id: string;
@@ -23,7 +20,7 @@ export type BusRound = {
   round_number: number;
   payload: {
     letter: string;
-    categories: (typeof BUS_CATEGORIES)[number][];
+    categories: BusCategory[];
     duration_seconds: number;
     state: "active" | "finished";
   };
@@ -75,16 +72,68 @@ async function pickLetterForSession(sessionId: string): Promise<string> {
   return pickUnusedLetter(used, used[used.length - 1]);
 }
 
+// The categories this room plays with. Falls back to all of them when the room
+// predates the setting or the column is not there yet.
+async function getRoomCategories(roomId: string): Promise<BusCategory[]> {
+  try {
+    const { data, error } = await supabase
+      .from("rooms")
+      .select("round_categories")
+      .eq("id", roomId)
+      .single();
+
+    if (error) throw error;
+
+    return categoriesFor(normalizeCategoryIds(data?.round_categories));
+  } catch (err) {
+    console.warn("Could not read the room categories:", err);
+
+    return [...BUS_CATEGORIES];
+  }
+}
+
+async function getRoomIdForSession(sessionId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("game_sessions")
+    .select("room_id")
+    .eq("id", sessionId)
+    .single();
+
+  if (error) throw error;
+
+  return data?.room_id ?? null;
+}
+
+// The categories a round was played with, taken from the round itself.
+export async function getBusRoundCategories(
+  roundId: string,
+): Promise<BusCategory[]> {
+  const { data, error } = await supabase
+    .from("game_rounds")
+    .select("payload")
+    .eq("id", roundId)
+    .single();
+
+  if (error) throw error;
+
+  const payload = data?.payload as { categories?: unknown } | null;
+
+  return categoriesFromPayload(payload?.categories);
+}
+
 export async function startBusRound(
   sessionId: string,
   letter?: string,
 ): Promise<string> {
   const chosen = letter ?? (await pickLetterForSession(sessionId));
 
+  const roomId = await getRoomIdForSession(sessionId).catch(() => null);
+  const categories = roomId ? await getRoomCategories(roomId) : [...BUS_CATEGORIES];
+
   const { data, error } = await supabase.rpc("start_bus_round", {
     p_session_id: sessionId,
     p_letter: chosen,
-    p_categories: BUS_CATEGORIES.map((category) => ({
+    p_categories: categories.map((category) => ({
       id: category.id,
       label: category.label,
     })),
@@ -115,10 +164,12 @@ export async function startNextBusRound(roomId: string): Promise<string> {
     console.warn("Could not read the used letters:", err);
   }
 
+  const categories = await getRoomCategories(roomId);
+
   const { data, error } = await supabase.rpc("start_next_bus_round", {
     p_room_id: roomId,
     p_letter: chosen,
-    p_categories: BUS_CATEGORIES.map((category) => ({
+    p_categories: categories.map((category) => ({
       id: category.id,
       label: category.label,
     })),

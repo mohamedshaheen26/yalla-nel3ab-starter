@@ -1,8 +1,14 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLanguage } from "@/providers/LanguageProvider";
 import {
+  BUS_CATEGORIES,
+  DEFAULT_BUS_CATEGORY_IDS,
+  type BusCategoryId,
+} from "@/lib/busCategories";
+import {
   createRoom,
   ROUND_END_MODE_SHORT_LABELS,
+  setRoomRoundCategories,
   setRoomRoundEndMode,
   type GameType,
   type RoundEndMode,
@@ -24,6 +30,9 @@ export default function CreateRoomScreen() {
 
   const [selected, setSelected] = useState<GameType>("bus_complete");
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
+  const [categoryIds, setCategoryIds] = useState<BusCategoryId[]>(
+    DEFAULT_BUS_CATEGORY_IDS,
+  );
   const [loading, setLoading] = useState(false);
 
   const options: {
@@ -35,6 +44,22 @@ export default function CreateRoomScreen() {
     { id: "spy", label: t("spy"), icon: "incognito" },
   ];
 
+  // At least one category has to stay picked.
+  const toggleCategory = (categoryId: BusCategoryId) => {
+    setCategoryIds((current) => {
+      if (current.includes(categoryId)) {
+        return current.length > 1
+          ? current.filter((id) => id !== categoryId)
+          : current;
+      }
+
+      return BUS_CATEGORIES.filter(
+        (category) =>
+          category.id === categoryId || current.includes(category.id),
+      ).map((category) => category.id);
+    });
+  };
+
   const handleCreateRoom = async () => {
     if (loading) return;
 
@@ -45,6 +70,7 @@ export default function CreateRoomScreen() {
 
       try {
         await setRoomRoundEndMode(result.roomId, endMode);
+        await setRoomRoundCategories(result.roomId, categoryIds);
       } catch (error) {
         // The room exists either way; without the migration it keeps "both".
         console.warn("Could not save the round end mode:", error);
@@ -113,6 +139,36 @@ export default function CreateRoomScreen() {
           </Pressable>
         ))}
       </View>
+
+      <Text style={styles.settingLabel}>الفئات اللي هتلعبها</Text>
+
+      <View style={styles.categoryGrid}>
+        {BUS_CATEGORIES.map((category) => {
+          const picked = categoryIds.includes(category.id);
+
+          return (
+            <Pressable
+              key={category.id}
+              onPress={() => toggleCategory(category.id)}
+              style={[
+                styles.categoryChip,
+                picked && styles.modeChipSelected,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.modeChipText,
+                  picked && styles.modeChipTextSelected,
+                ]}
+              >
+                {category.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={styles.footnote}>لازم تختار فئة واحدة على الأقل</Text>
 
       <Pressable
         style={[styles.primary, loading && styles.disabled]}
@@ -189,6 +245,19 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 6,
     borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  categoryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  categoryChip: {
+    paddingVertical: 9,
+    paddingHorizontal: 13,
+    borderRadius: 11,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

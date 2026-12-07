@@ -12,8 +12,8 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 
+import { categoriesFromPayload } from "@/lib/busCategories";
 import {
-  BUS_CATEGORIES,
   finishBusRound,
   getRoundEndMode,
   getBusRound,
@@ -56,16 +56,7 @@ export function SaveBadge({ status }: { status: SaveStatus }) {
   );
 }
 
-const emptyAnswers: BusAnswers = {
-  boy: "",
-  girl: "",
-  animal: "",
-  plant: "",
-  object: "",
-  country: "",
-  food: "",
-  job: "",
-};
+const emptyAnswers: BusAnswers = {};
 
 export default function BusCompleteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -86,6 +77,19 @@ export default function BusCompleteScreen() {
   const loadRound = useCallback(async () => {
     try {
       const result = await getBusRound(id);
+
+      // The round carries the categories it is played with, so a room that
+      // picked a few only ever asks for those.
+      const roundCategories = categoriesFromPayload(result.payload?.categories);
+
+      const nextAnswers: BusAnswers = {};
+
+      roundCategories.forEach((category) => {
+        nextAnswers[category.id] = answersRef.current[category.id] ?? "";
+      });
+
+      answersRef.current = nextAnswers;
+      setAnswers(nextAnswers);
       setRound(result);
     } catch (error) {
       Toast.show({
@@ -223,7 +227,7 @@ export default function BusCompleteScreen() {
     return () => clearInterval(interval);
   }, [round, isFinished, handleFinish, endMode]);
 
-  const handleChange = (category: keyof BusAnswers, value: string) => {
+  const handleChange = (category: string, value: string) => {
     const updatedAnswers = {
       ...answersRef.current,
       [category]: value,
@@ -299,7 +303,7 @@ export default function BusCompleteScreen() {
 
       <Text style={styles.sectionTitle}>اكتب إجاباتك</Text>
 
-      {BUS_CATEGORIES.map((category) => (
+      {categoriesFromPayload(round.payload?.categories).map((category) => (
         <View key={category.id} style={styles.inputCard}>
           <Text style={styles.inputLabel}>{category.label}</Text>
 

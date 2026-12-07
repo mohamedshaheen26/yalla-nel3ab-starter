@@ -27,6 +27,10 @@ export function isRoundEndMode(value: unknown): value is RoundEndMode {
   return value === "timer" || value === "bus" || value === "both";
 }
 
+// Which Bus Complete categories a room plays with. Missing until the
+// room_round_categories.sql migration is run.
+export type RoomCategoryId = string;
+
 export type RoomPlayer = {
   id: string;
   room_id: string;
@@ -47,6 +51,7 @@ export type Room = {
   is_private: boolean;
   // Missing until the room_round_end_mode.sql migration is run.
   round_end_mode?: RoundEndMode | null;
+  round_categories?: RoomCategoryId[] | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -134,6 +139,20 @@ export async function setRoomRoundEndMode(
   const { error } = await supabase.rpc("set_room_round_end_mode", {
     p_room_id: roomId,
     p_mode: mode,
+  });
+
+  if (error) throw error;
+}
+
+// Choose the categories a round uses. The host sets them right after creating
+// the room, and the room needs at least one.
+export async function setRoomRoundCategories(
+  roomId: string,
+  categoryIds: RoomCategoryId[],
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_round_categories", {
+    p_room_id: roomId,
+    p_categories: categoryIds,
   });
 
   if (error) throw error;

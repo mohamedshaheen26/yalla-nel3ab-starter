@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 
+import { categoriesFor, normalizeCategoryIds } from "@/lib/busCategories";
 import { useAuth } from "@/providers/AuthProvider";
 import {
   getRoom,
@@ -341,17 +342,29 @@ export default function RoomScreen() {
         </Text>
 
         {room.game_type === "bus_complete" && (
-          <View style={styles.settingRow}>
-            <Text style={styles.muted}>نهاية الجولة</Text>
+          <>
+            <View style={styles.settingRow}>
+              <Text style={styles.muted}>نهاية الجولة</Text>
 
-            <Text style={styles.settingValue}>
-              {ROUND_END_MODE_LABELS[
-                isRoundEndMode(room.round_end_mode)
-                  ? room.round_end_mode
-                  : "both"
-              ]}
-            </Text>
-          </View>
+              <Text style={styles.settingValue}>
+                {ROUND_END_MODE_LABELS[
+                  isRoundEndMode(room.round_end_mode)
+                    ? room.round_end_mode
+                    : "both"
+                ]}
+              </Text>
+            </View>
+
+            <View style={styles.settingRow}>
+              <Text style={styles.muted}>الفئات</Text>
+
+              <Text style={styles.settingValue}>
+                {categoriesFor(normalizeCategoryIds(room.round_categories))
+                  .map((category) => category.label)
+                  .join(" · ")}
+              </Text>
+            </View>
+          </>
         )}
       </View>
 
