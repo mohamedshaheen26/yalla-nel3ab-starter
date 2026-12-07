@@ -1,19 +1,23 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLanguage, type TranslationKey } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
+import type { ComponentProps } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+
 type GameItem = {
-  icon: string;
+  icon: IconName;
   title: TranslationKey;
   desc: TranslationKey;
 };
 
 const games: GameItem[] = [
-  { icon: "🚌", title: "busComplete", desc: "busDesc" },
-  { icon: "🕵️", title: "spy", desc: "spyDesc" },
-  { icon: "🎨", title: "drawGuess", desc: "drawDesc" },
-  { icon: "🧠", title: "trivia", desc: "triviaDesc" },
-  { icon: "🎭", title: "mafia", desc: "mafiaDesc" },
+  { icon: "bus", title: "busComplete", desc: "busDesc" },
+  { icon: "incognito", title: "spy", desc: "spyDesc" },
+  { icon: "palette", title: "drawGuess", desc: "drawDesc" },
+  { icon: "brain", title: "trivia", desc: "triviaDesc" },
+  { icon: "drama-masks", title: "mafia", desc: "mafiaDesc" },
 ];
 
 export default function GamesScreen() {
@@ -25,7 +29,11 @@ export default function GamesScreen() {
 
       {games.map((game) => (
         <View key={game.title} style={styles.card}>
-          <Text style={styles.icon}>{game.icon}</Text>
+          <MaterialCommunityIcons
+            name={game.icon}
+            size={30}
+            color={colors.text}
+          />
 
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{t(game.title)}</Text>
@@ -62,7 +70,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderWidth: 1,
   },
-  icon: { fontSize: 30 },
   title: { color: colors.text, fontWeight: "800", fontSize: 16 },
   desc: { color: colors.muted, marginTop: 4, fontSize: 12 },
   badge: { color: colors.primary, fontSize: 11, fontWeight: "800" },

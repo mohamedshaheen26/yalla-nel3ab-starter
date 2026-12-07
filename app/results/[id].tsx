@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { supabase } from "@/lib/supabase";
 import {
   BUS_CATEGORIES,
@@ -96,17 +97,14 @@ export default function ResultsScreen() {
   const renderPodiumPlayer = (player: BusPlayerResult, rank: number) => {
     const config = {
       1: {
-        medal: "🥇",
         color: "#F5B942",
         height: 130,
       },
       2: {
-        medal: "🥈",
         color: "#A8B2C1",
         height: 105,
       },
       3: {
-        medal: "🥉",
         color: "#C68A5A",
         height: 85,
       },
@@ -114,7 +112,12 @@ export default function ResultsScreen() {
 
     return (
       <View key={player.userId} style={styles.podiumItem}>
-        <Text style={styles.podiumMedal}>{config?.medal}</Text>
+        <MaterialCommunityIcons
+          name='medal'
+          size={28}
+          color={config?.color ?? "#A8B2C1"}
+          style={styles.podiumMedal}
+        />
 
         <Text style={styles.podiumName} numberOfLines={1}>
           {player.displayName}
@@ -175,7 +178,7 @@ export default function ResultsScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.trophy}>🏆</Text>
+        <MaterialCommunityIcons name='trophy' size={52} color='#F5B942' />
 
         <Text style={styles.heading}>نتائج الجولة</Text>
 
@@ -287,7 +290,11 @@ export default function ResultsScreen() {
 
       {results.length === 0 && (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyIcon}>📭</Text>
+          <MaterialCommunityIcons
+            name='inbox-outline'
+            size={40}
+            color='#82958A'
+          />
 
           <Text style={styles.empty}>لا توجد إجابات في هذه الجولة.</Text>
         </View>
@@ -323,9 +330,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 20,
     marginBottom: 22,
-  },
-  trophy: {
-    fontSize: 55,
   },
   heading: {
     fontSize: 29,
@@ -369,7 +373,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   podiumMedal: {
-    fontSize: 32,
     marginBottom: 7,
   },
   podiumName: {
@@ -542,9 +545,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 30,
     alignItems: "center",
-  },
-  emptyIcon: {
-    fontSize: 40,
   },
   empty: {
     textAlign: "center",

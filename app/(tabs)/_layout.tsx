@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Tabs } from "expo-router";
 import { StyleSheet, Text, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -6,9 +7,9 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
 
 const TAB_ICONS = {
-  index: "🏠",
-  games: "🎮",
-  profile: "👤",
+  index: "home",
+  games: "gamepad-variant",
+  profile: "account",
 } as const;
 
 type TabName = keyof typeof TAB_ICONS;
@@ -26,7 +27,11 @@ function TabItem({
 }) {
   return (
     <View style={styles.item}>
-      <Text style={styles.icon}>{TAB_ICONS[name]}</Text>
+      <MaterialCommunityIcons
+        name={TAB_ICONS[name]}
+        size={20}
+        color={color as string}
+      />
 
       <Text numberOfLines={1} style={[styles.label, { color }]}>
         {label}
@@ -92,10 +97,6 @@ const styles = StyleSheet.create({
   item: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  icon: {
-    fontSize: 18,
-    lineHeight: 22,
   },
   label: {
     fontSize: 10,

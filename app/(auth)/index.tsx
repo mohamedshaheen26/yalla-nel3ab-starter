@@ -1,6 +1,7 @@
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import {
@@ -58,7 +59,12 @@ export default function WelcomeScreen() {
         <Text style={styles.langText}>{language === "ar" ? "EN" : "عربي"}</Text>
       </Pressable>
       <View style={styles.hero}>
-        <Text style={styles.logo}>🎮</Text>
+        <MaterialCommunityIcons
+          name='gamepad-variant'
+          size={64}
+          color={colors.primary}
+          style={styles.logo}
+        />
         <Text style={styles.title}>{t("appName")}</Text>
         <Text style={styles.subtitle}>{t("tagline")}</Text>
       </View>
@@ -144,7 +150,7 @@ const styles = StyleSheet.create({
   },
   langText: { color: colors.text, fontWeight: "700" },
   hero: { alignItems: "center", marginBottom: 64 },
-  logo: { fontSize: 66, marginBottom: 12 },
+  logo: { marginBottom: 12 },
   title: { color: colors.text, fontSize: 36, fontWeight: "900" },
   subtitle: {
     color: colors.muted,
