@@ -23,6 +23,8 @@ export type RoomPlayer = {
   is_host: boolean;
   is_ready: boolean;
   joined_at: string;
+  // The avatar the player picked, read from their profile when the room loads.
+  avatar_key?: string | null;
 };
 
 export type Room = {

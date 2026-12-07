@@ -1,4 +1,5 @@
 import { normalizeRoomCode } from "@/lib/roomCode";
+import { defaultAvatarKey } from "@/lib/avatar";
 import { supabase } from "@/lib/supabase";
 import type { RoomCategory } from "@/types/bus";
 import type {
@@ -98,8 +99,39 @@ export async function getRoom(roomId: string): Promise<{
 
   return {
     room: roomResult.data as Room,
-    players: playersResult.data as RoomPlayer[],
+    players: await withAvatars(playersResult.data as RoomPlayer[]),
   };
+}
+
+// Every player's chosen avatar lives on their profile, so the room's list reads
+// it from there. An account with no choice yet gets the avatar its id always
+// gives it, so a row never falls back to the empty silhouette.
+async function withAvatars(players: RoomPlayer[]): Promise<RoomPlayer[]> {
+  if (players.length === 0) return players;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, avatar_key")
+    .in("id", players.map((player) => player.user_id));
+
+  if (error) {
+    // The list still works without the pictures, so this never blocks the room.
+    console.warn("Could not load the players' avatars:", error.message);
+
+    return players.map((player) => ({
+      ...player,
+      avatar_key: defaultAvatarKey(player.user_id),
+    }));
+  }
+
+  const keys = new Map(
+    (data ?? []).map((row) => [row.id as string, (row.avatar_key as string | null) ?? null]),
+  );
+
+  return players.map((player) => ({
+    ...player,
+    avatar_key: keys.get(player.user_id) ?? defaultAvatarKey(player.user_id),
+  }));
 }
 
 // Choose how a round ends. The host sets it once, right after creating the room.

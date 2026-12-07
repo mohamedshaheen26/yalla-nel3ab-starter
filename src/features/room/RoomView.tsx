@@ -11,6 +11,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { withYouTag } from "@/lib/youTag";
 import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
+import { defaultAvatarKey } from "@/lib/avatar";
 import { Avatar } from "@/ui/Avatar";
 import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button, IconButton } from "@/ui/Button";
@@ -433,7 +434,10 @@ function PlayerRow({
               borderColor: isHost ? colors.primary : colors.outlineVariant,
             }}
           >
-            <Avatar size={isHost ? 38 : 34} />
+            <Avatar
+              avatarKey={player.avatar_key ?? defaultAvatarKey(player.user_id)}
+              size={isHost ? 38 : 34}
+            />
           </View>
 
           {isHost ? (
@@ -456,18 +460,9 @@ function PlayerRow({
         </View>
 
         <View style={{ gap: 1, flexShrink: 1, alignItems: "flex-start" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" }}>
-            <AppText variant='labelLg' numberOfLines={1}>
-              {withYouTag(player.display_name, isYou, t("you"))}
-            </AppText>
-            {isHost ? <Badge label={t("host")} tone='primary' /> : null}
-          </View>
-
-          {isHost ? (
-            <AppText variant='labelSm' numberOfLines={1} style={{ color: colors.accentText }}>
-              {t("hostHint")}
-            </AppText>
-          ) : null}
+          <AppText variant='labelLg' numberOfLines={1}>
+            {withYouTag(player.display_name, isYou, t("you"))}
+          </AppText>
         </View>
       </View>
 
