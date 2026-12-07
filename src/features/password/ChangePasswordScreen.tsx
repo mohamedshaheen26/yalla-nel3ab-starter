@@ -1,16 +1,14 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import { AuthCard } from "@/features/auth/AuthCard";
 import { AuthField } from "@/features/auth/AuthField";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { radius, spacing } from "@/theme";
+import { spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
-import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
-import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 
 // The card from the design: the new password twice, then the note once it is
@@ -41,7 +39,6 @@ export function ChangePasswordScreen() {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -82,7 +79,9 @@ export function ChangePasswordScreen() {
 
       await changePassword(next);
 
-      setSaved(true);
+      // The card is done with: the player lands on the home page signed in with
+      // the new password, instead of reading a note on the form.
+      router.replace("/(tabs)");
     } catch (e) {
       setError(
         e && typeof e === "object" && "message" in e
@@ -103,34 +102,7 @@ export function ChangePasswordScreen() {
       footerAction={t("backToAccount")}
       onFooterAction={() => router.replace("/profile")}
     >
-      {saved ? (
-        <View
-          style={{
-            alignItems: "center",
-            gap: 12,
-            padding: spacing.md,
-            borderRadius: radius.lg,
-            backgroundColor: colors.secondaryContainer,
-          }}
-        >
-          <Icon name='check-circle' size={24} color={colors.onSecondaryContainer} />
-          <AppText variant='labelLg' align='center' style={{ color: colors.onSecondaryContainer }}>
-            {t("passwordChanged")}
-          </AppText>
-          <Pressable
-            accessibilityRole='button'
-            accessibilityLabel={t("backToAccount")}
-            onPress={() => router.replace("/profile")}
-          >
-            <AppText
-              variant='labelMd'
-              style={{ color: colors.onSecondaryContainer, textDecorationLine: "underline" }}
-            >
-              {t("backToAccount")}
-            </AppText>
-          </Pressable>
-        </View>
-      ) : loading || !checked ? (
+      {loading || !checked ? (
         <View style={{ alignItems: "center", paddingVertical: spacing.lg }}>
           <ActivityIndicator color={colors.primary} />
         </View>
