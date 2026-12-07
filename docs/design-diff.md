@@ -4,7 +4,7 @@ Compared every built screen against the Stitch mobile exports, dark and light:
 s05 (room, light), s06 (game, light), s23 (room, host, dark), s24 (room, player, dark),
 s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
 
-## Fixed in this pass
+## Fixed so far
 
 **Game screen** (`src/features/game/GameView.tsx`)
 - One top bar: exit at the right, round pill, theme toggle, EN, amber timer pill, teal
@@ -16,34 +16,40 @@ s25 (game, dark), s26 (round results), s27 (final results), s28 (profile).
 - One card per box: label at the right, green check when filled, "مطلوب" + primary
   border when empty, full-width input underneath.
 
+**Room, fixed**
+- Header: back arrow + two-line title, room-code chip, EN and theme in the header, no
+  subtitle.
+- Invite card: "ادعُ أصحابك", small "كود الغرفة" label, big primary mono code, "انسخ
+  الرابط" pill with a copy icon.
+- Player rows: avatar at the right with the host ringed, filled "صاحب الغرفة" pill beside
+  the name, ready pill at the left, the host's row outlined in primary. Kick kept as a
+  quiet icon (his call: the ability stays).
+- Categories: the add-category row no longer overflows; it sits inside the card aligned
+  with the input.
+- The round length and the number of rounds are both real settings now, saved through
+  set_room_round_duration and set_room_rounds_per_match.
+
 ## Open deviations (mobile)
 
 **Room (s05, s23, s24)**
-1. Header: design has back arrow + two-line title at the right, and a room-code chip,
-   EN pill and theme icon at the left. The app has back + title + subtitle + a refresh
-   icon. No code chip, EN or theme in the header.
-2. Invite card: design shows "ادعُ أصحابك", a small "كود الغرفة" label above a large
-   primary-coloured mono code, and an "انسخ الرابط" pill with a copy icon at the left.
-   The app has a share icon in the title row, the hint sentence, the code in a dashed
-   box and a wide copy button.
-3. Player rows: design has the avatar at the right (the host's ringed in primary), the
-   name with a filled "صاحب الغرفة" pill beside it, and the ready pill at the left; the
-   host's whole row is outlined in primary. The app puts the host on a second line, has
-   no row outline, and adds a kick icon the design does not have (needs a decision:
-   keep the icon or drop the only way to remove a player).
-4. Player count: design shows "4/8" in a filled primary pill on the card's left edge.
+1. Round duration and number of rounds: the design gives each its own card with a large
+   centred number between − and +, side by side. The app has two rows inside the
+   host-controls card.
+2. Player count: design shows "4/8" in a filled primary pill on the card's left edge.
    The app shows a small badge in the section header.
-5. Round duration: design gives it its own card, "مدة الجولة (ث)", with a large centred
-   number between + and −. The app has it as a row inside the host-controls card.
-6. "عدد الجولات" (rounds per match) exists in the design and has no column in the
-   schema. Needs a migration plus the end-of-match rule; blocked on that.
-7. End mode: design's title row carries a small "تحكم صاحب الغرفة" label at the left and
+3. End mode: design's title row carries a small "تحكم صاحب الغرفة" label at the left and
    the three choices are equal cards with the icon above the label, active one outlined
    in primary. The app uses a segmented control with hint sentences.
-8. Categories: design titles the card "تخصيص الفئات" with a "6 مختارة" badge on the left.
+4. Categories: design titles the card "تخصيص الفئات" with a "6 مختارة" badge on the left.
    The app is close but adds a hint line above the chips.
-9. Player view (s24): design shows "إعدادات المضيف" with large numbers and lock icons;
+5. Player view (s24): design shows "إعدادات المضيف" with large numbers and lock icons;
    the app shows read-only badges.
+
+**Rounds per match, still to build**
+- End-of-match rule: once the last round is done the flow must go to the final results
+  instead of offering another round. Needs the session's current_round next to the room's
+  rounds_per_match.
+- Create-room should pass 5 by default so a new room is a five-round match.
 
 **Round results (s26)**
 1. Podium: three cards, first place centred with a primary border and a larger avatar,
