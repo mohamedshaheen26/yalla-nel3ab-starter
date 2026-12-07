@@ -249,5 +249,5 @@ password. They cannot drift apart from each other.
 The app's name is العبها! / El3abha! everywhere. The English dictionary used to call it Yalla
 Nel3ab, and the app's own name, which the browser tab and the home screen show, was يلا نلعب. The
 web tab now follows the language on screen. The project's slug, its deep-link scheme and the
-store identifiers still say yalla-nel3ab, because changing those changes the app's identity and
-any address already pointing at it.
+store identifiers were renamed to el3abha too, at his word; the SQL files still carry the old
+name in their header comments, which nothing reads.

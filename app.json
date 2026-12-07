@@ -1,8 +1,8 @@
 {
   "expo": {
     "name": "العبها!",
-    "slug": "yalla-nel3ab",
-    "scheme": "yallanel3ab",
+    "slug": "el3abha",
+    "scheme": "el3abha",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -17,10 +17,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.yallanel3ab"
+      "bundleIdentifier": "com.example.el3abha"
     },
     "android": {
-      "package": "com.example.yallanel3ab"
+      "package": "com.example.el3abha"
     },
     "web": {
       "bundler": "metro",
