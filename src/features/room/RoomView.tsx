@@ -53,6 +53,8 @@ export type RoomViewProps = {
   onStartGame: () => void;
   onStartNextRound: () => void;
   onLeave: () => void;
+  // Asks before leaving the room; false means there was nothing to guard.
+  onRequestLeave: (destination?: string) => boolean;
   onKick: (userId: string) => void;
   onRefresh: () => void;
   onCopyLink: () => void;
@@ -86,6 +88,7 @@ export function RoomView({
   onStartGame,
   onStartNextRound,
   onLeave,
+  onRequestLeave,
   onKick,
   onRefresh,
   onCopyLink,
@@ -99,9 +102,10 @@ export function RoomView({
   // The phone's bar is drawn here too, on a screen that sits outside the tab
   // navigator, with the games tab lit the way the design draws it.
   const goTab = (key: string) => {
-    if (key === "index") router.navigate("/");
-    else if (key === "games") router.navigate("/games");
-    else router.navigate("/profile");
+    const destination = key === "index" ? "/" : key === "games" ? "/games" : "/profile";
+
+    // Inside a room the tab asks first; a player who is not in one just moves.
+    if (!onRequestLeave(destination)) router.navigate(destination);
   };
 
   if (!room) {
@@ -132,7 +136,7 @@ export function RoomView({
         {/* The phone keeps the room's own bar, the way back and the title and
             nothing else: the code is already large in the invite card, and the
             two switches live on the account page. The web wears the site bar. */}
-        {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={onLeave} />}
+        {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={() => onRequestLeave("/")} />}
 
       <View
         style={{
@@ -244,7 +248,7 @@ export function RoomView({
 
         <Pressable
           accessibilityRole='button'
-          onPress={onLeave}
+          onPress={() => onRequestLeave("/")}
           style={{
             flexDirection: "row",
             alignItems: "center",

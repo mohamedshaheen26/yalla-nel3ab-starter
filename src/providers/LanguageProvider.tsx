@@ -201,6 +201,13 @@ const translations = {
     waitingHost: "في انتظار {name} لبدء الجولة...",
     waitingReady: "في انتظار باقي اللاعبين يستعدوا",
 
+    // Leaving a room
+    leaveRoomTitle: "تخرج من الغرفة؟",
+    leaveRoomBody: "لو خرجت هتتشال من الغرفة، وباقي اللاعبين هيشوفوا إنك مشيت.",
+    leaveRoundBody: "لو خرجت هتتشال من الغرفة والجولة هتكمّل من غيرك.",
+    leaveRoomYes: "نعم، اخرج",
+    leaveRoomNo: "لا، خليك",
+
     // Game
     exit: "خروج",
     roundNumber: "الجولة {number}",
@@ -480,6 +487,12 @@ const translations = {
     imReady: "I'm ready to play",
     waitingHost: "Waiting for {name} to start the round...",
     waitingReady: "Waiting for the other players to get ready",
+
+    leaveRoomTitle: "Leave the room?",
+    leaveRoomBody: "If you leave, you are out of the room and the others will see you gone.",
+    leaveRoundBody: "If you leave, you are out of the room and the round carries on without you.",
+    leaveRoomYes: "Yes, leave",
+    leaveRoomNo: "No, stay",
 
     exit: "Exit",
     roundNumber: "Round {number}",

@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { categoriesFromPayload } from "@/lib/categories";
+import { useLeaveGuard } from "@/lib/useLeaveGuard";
+import { leaveRoom } from "@/services/busComplete";
 import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -11,6 +13,7 @@ import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Screen } from "@/ui/Screen";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 
 import { GameView } from "./GameView";
@@ -60,6 +63,29 @@ export function GameScreen() {
 
   const { friends, roomId } = useFriendsProgress(id, user?.id);
 
+  // A round is part of a room, so leaving it is leaving the room: the same
+  // question as the lobby, and the same real leave behind its yes.
+  const { asking, busy, requestLeave, cancel, confirm } = useLeaveGuard({
+    enabled: Boolean(roomId) && !isFinished,
+    onLeave: async () => {
+      if (roomId) await leaveRoom(roomId);
+    },
+  });
+
+  const leaveDialog = (
+    <ConfirmDialog
+      visible={asking}
+      icon='logout'
+      title={t("leaveRoomTitle")}
+      body={t("leaveRoundBody")}
+      confirmLabel={t("leaveRoomYes")}
+      cancelLabel={t("leaveRoomNo")}
+      busy={busy}
+      onConfirm={confirm}
+      onCancel={cancel}
+    />
+  );
+
   useRoomClosed(roomId, "game");
 
   const resultsNavigated = useRef(false);
@@ -86,6 +112,7 @@ export function GameScreen() {
 
   if (!round) {
     return (
+      <>
       <Screen edges={["top"]}>
         <ScreenHeader title={t("busComplete")} onBack={exit} />
         <View style={{ padding: spacing.md, gap: spacing.md }}>
@@ -99,6 +126,8 @@ export function GameScreen() {
           </Card>
         </View>
       </Screen>
+      {leaveDialog}
+      </>
     );
   }
 
@@ -108,6 +137,7 @@ export function GameScreen() {
   ).length;
 
   return (
+    <>
     <GameView
       letter={round.payload.letter}
       roundNumber={round.round_position ?? round.round_number}
@@ -127,6 +157,9 @@ export function GameScreen() {
       onShowResults={() =>
         router.replace({ pathname: "/results/[id]", params: { id } })
       }
+      onRequestLeave={requestLeave}
     />
+    {leaveDialog}
+    </>
   );
 }

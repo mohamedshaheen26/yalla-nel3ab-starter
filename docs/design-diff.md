@@ -313,3 +313,16 @@ in the account page, because the only sounds in the app are in a room.
 
 The one thing the welcome screen did that nothing does now is ask a guest for their name. A guest
 starts as "لاعب XXXX" taken from the account id, and the account page is where they change it.
+
+## Leaving a room
+
+Nothing takes a player out of a room by accident any more. The tab bar, the room's own way back, the
+round's screen, the Android back button and the browser's back button all ask first, in a dialog with
+نعم، اخرج and لا، خليك, and only the yes really leaves: he is taken off the roster the others see, and
+then he lands on the page he was headed for. The swipe-back gesture is off on the room and on the
+round, because a gesture cannot ask, and closing the tab asks too.
+
+Two limits worth knowing. The results screens are not behind the question yet, so a player can still
+walk out of a room from there. And on the web the browser's back button leaves one extra history
+entry behind, so a second Back after leaving shows the room page again, which reads as not being in
+that room.

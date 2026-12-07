@@ -33,6 +33,8 @@ export type GameViewProps = {
   error?: string;
   isFinished: boolean;
   friends?: FriendProgress[];
+  // Asks before leaving the room; false means there was nothing to guard.
+  onRequestLeave: (destination?: string) => boolean;
   onChange: (category: string, value: string) => void;
   onBus: () => void;
   onShowResults: () => void;
@@ -54,6 +56,7 @@ export function GameView({
   error,
   isFinished,
   friends,
+  onRequestLeave,
   onChange,
   onBus,
   onShowResults,
@@ -66,9 +69,10 @@ export function GameView({
   // way the room and its builder draw it.
   const tabs = useBottomTabs();
   const goTab = (key: string) => {
-    if (key === "index") router.navigate("/");
-    else if (key === "games") router.navigate("/games");
-    else router.navigate("/profile");
+    const destination = key === "index" ? "/" : key === "games" ? "/games" : "/profile";
+
+    // Inside a room the tab asks first; a player who is not in one just moves.
+    if (!onRequestLeave(destination)) router.navigate(destination);
   };
 
   const urgent = remaining <= 10 && !isFinished;

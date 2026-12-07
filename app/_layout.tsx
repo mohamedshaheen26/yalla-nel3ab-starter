@@ -57,7 +57,12 @@ function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
   return (
     <View style={{ flex: 1, direction, backgroundColor: palette.background }}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }}>
+        {/* No swipe back off a room or a round: both ask before they let a
+            player go, and the gesture cannot ask. */}
+        <Stack.Screen name="room/[id]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
+      </Stack>
     </View>
   );
 }

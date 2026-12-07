@@ -194,6 +194,20 @@ export function useRoom() {
     }
   };
 
+  // The same leave without the navigation: the leave guard decides where the
+  // player lands once he has really been taken out of the room.
+  const leaveRoomSilently = useCallback(async () => {
+    if (!room?.id) return;
+
+    try {
+      setError("");
+      await leaveRoom(room.id);
+    } catch (err) {
+      setError(errorText(err) || "حدث خطأ أثناء مغادرة الغرفة");
+      throw err;
+    }
+  }, [room?.id]);
+
   const handleKickPlayer = async (targetUserId: string) => {
     if (!room?.id || !isHost || targetUserId === user?.id) return;
 
@@ -228,6 +242,7 @@ export function useRoom() {
     handleStartGame,
     handleStartNextRound,
     handleLeaveRoom,
+    leaveRoomSilently,
     handleKickPlayer,
   };
 }

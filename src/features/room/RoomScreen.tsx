@@ -9,7 +9,9 @@ import {
 import { setFlashMessage } from "@/lib/flash";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
+import { useLeaveGuard } from "@/lib/useLeaveGuard";
 import { useTheme } from "@/theme/ThemeProvider";
+import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import {
   setRoomCustomCategories,
   setRoomRoundCategories,
@@ -45,6 +47,7 @@ export function RoomScreen() {
     handleStartGame,
     handleStartNextRound,
     handleLeaveRoom,
+    leaveRoomSilently,
     handleKickPlayer,
   } = useRoom();
 
@@ -287,8 +290,30 @@ export function RoomScreen() {
     router.replace("/(tabs)");
   }, [room?.closed_at, t]);
 
+  // Anything that would take him out of the room asks first; only the dialog's
+  // yes really leaves, which takes him off the roster the others see.
+  const { asking, busy, requestLeave, cancel, confirm } = useLeaveGuard({
+    enabled: Boolean(room) && !kicked && !room?.closed_at,
+    onLeave: leaveRoomSilently,
+  });
+
+  const leaveDialog = (
+    <ConfirmDialog
+      visible={asking}
+      icon='logout'
+      title={t("leaveRoomTitle")}
+      body={t("leaveRoomBody")}
+      confirmLabel={t("leaveRoomYes")}
+      cancelLabel={t("leaveRoomNo")}
+      busy={busy}
+      onConfirm={confirm}
+      onCancel={cancel}
+    />
+  );
+
   if (!room) {
     return (
+      <>
       <RoomView
         room={null}
         players={[]}
@@ -314,15 +339,19 @@ export function RoomScreen() {
         onStartGame={noop}
         onStartNextRound={noop}
         onLeave={goHome}
+        onRequestLeave={requestLeave}
         onKick={noop}
         onRefresh={loadRoom}
         onCopyLink={noop}
         onBackHome={goHome}
       />
+      {leaveDialog}
+      </>
     );
   }
 
   return (
+    <>
     <RoomView
       room={room}
       players={players}
@@ -350,10 +379,13 @@ export function RoomScreen() {
       onStartGame={handleStartGame}
       onStartNextRound={handleStartNextRound}
       onLeave={handleLeaveRoom}
+      onRequestLeave={requestLeave}
       onKick={handleKickPlayer}
       onRefresh={loadRoom}
       onCopyLink={copyLink}
       onBackHome={goHome}
     />
+    {leaveDialog}
+    </>
   );
 }
