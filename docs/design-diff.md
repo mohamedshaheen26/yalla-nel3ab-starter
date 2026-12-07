@@ -206,3 +206,6 @@ the tap writes straight to the account; his call is that the picture changes on 
 moment he picks one, but nothing reaches the account until he presses حفظ beside the name.
 Saving writes the name and the picture together, and the avatar in the app bar picks up the
 new picture at that point.
+
+The player's picture in the web app bar is 36, a little under the export's size, because he
+asked for it smaller. The phone bar's picture stays at 28: the phone pill is already tight.

@@ -43,7 +43,7 @@ export function PlayerMenu({
         onPress={() => setOpen((current) => !current)}
         style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}
       >
-        <Avatar avatarKey={avatarKey} size={40} />
+        <Avatar avatarKey={avatarKey} size={36} />
         {showName ? (
           <AppText variant='labelMd' numberOfLines={1} style={{ maxWidth: 90 }}>
             {playerName}
