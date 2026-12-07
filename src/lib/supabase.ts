@@ -17,7 +17,11 @@ export const supabase = createClient(
       storage: localStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false
+      // The client reads the tokens that come back from Google, so the player
+      // who returns from the consent screen is signed in on the spot. The card
+      // that sets a new password reads its own recovery link, so the client
+      // stays off that one page: it is the only thing that may consume it.
+      detectSessionInUrl: (url) => !url.pathname.startsWith("/change-password")
     }
   }
 );

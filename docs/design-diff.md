@@ -219,7 +219,10 @@ placeholders.
 
 The Google button asks Supabase for Google sign-in. It only works once the Google provider is
 enabled for the project and the app's address is in its redirect list; until then the button
-shows the error Supabase returns. On the phone build it says it is web only for now, because the
+shows the error Supabase returns. On the web the client reads the tokens the return carries, so
+the player who comes back from the consent screen lands on the home page signed in. The card that
+sets a new password is the one page the client keeps its hands off, because that card consumes
+its own recovery link. On the phone build it says it is web only for now, because the
 return trip from Google needs a deep link back into the app.
 
 "نسيت كلمة المرور؟" asks Supabase to mail a recovery link. There is no screen to set a new
