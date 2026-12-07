@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button, IconButton } from "@/ui/Button";
@@ -43,6 +44,7 @@ export function FinalResultsView({
 }: FinalResultsViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
 
   const podium = players.slice(0, 3).map((player) => ({
     userId: player.userId,
@@ -77,7 +79,16 @@ export function FinalResultsView({
       <View style={{ padding: spacing.md, gap: spacing.md }}>
         {podium.length > 0 ? <ResultPodium entries={podium} firstLabel={t("championShort")} /> : null}
 
-        <Card style={{ gap: spacing.md }}>
+        <InlineError message={error} />
+
+        <View
+          style={
+            isDesktop
+              ? { flexDirection: "row-reverse", alignItems: "flex-start", gap: spacing.md }
+              : { gap: spacing.md }
+          }
+        >
+        <Card style={{ gap: spacing.md, flex: isDesktop ? 1.4 : undefined }}>
           <View
             style={{
               flexDirection: "row-reverse",
@@ -88,6 +99,35 @@ export function FinalResultsView({
             <AppText variant='titleMd'>{t("totalOfRounds", { count: rounds.length })}</AppText>
             <Badge label={t("total")} tone='muted' />
           </View>
+
+          {isDesktop ? (
+            <View
+              style={{
+                flexDirection: "row-reverse",
+                alignItems: "center",
+                gap: spacing.xs,
+                paddingHorizontal: spacing.sm,
+              }}
+            >
+              <AppText variant='labelSm' tone='muted' style={{ flex: 1 }}>
+                {t("player")}
+              </AppText>
+
+              {rounds.map((round) => (
+                <View key={round.id} style={{ minWidth: 26, paddingHorizontal: 4 }}>
+                  <AppText variant='labelSm' tone='muted' align='center'>
+                    {`${language === "ar" ? "ج" : "R"}${round.number}`}
+                  </AppText>
+                </View>
+              ))}
+
+              <View style={{ minWidth: 40, paddingHorizontal: spacing.xs }}>
+                <AppText variant='labelSm' tone='muted' align='center'>
+                  {t("total")}
+                </AppText>
+              </View>
+            </View>
+          ) : null}
 
           <View style={{ gap: spacing.sm }}>
             {players.map((player, index) => {
@@ -172,9 +212,30 @@ export function FinalResultsView({
           </View>
         </Card>
 
-        <InlineError message={error} />
+        <View
+          style={
+            isDesktop
+              ? {
+                  gap: spacing.sm,
+                  flex: 0.7,
+                  padding: spacing.md,
+                  borderRadius: radius.lg,
+                  borderWidth: 1,
+                  borderColor: colors.outlineVariant,
+                  backgroundColor: colors.container,
+                }
+              : { gap: spacing.sm }
+          }
+        >
+          {isDesktop ? (
+            <View style={{ gap: 2, marginBottom: spacing.xs, alignItems: "center" }}>
+              <AppText variant='titleMd'>{t("matchOver")}</AppText>
+              <AppText variant='bodyMd' tone='muted'>
+                {t("matchOverHint")}
+              </AppText>
+            </View>
+          ) : null}
 
-        <View style={{ gap: spacing.sm }}>
           {isHost ? (
             <>
               <Button
@@ -192,6 +253,7 @@ export function FinalResultsView({
 
           <Button label={t("backToRoom")} variant='secondary' icon='meeting-room' onPress={onBackToRoom} />
           {error ? <Button label={t("retry")} variant='ghost' onPress={onRetry} /> : null}
+        </View>
         </View>
       </View>
     </Screen>

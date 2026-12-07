@@ -298,6 +298,15 @@ export function GameView({
             </Card>
           );
         })}
+
+        {isDesktop ? (
+          <Card style={{ gap: 2, width: "48%" }}>
+            <AppText variant='labelMd'>{t("pointsSplitTitle")}</AppText>
+            <AppText variant='labelSm' tone='muted'>
+              {t("pointsSplitBody")}
+            </AppText>
+          </Card>
+        ) : null}
         </View>
 
         <InlineError message={error} />
