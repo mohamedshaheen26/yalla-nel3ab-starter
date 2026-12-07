@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -8,8 +9,10 @@ import { radius, spacing } from "@/theme";
 import { withYouTag } from "@/lib/youTag";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Avatar } from "@/ui/Avatar";
+import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge, Chip } from "@/ui/Chip";
@@ -54,8 +57,6 @@ export type RoomViewProps = {
   onRefresh: () => void;
   onCopyLink: () => void;
   onBackHome: () => void;
-  onToggleLanguage: () => void;
-  onToggleTheme: () => void;
 };
 
 export function RoomView({
@@ -89,62 +90,49 @@ export function RoomView({
   onRefresh,
   onCopyLink,
   onBackHome,
-  onToggleLanguage,
-  onToggleTheme,
 }: RoomViewProps) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
+  const tabs = useBottomTabs();
+
+  // The phone's bar is drawn here too, on a screen that sits outside the tab
+  // navigator, with the games tab lit the way the design draws it.
+  const goTab = (key: string) => {
+    if (key === "index") router.navigate("/");
+    else if (key === "games") router.navigate("/games");
+    else router.navigate("/profile");
+  };
 
   if (!room) {
     return (
-      <Screen scroll edges={["top"]}>
-        <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />
-        <View style={{ padding: spacing.md, gap: spacing.md }}>
-          <Card style={{ gap: spacing.sm, alignItems: "center" }}>
-            <Icon name='meeting-room' size={28} tone='muted' />
-            <AppText variant='titleMd' align='center'>
-              {error || t("roomMissing")}
-            </AppText>
-            <Button label={t("retry")} variant='secondary' onPress={onRefresh} />
-          </Card>
-        </View>
-      </Screen>
+      <View style={{ flex: 1 }}>
+        <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+          {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />}
+          <View style={{ padding: spacing.md, gap: spacing.md }}>
+            <Card style={{ gap: spacing.sm, alignItems: "center" }}>
+              <Icon name='meeting-room' size={28} tone='muted' />
+              <AppText variant='titleMd' align='center'>
+                {error || t("roomMissing")}
+              </AppText>
+              <Button label={t("retry")} variant='secondary' onPress={onRefresh} />
+            </Card>
+          </View>
+        </Screen>
+        {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+      </View>
     );
   }
 
   const playing = room.status === "playing";
 
   return (
-    <Screen scroll edges={["top"]}>
-      <ScreenHeader
-        title={t("roomTitle")}
-        onBack={onLeave}
-        actions={
-          <>
-            <View
-              style={{
-                paddingHorizontal: spacing.sm,
-                paddingVertical: 4,
-                borderRadius: radius.full,
-                backgroundColor: colors.containerLow,
-              }}
-            >
-              <AppText variant='monoMd' tone='primary' numberOfLines={1}>
-                {formatRoomCode(room.code)}
-              </AppText>
-            </View>
-
-            <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>
-              <AppText variant='labelMd' tone='muted'>
-                {language === "ar" ? "EN" : "ع"}
-              </AppText>
-            </Pressable>
-
-            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
-          </>
-        }
-      />
+    <View style={{ flex: 1 }}>
+      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+        {/* The phone keeps the room's own bar, the way back and the title and
+            nothing else: the code is already large in the invite card, and the
+            two switches live on the account page. The web wears the site bar. */}
+        {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={onLeave} />}
 
       <View
         style={{
@@ -272,7 +260,9 @@ export function RoomView({
         </Pressable>
         </View>
       </View>
-    </Screen>
+      </Screen>
+      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+    </View>
   );
 }
 

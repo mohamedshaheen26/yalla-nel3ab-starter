@@ -27,8 +27,7 @@ import { useRoom } from "./useRoom";
 const noop = () => {};
 
 export function RoomScreen() {
-  const { t, language, toggleLanguage } = useLanguage();
-  const { toggleScheme } = useTheme();
+  const { t } = useLanguage();
   const { loading: authLoading } = useAuth();
   const {
     user,
@@ -318,8 +317,6 @@ export function RoomScreen() {
         onKick={noop}
         onRefresh={loadRoom}
         onCopyLink={noop}
-        onToggleLanguage={toggleLanguage}
-        onToggleTheme={toggleScheme}
         onBackHome={goHome}
       />
     );
@@ -356,8 +353,6 @@ export function RoomScreen() {
       onKick={handleKickPlayer}
       onRefresh={loadRoom}
       onCopyLink={copyLink}
-      onToggleLanguage={toggleLanguage}
-      onToggleTheme={toggleScheme}
       onBackHome={goHome}
     />
   );

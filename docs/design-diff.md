@@ -167,7 +167,12 @@ because the phone header carries no menu of its own.
 The games page was carrying only a title and the nav, so it now uses the same bar as home:
 brand, nav, join field, create room, theme and language, player. Its title and subtitle
 moved into the page as the heading above the cards, and the profile page does the same.
-Room, results and create-room keep their own headers, which come from their exports.
+Room, results and create-room keep their own headers, which come from their exports. The room
+page is the exception now, at his word: on the web it wears the site bar like every other page, and
+on the phone its own bar keeps only the way back and the title. The code pill, the language switch
+and the theme switch are gone from it, because the code is already large in the invite card and the
+switches live on the account page. The phone's bottom bar is drawn on the room too, with the games
+tab lit, as it is on the room builder.
 
 The phone's player is not a menu: tapping the avatar and name goes straight to the account
 page, and it carries no chevron that would promise a dropdown. The menu with حسابي and
