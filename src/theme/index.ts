@@ -147,13 +147,14 @@ export const spacing = {
   page: 24,
 } as const;
 
+// The Arabic UI is set in Cairo, from the lightest label to the display step.
 export const fonts = {
-  display: "Alexandria_800ExtraBold",
-  headline: "Alexandria_700Bold",
-  title: "Alexandria_700Bold",
-  body: "IBMPlexSansArabic_400Regular",
-  bodyMedium: "IBMPlexSansArabic_500Medium",
-  label: "IBMPlexSansArabic_600SemiBold",
+  display: "Cairo_800ExtraBold",
+  headline: "Cairo_700Bold",
+  title: "Cairo_700Bold",
+  body: "Cairo_400Regular",
+  bodyMedium: "Cairo_500Medium",
+  label: "Cairo_600SemiBold",
 } as const;
 
 type TypeToken = {

@@ -134,7 +134,7 @@ export function IconButton({
   );
 }
 
-// A pill that carries the app name in the top bar.
+// The app mark: a gamepad in a rounded tile, as the design draws it.
 export function LogoBadge({ size = 40 }: { size?: number }) {
   const { colors } = useTheme();
 
@@ -149,7 +149,7 @@ export function LogoBadge({ size = 40 }: { size?: number }) {
         justifyContent: "center",
       }}
     >
-      <Icon name='directions-bus' size={size * 0.55} color={colors.onPrimary} />
+      <Icon name='sports-esports' size={size * 0.55} color={colors.onPrimary} />
     </View>
   );
 }

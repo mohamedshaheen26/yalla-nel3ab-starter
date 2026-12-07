@@ -1,14 +1,11 @@
 import {
-  Alexandria_700Bold,
-  Alexandria_800ExtraBold,
-  useFonts as useAlexandria,
-} from "@expo-google-fonts/alexandria";
-import {
-  IBMPlexSansArabic_400Regular,
-  IBMPlexSansArabic_500Medium,
-  IBMPlexSansArabic_600SemiBold,
-  useFonts as useIbmPlex,
-} from "@expo-google-fonts/ibm-plex-sans-arabic";
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
+  Cairo_800ExtraBold,
+  useFonts as useCairo,
+} from "@expo-google-fonts/cairo";
 import {
   JetBrainsMono_600SemiBold,
   JetBrainsMono_700Bold,
@@ -24,15 +21,16 @@ import { colors } from "@/theme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 export default function RootLayout() {
-  const [alexandriaLoaded] = useAlexandria({ Alexandria_700Bold, Alexandria_800ExtraBold });
-  const [ibmLoaded] = useIbmPlex({
-    IBMPlexSansArabic_400Regular,
-    IBMPlexSansArabic_500Medium,
-    IBMPlexSansArabic_600SemiBold,
+  const [cairoLoaded] = useCairo({
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
+    Cairo_800ExtraBold,
   });
   const [monoLoaded] = useJetBrains({ JetBrainsMono_600SemiBold, JetBrainsMono_700Bold });
 
-  const fontsLoaded = alexandriaLoaded && ibmLoaded && monoLoaded;
+  const fontsLoaded = cairoLoaded && monoLoaded;
 
   return (
     <ThemeProvider>

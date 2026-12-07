@@ -24,8 +24,11 @@ export function BottomBarView({
   activeKey: string;
   onPress: (key: string) => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  // The active tab is a 10% primary wash with a primary icon and label, as the
+  // design draws it; the darker tint keeps it readable on the dark surface.
+  const activeColor = isDark ? colors.accentText : colors.primary;
 
   return (
     <View
@@ -62,19 +65,19 @@ export function BottomBarView({
                 paddingHorizontal: spacing.md,
                 paddingVertical: 4,
                 borderRadius: radius.full,
-                backgroundColor: active ? colors.primaryContainer : "transparent",
+                backgroundColor: active ? `${colors.primary}1A` : "transparent",
               }}
             >
               <Icon
                 name={tab.icon}
                 size={22}
-                color={active ? colors.accentText : colors.onSurfaceVariant}
+                color={active ? activeColor : colors.onSurfaceVariant}
               />
             </View>
             <AppText
-              variant='labelSm'
+              variant='labelMd'
               align='center'
-              style={{ color: active ? colors.accentText : colors.onSurfaceVariant }}
+              style={{ color: active ? activeColor : colors.onSurfaceVariant }}
             >
               {tab.label}
             </AppText>

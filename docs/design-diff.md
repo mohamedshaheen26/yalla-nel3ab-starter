@@ -126,3 +126,31 @@ is now a row of three options, 3 / 5 / 7, in a card of its own that sits beside 
 length. A room
 created before this keeps its stored number as a fourth option so the host can see what it
 is set to and move it onto one of the three. New rooms are still five rounds.
+
+## The web header, from his reference screenshot
+
+The header is now the bar he sent: the gamepad tile with "العبها!" and a tagline line
+under it, one segmented nav track (active item filled), the code field and an outlined
+"انضم بكود", the filled "أنشئ غرفة" with a plus, then the theme circle, the language
+circle and the player's avatar with their name. The bar runs edge to edge across the
+window instead of sitting inside the 72rem column, and the page below keeps its column.
+
+Three things the bar does that the reference could not show, because a mock is one width:
+the tagline drops below 1240px, the player's name drops below 1120px (the avatar stays),
+and the nav tightens. At 1024 everything else is still on one line.
+
+The phone header keeps only the brand and the player: he asked for the theme and language
+switches to come off it.
+
+## Type
+
+The Arabic UI is set in Cairo (he wrote "caiiro"), loaded through @expo-google-fonts/cairo
+at 400/500/600/700/800; Alexandria and IBM Plex Sans Arabic are gone from the bundle. Room
+codes stay in JetBrains Mono so the six characters keep their even spacing.
+
+## The phone's bottom bar
+
+The active tab's pill was a solid primary fill with a primary icon on top of it, so the
+icon disappeared. It is now the design's own treatment: a 10% primary wash with the icon
+and the label in the primary colour (the readable tint of it on the dark surface). The
+label also moved to the design's label-md size.

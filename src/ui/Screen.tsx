@@ -13,11 +13,15 @@ export function Screen({
   children,
   scroll,
   contentStyle,
+  bleedTop,
   edges = ["top", "bottom"],
 }: {
   children: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  // A band that runs the full width of the window, above the column: the top
+  // bar, which sits edge to edge while the page below keeps its gutter.
+  bleedTop?: ReactNode;
   edges?: ("top" | "bottom" | "left" | "right")[];
 }) {
   const { colors } = useTheme();
@@ -42,6 +46,8 @@ export function Screen({
     </View>
   );
 
+  const band = bleedTop ? <View style={{ width: "100%" }}>{bleedTop}</View> : null;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={edges}>
       {scroll ? (
@@ -49,10 +55,14 @@ export function Screen({
           contentContainerStyle={{ paddingBottom: spacing.xl, flexGrow: 1 }}
           keyboardShouldPersistTaps='handled'
         >
+          {band}
           {inner}
         </ScrollView>
       ) : (
-        inner
+        <>
+          {band}
+          {inner}
+        </>
       )}
     </SafeAreaView>
   );

@@ -1,29 +1,33 @@
 import { router, usePathname } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 
 import { useLanguage } from "@/providers/LanguageProvider";
-import { radius, spacing } from "@/theme";
+import { radius } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
+import { Icon, type IconName } from "@/ui/Icon";
 
-// The desktop nav: the same three destinations as the phone's bottom bar, as a
-// small row of pills. It sits inside the screen's own header row, next to the
-// logo, the language pill, the theme toggle and the player, rather than on a
-// strip of its own. Below the breakpoint it renders nothing and the bottom bar
-// takes over.
+// The desktop nav: the same three destinations as the phone's bottom bar, as one
+// segmented track. It sits inside the screen's own header row, between the brand
+// and the actions, rather than on a strip of its own. Below the breakpoint it
+// renders nothing and the bottom bar takes over.
 export function DesktopNav() {
   const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
   const pathname = usePathname();
+  const { width } = useWindowDimensions();
 
   if (!isDesktop) return null;
 
-  const tabs = [
-    { key: "index", label: t("home"), path: "/" },
-    { key: "games", label: t("games"), path: "/games" },
-    { key: "profile", label: t("profile"), path: "/profile" },
+  // Narrower desktop windows tighten the track so the bar keeps one line.
+  const compact = width < 1120;
+
+  const tabs: { key: string; label: string; path: string; icon: IconName }[] = [
+    { key: "index", label: t("home"), path: "/", icon: "home" },
+    { key: "games", label: t("games"), path: "/games", icon: "grid-view" },
+    { key: "profile", label: t("profile"), path: "/profile", icon: "person-outline" },
   ];
 
   const activeKey = pathname.startsWith("/games")
@@ -33,9 +37,19 @@ export function DesktopNav() {
       : "index";
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 2,
+        padding: 3,
+        borderRadius: radius.full,
+        backgroundColor: colors.containerLow,
+      }}
+    >
       {tabs.map((tab) => {
         const active = tab.key === activeKey;
+        const tint = active ? colors.onPrimary : colors.onSurfaceVariant;
 
         return (
           <Pressable
@@ -44,17 +58,17 @@ export function DesktopNav() {
             accessibilityState={{ selected: active }}
             onPress={() => router.push(tab.path as never)}
             style={{
-              paddingHorizontal: spacing.md,
-              paddingVertical: 6,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              height: 34,
+              paddingHorizontal: compact ? 8 : 12,
               borderRadius: radius.full,
               backgroundColor: active ? colors.primary : "transparent",
             }}
           >
-            <AppText
-              variant='labelMd'
-              numberOfLines={1}
-              style={{ color: active ? colors.onPrimary : colors.onSurfaceVariant }}
-            >
+            <Icon name={tab.icon} size={16} color={tint} />
+            <AppText variant='labelMd' numberOfLines={1} style={{ color: tint }}>
               {tab.label}
             </AppText>
           </Pressable>

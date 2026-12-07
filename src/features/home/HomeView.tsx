@@ -1,5 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { ART } from "@/constants/art";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -8,7 +15,7 @@ import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { AppText } from "@/ui/AppText";
 import { Avatar } from "@/ui/Avatar";
-import { Button, IconButton, LogoBadge } from "@/ui/Button";
+import { Button, LogoBadge } from "@/ui/Button";
 import { Badge } from "@/ui/Chip";
 import { Card } from "@/ui/Card";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -52,27 +59,31 @@ export function HomeView({
   const isDesktop = useIsDesktop();
 
   return (
-    <Screen scroll contentStyle={{ paddingBottom: spacing.section }}>
-      <TopBar
-        playerName={playerName}
-        avatarKey={avatarKey}
-        languageLabel={language === "ar" ? "EN" : "عربي"}
-        onToggleLanguage={onToggleLanguage}
-        onToggleTheme={onToggleTheme}
-        onCreateRoom={onCreateRoom}
-        join={
-          isDesktop ? (
-            <JoinInline
-              code={code}
-              joining={joining}
-              onChangeCode={onChangeCode}
-              onJoin={onJoin}
-              onClearError={onClearError}
-            />
-          ) : null
-        }
-      />
-
+    <Screen
+      scroll
+      contentStyle={{ paddingBottom: spacing.section }}
+      bleedTop={
+        <TopBar
+          playerName={playerName}
+          avatarKey={avatarKey}
+          languageLabel={language === "ar" ? "EN" : "عربي"}
+          onToggleLanguage={onToggleLanguage}
+          onToggleTheme={onToggleTheme}
+          onCreateRoom={onCreateRoom}
+          join={
+            isDesktop ? (
+              <JoinInline
+                code={code}
+                joining={joining}
+                onChangeCode={onChangeCode}
+                onJoin={onJoin}
+                onClearError={onClearError}
+              />
+            ) : null
+          }
+        />
+      }
+    >
       <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
         {notice ? (
           <Card style={{ borderColor: colors.primary }}>
@@ -162,88 +173,155 @@ function TopBar({
   join?: ReactNode;
 }) {
   const { t } = useLanguage();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const isDesktop = useIsDesktop();
+  const { width } = useWindowDimensions();
+  // The tagline under the app name and the player's name need real room; below
+  // those widths they drop out so the bar still holds on a single line.
+  const showTagline = width >= 1240;
+  const showPlayerName = !isDesktop || width >= 1120;
+  const compact = width < 1120;
 
   return (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        gap: spacing.sm,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
+        gap: compact ? spacing.sm : 12,
+        paddingHorizontal: isDesktop ? spacing.xl : spacing.md,
+        paddingVertical: isDesktop ? spacing.md : spacing.sm,
         borderBottomWidth: 1,
         borderBottomColor: colors.outlineVariant,
         backgroundColor: colors.containerLowest,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <LogoBadge />
-        <AppText variant='titleLg' numberOfLines={1}>
-          {t("appName")}
-        </AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <LogoBadge size={40} />
+        <View>
+          <AppText variant='titleLg' numberOfLines={1}>
+            {t("appName")}
+          </AppText>
+          {showTagline ? (
+            <AppText variant='labelSm' tone='muted' numberOfLines={1}>
+              {`${t("tagline")} • ${t("appNameLatin")}`}
+            </AppText>
+          ) : null}
+        </View>
       </View>
+
+      <View style={{ flex: 1, minWidth: spacing.sm }} />
+
+      {isDesktop ? <DesktopNav /> : null}
+
+      {isDesktop ? <View style={{ flex: 1, minWidth: spacing.sm }} /> : null}
 
       <View
         style={{
-          flex: 1,
           flexDirection: "row",
           alignItems: "center",
-          justifyContent: "center",
-          gap: spacing.md,
+          gap: compact ? spacing.sm : 12,
         }}
       >
-        <DesktopNav />
         {join}
-        {join ? <CreateRoomPill onPress={onCreateRoom} /> : null}
-      </View>
+        {isDesktop ? <CreateRoomPill onPress={onCreateRoom} /> : null}
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+        {/* The phone bar carries the player and nothing else; the theme and the
+            language switches live on the desktop bar. */}
+        {isDesktop ? (
+          <HeaderCircle
+            icon={isDark ? "light-mode" : "dark-mode"}
+            label='theme'
+            onPress={onToggleTheme}
+          />
+        ) : null}
+
+        {isDesktop ? <LangCircle label={languageLabel} onPress={onToggleLanguage} /> : null}
+
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
             gap: spacing.xs,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: 4,
-            borderRadius: radius.full,
-            backgroundColor: colors.container,
+            ...(isDesktop
+              ? null
+              : {
+                  paddingHorizontal: spacing.sm,
+                  paddingVertical: 4,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.container,
+                }),
           }}
         >
-          <Avatar avatarKey={avatarKey} size={28} />
-          <AppText variant='labelMd' numberOfLines={1} style={{ maxWidth: 90 }}>
-            {playerName}
-          </AppText>
+          <Avatar avatarKey={avatarKey} size={isDesktop ? 40 : 28} />
+          {showPlayerName ? (
+            <AppText variant='labelMd' numberOfLines={1} style={{ maxWidth: 90 }}>
+              {playerName}
+            </AppText>
+          ) : null}
         </View>
-
-        <Pressable
-          accessibilityRole='button'
-          accessibilityLabel={languageLabel}
-          onPress={onToggleLanguage}
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: radius.full,
-            borderWidth: 1,
-            borderColor: colors.outlineVariant,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <AppText variant='labelMd' tone='muted'>
-            {languageLabel}
-          </AppText>
-        </Pressable>
-
-        <IconButton icon='dark-mode' label='theme' onPress={onToggleTheme} tone='muted' />
       </View>
     </View>
   );
 }
 
+// A round icon button in the bar, on the bar's own surface.
+function HeaderCircle({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: radius.full,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.container,
+      }}
+    >
+      <Icon name={icon} size={20} />
+    </Pressable>
+  );
+}
+
+// The language switch: the language you would switch to, inside a ring.
+function LangCircle({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: radius.full,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        backgroundColor: colors.containerLowest,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <AppText variant='labelMd'>{label}</AppText>
+    </Pressable>
+  );
+}
+
 // The header version of the join controls: the code field and its button on one
-// line, the way the desktop export draws them in the top bar.
+// line, the way the reference draws them in the top bar.
 function JoinInline({
   code,
   joining,
@@ -259,25 +337,23 @@ function JoinInline({
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
       <View
         style={{
-          flexDirection: "row",
           alignItems: "center",
-          gap: spacing.xs,
-          paddingHorizontal: spacing.sm,
-          width: 196,
-          height: 36,
+          justifyContent: "center",
+          width: width < 1120 ? 124 : 140,
+          height: 40,
           borderRadius: radius.full,
           borderWidth: 1,
           borderColor: focused ? colors.primary : colors.outlineVariant,
-          backgroundColor: colors.container,
+          backgroundColor: colors.containerLow,
         }}
       >
-        <Icon name='pin' size={16} tone='muted' />
         <TextInput
           value={code}
           onChangeText={onChangeCode}
@@ -286,20 +362,48 @@ function JoinInline({
             setFocused(false);
             onClearError();
           }}
-          placeholder='JMA-482'
+          placeholder='JMA - 482'
           placeholderTextColor={colors.onSurfaceVariant}
           autoCapitalize='characters'
+          autoCorrect={false}
+          maxLength={6}
           style={{
-            width: 148,
+            width: "100%",
             color: colors.onSurface,
-            textAlign: "right",
-            fontSize: 14,
+            textAlign: "center",
+            fontFamily: "JetBrainsMono_600SemiBold",
+            fontSize: 13,
+            letterSpacing: 1,
             paddingVertical: 0,
           }}
         />
       </View>
 
-      <Button label={t("join")} onPress={onJoin} loading={joining} />
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={t("join")}
+        onPress={joining ? undefined : onJoin}
+        disabled={joining}
+        style={{
+          height: 40,
+          paddingHorizontal: spacing.md,
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          backgroundColor: colors.containerLowest,
+          alignItems: "center",
+          justifyContent: "center",
+          opacity: joining ? 0.6 : 1,
+        }}
+      >
+        {joining ? (
+          <ActivityIndicator size='small' color={colors.accentText} />
+        ) : (
+          <AppText variant='labelLg' tone='accent' numberOfLines={1}>
+            {t("join")}
+          </AppText>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -318,16 +422,16 @@ function CreateRoomPill({ onPress }: { onPress: () => void }) {
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        height: 36,
+        height: 40,
         paddingHorizontal: spacing.md,
         borderRadius: radius.full,
         backgroundColor: colors.primary,
       }}
     >
-      <Icon name='add-circle' size={18} tone='onPrimary' />
-      <AppText variant='labelLg' tone='onPrimary'>
+      <AppText variant='labelLg' tone='onPrimary' numberOfLines={1}>
         {t("createRoomCta")}
       </AppText>
+      <Icon name='add-circle' size={18} tone='onPrimary' />
     </Pressable>
   );
 }
