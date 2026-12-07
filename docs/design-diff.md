@@ -210,12 +210,13 @@ new picture at that point.
 The player's picture in the web app bar is 36, a little under the export's size, because he
 asked for it smaller. The phone bar's picture stays at 28: the phone pill is already tight.
 
-The sign-in screen is the export's: the brand bar with the theme and language switches on the
-web, then one centred card with the icon tile, the heading, the two fields with their icons and
-the eye, the forgot link beside the password label, the primary button, the "أو" divider, the
-Google button, the guest link, and the new-account line under a rule. Before this it was a plain
-page with a back header and two stacked buttons, and the email and password were unlabelled
-placeholders.
+The sign-in screen is the export's card: the icon tile, the heading, the two fields with their
+icons and the eye, the forgot link beside the password label, the primary button, the "أو"
+divider, the Google button, the guest link, and the new-account line under a rule. Before this it
+was a plain page with a back header and two stacked buttons, and the email and password were
+unlabelled placeholders. The export draws the brand bar above the card and he asked for it gone:
+all four account cards (sign-in, create account, forgot, change password) stand on their own with
+no site header, so the theme and language switches are not on them either.
 
 The Google button asks Supabase for Google sign-in. It only works once the Google provider is
 enabled for the project and the app's address is in its redirect list; until then the button

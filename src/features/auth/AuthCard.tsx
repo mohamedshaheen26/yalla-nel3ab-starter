@@ -6,14 +6,14 @@ import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { BrandBar } from "@/ui/BrandBar";
 import { Card } from "@/ui/Card";
 import { Icon, type IconName } from "@/ui/Icon";
 import { Screen } from "@/ui/Screen";
 
-// The chrome both account cards share: the brand bar, one centred card with the
-// icon tile and the heading, the fields the screen passes in, then the divider,
-// Google, the guest way in, and the line to the other card.
+// The chrome the account cards share: one centred card with the icon tile and
+// the heading, the fields the screen passes in, then the divider, Google, the
+// guest way in, and the line to the other card. No site header, at his word: the
+// page stands on its own.
 export function AuthCard({
   icon,
   title,
@@ -42,7 +42,7 @@ export function AuthCard({
   const isDesktop = useIsDesktop();
 
   return (
-    <Screen scroll bleedTop={<BrandBar />} contentStyle={{ flexGrow: 1 }}>
+    <Screen scroll contentStyle={{ flexGrow: 1 }}>
       <View
         style={{
           flex: 1,
