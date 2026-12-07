@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 
-import { useAvatar } from "@/lib/avatar";
+import { saveAvatarForUser, useAvatar } from "@/lib/avatar";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { getProfileStats, getRecentMatches, type ProfileStats, type RecentMatch } from "@/services/profile";
@@ -106,7 +106,13 @@ export function ProfileScreen() {
       }}
       onSaveName={handleSaveName}
       onClearError={() => setError(null)}
-      onPickAvatar={setAvatarKey}
+      // The pick is saved on the account as well, so it is still there on
+      // another device or after the app is reinstalled.
+      onPickAvatar={(key) => {
+        setAvatarKey(key);
+
+        if (user?.id) void saveAvatarForUser(user.id, key);
+      }}
       onToggleTheme={toggleScheme}
       onToggleLanguage={toggleLanguage}
       onSignOut={() => {
