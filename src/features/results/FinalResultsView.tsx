@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
+import { roundHasWinner } from "@/lib/results";
 import { withYouTag } from "@/lib/youTag";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
@@ -13,6 +14,7 @@ import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
+import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
@@ -57,7 +59,12 @@ export function FinalResultsView({
     else router.navigate("/profile");
   };
 
-  const podium = players.slice(0, 3).map((player) => ({
+  // A match where every player finished on zero has no champion, the same rule
+  // the round results use: a player who wrote nothing must never win. The podium
+  // is what crowns the winner, so it is the podium that goes.
+  const hasWinner = roundHasWinner(players[0]?.total ?? 0);
+
+  const podium = (hasWinner ? players.slice(0, 3) : []).map((player) => ({
     userId: player.userId,
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
     avatarKey: player.avatarKey,
@@ -83,7 +90,19 @@ export function FinalResultsView({
             <Badge label={roundBadge} tone='muted' />
           </View>
         ) : null}
-        {podium.length > 0 ? <ResultPodium entries={podium} firstLabel={t("championShort")} /> : null}
+        {podium.length > 0 ? (
+          <ResultPodium entries={podium} firstLabel={t("championShort")} />
+        ) : players.length > 0 ? (
+          <Card style={{ gap: spacing.xs, alignItems: "center" }}>
+            <Icon name='sentiment-neutral' size={28} tone='muted' />
+            <AppText variant='titleMd' align='center'>
+              {t("noScoresThisMatch")}
+            </AppText>
+            <AppText variant='bodyMd' tone='muted' align='center'>
+              {t("noScoresThisMatchHint")}
+            </AppText>
+          </Card>
+        ) : null}
 
         <InlineError message={error} />
 
@@ -137,7 +156,9 @@ export function FinalResultsView({
 
           <View style={{ gap: spacing.sm }}>
             {players.map((player, index) => {
-              const isWinner = index === 0;
+              // The row styling is the other place a winner is drawn, so it
+              // follows the same rule as the podium.
+              const isWinner = hasWinner && index === 0;
 
               return (
                 <View

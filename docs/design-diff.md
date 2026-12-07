@@ -445,3 +445,8 @@ settings rows, and the last matches with their points and rank line.
   glyph it used to carry read as a red X on the dark button, which looks like a
   blocked state rather than a sign-in. The design set has no account screens, so
   there is no mark to match; if he wants the Google mark back it is a small asset.
+
+- The final results has no champion when every player finished on zero: no
+  podium, and no row is drawn as the winner. The design set has no such match,
+  and the round results already refuse to rank a round nobody scored in. The
+  screen says so instead, in the same card the round results use.

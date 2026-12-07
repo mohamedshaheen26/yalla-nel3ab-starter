@@ -283,6 +283,8 @@ const translations = {
     noScoresThisRound: "محدش جاب نقط الجولة دي",
     noScoresThisRoundHint:
       "الإجابات اللي تحت هي اللي اتكتبت، بس مفيش إجابة بدأت بحرف الجولة.",
+    noScoresThisMatch: "محدش جاب نقط ف الماتش ده",
+    noScoresThisMatchHint: "كل اللاعبين خلصوا على صفر، فمفيش بطل للماتش.",
     loadingResults: "جاري تحميل النتائج...",
     loadingRoom: "جاري تحميل الغرفة...",
     loadingRound: "جاري تحميل الجولة...",
@@ -578,6 +580,8 @@ const translations = {
     noScoresThisRound: "Nobody scored this round",
     noScoresThisRoundHint:
       "The answers below are what was written, but none of them started with the round's letter.",
+    noScoresThisMatch: "Nobody scored in this match",
+    noScoresThisMatchHint: "Every player finished on zero, so the match has no champion.",
     loadingResults: "Loading results...",
     loadingRoom: "Loading the room...",
     loadingRound: "Loading the round...",
