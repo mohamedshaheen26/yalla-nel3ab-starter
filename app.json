@@ -20,12 +20,14 @@
       "bundleIdentifier": "com.example.el3abha"
     },
     "android": {
-      "package": "com.example.el3abha"
+      "package": "com.example.el3abha",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "icon": "./assets/favicon.png"
   }
 }
