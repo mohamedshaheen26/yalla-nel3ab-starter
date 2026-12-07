@@ -276,5 +276,9 @@ or to a room sends them to the sign-in card. Playing starts there, with a real a
 "العب كضيف", which makes the guest account. A guest is a session like any other, so the room
 controls come back for them.
 
+The account page is the one page a visitor keeps: the theme, language and sound switches live
+there on the phone, so it stays reachable, with the name field read-only and no save button and no
+way out, since there is no account to save to or leave.
+
 The one thing the welcome screen did that nothing does now is ask a guest for their name. A guest
 starts as "لاعب XXXX" taken from the account id, and the account page is where they change it.

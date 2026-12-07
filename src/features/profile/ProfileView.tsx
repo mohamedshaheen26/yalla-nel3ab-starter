@@ -39,7 +39,10 @@ export type ProfileViewProps = {
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
   onToggleSound: () => void;
-  onSignOut: () => void;
+  // Absent for a visitor with no session: there is nothing to sign out of, and
+  // no account to save a name to.
+  onSignOut?: () => void;
+  canEdit: boolean;
   onOpenMatch: (match: RecentMatch) => void;
 };
 
@@ -68,6 +71,7 @@ export function ProfileView({
   onToggleLanguage,
   onToggleSound,
   onSignOut,
+  canEdit,
   onOpenMatch,
 }: ProfileViewProps) {
   const { t, language } = useLanguage();
@@ -137,6 +141,7 @@ export function ProfileView({
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <TextInput
                   value={draftName}
+                  editable={canEdit}
                   onChangeText={onChangeName}
                   onFocus={() => setFocused(true)}
                   onBlur={() => {
@@ -159,13 +164,15 @@ export function ProfileView({
                     fontSize: 16,
                   }}
                 />
-                <Button
-                  label={t("save")}
-                  onPress={onSaveName}
-                  loading={saving}
-                  fullWidth={false}
-                  style={{ minWidth: 96 }}
-                />
+                {canEdit ? (
+                  <Button
+                    label={t("save")}
+                    onPress={onSaveName}
+                    loading={saving}
+                    fullWidth={false}
+                    style={{ minWidth: 96 }}
+                  />
+                ) : null}
               </View>
 
               <InlineError message={error} />
@@ -351,7 +358,7 @@ export function ProfileView({
 
         {/* The phone has no player menu, so the way out of the account stays
             here; on the web it is in the menu under the avatar. */}
-        {isDesktop ? null : (
+        {isDesktop || !onSignOut ? null : (
           <Button label={t("signOut")} variant='secondary' icon='logout' onPress={onSignOut} />
         )}
       </View>

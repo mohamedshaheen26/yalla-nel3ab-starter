@@ -142,9 +142,14 @@ export function ProfileScreen() {
       onToggleTheme={toggleScheme}
       onToggleLanguage={toggleLanguage}
       onToggleSound={sound.toggle}
-      onSignOut={() => {
-        void signOut().then(() => router.replace("/(tabs)"));
-      }}
+      canEdit={Boolean(user)}
+      onSignOut={
+        user
+          ? () => {
+              void signOut().then(() => router.replace("/(tabs)"));
+            }
+          : undefined
+      }
       // A past match has no page of its own yet; the room it happened in is the
       // closest real destination.
       onOpenMatch={(match) => router.push({ pathname: "/room/[id]", params: { id: match.id } })}
