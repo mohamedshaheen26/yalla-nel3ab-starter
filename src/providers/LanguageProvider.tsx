@@ -212,6 +212,7 @@ const translations = {
     // Leaving a room
     leaveRoomTitle: "تخرج من الغرفة؟",
     leaveRoomBody: "لو خرجت هتتشال من الغرفة، وباقي اللاعبين هيشوفوا إنك مشيت.",
+    inRoomNotice: "أنت ف غرفة دلوقتي. اخرج منها الأول لو عايز تعمل غرفة جديدة أو تدخل غرفة تانية.",
     leaveRoundBody: "لو خرجت هتتشال من الغرفة والجولة هتكمّل من غيرك.",
     leaveRoomYes: "نعم، اخرج",
     leaveRoomNo: "لا، خليك",
@@ -513,6 +514,7 @@ const translations = {
 
     leaveRoomTitle: "Leave the room?",
     leaveRoomBody: "If you leave, you are out of the room and the others will see you gone.",
+    inRoomNotice: "You are in a room. Leave it first to create or join another.",
     leaveRoundBody: "If you leave, you are out of the room and the round carries on without you.",
     leaveRoomYes: "Yes, leave",
     leaveRoomNo: "No, stay",

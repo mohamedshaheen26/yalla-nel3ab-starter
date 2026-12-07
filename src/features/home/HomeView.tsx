@@ -1,8 +1,10 @@
+import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
 
 import { ART } from "@/constants/art";
 import { formatRoomCode } from "@/lib/roomCode";
+import { useCurrentRoom } from "@/lib/useCurrentRoom";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius, spacing } from "@/theme";
@@ -61,6 +63,10 @@ export function HomeView({
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
+  // A player who is already on a roster cannot open or join a second room, so
+  // the controls are held shut and the page says why instead of failing later.
+  const { room: currentRoom } = useCurrentRoom();
+  const inRoom = Boolean(currentRoom);
 
   return (
     <Screen
@@ -81,6 +87,7 @@ export function HomeView({
           onToggleTheme={onToggleTheme}
           onOpenProfile={onOpenProfile}
           onSignOut={onSignOut}
+          inRoom={inRoom}
         />
       }
     >
@@ -110,6 +117,27 @@ export function HomeView({
           </Card>
         ) : null}
 
+        {inRoom && currentRoom ? (
+          <Card style={{ borderColor: colors.primary }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <Icon name='meeting-room' size={16} tone='accent' />
+              <AppText variant='labelMd' style={{ flex: 1 }}>
+                {t("inRoomNotice")}
+              </AppText>
+              <Pressable
+                accessibilityRole='button'
+                onPress={() =>
+                  router.push({ pathname: "/room/[id]", params: { id: currentRoom.id } })
+                }
+              >
+                <AppText variant='labelSm' tone='primary'>
+                  {t("backToRoom")}
+                </AppText>
+              </Pressable>
+            </View>
+          </Card>
+        ) : null}
+
         {isDesktop || !canPlay ? null : (
           <>
             <JoinRow
@@ -118,11 +146,13 @@ export function HomeView({
               onChangeCode={onChangeCode}
               onJoin={onJoin}
               onClearError={onClearError}
+              disabled={inRoom}
             />
             <Button
               label={t("createRoomCta")}
               icon='add-circle'
               onPress={onCreateRoom}
+              disabled={inRoom}
             />
           </>
         )}
@@ -132,6 +162,7 @@ export function HomeView({
         <HeroCard
           onCreateRoom={canPlay ? onCreateRoom : undefined}
           onSignIn={canPlay ? undefined : onSignIn}
+          createDisabled={inRoom}
         />
 
         <Section title={t("moreGamesComing")} hint={t("comingSoonInApp")}>
@@ -173,12 +204,14 @@ function JoinRow({
   onChangeCode,
   onJoin,
   onClearError,
+  disabled,
 }: {
   code: string;
   joining: boolean;
   onChangeCode: (value: string) => void;
   onJoin: () => void;
   onClearError: () => void;
+  disabled?: boolean;
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -209,6 +242,7 @@ function JoinRow({
           <TextInput
             value={code}
             onChangeText={onChangeCode}
+            editable={!disabled}
             onFocus={() => setFocused(true)}
             // Leaving the field drops a failure from the last attempt, so it
             // cannot be carried onto the next screen.
@@ -239,6 +273,7 @@ function JoinRow({
           label={joining ? t("joining") : t("join")}
           onPress={onJoin}
           loading={joining}
+          disabled={disabled}
           fullWidth={false}
           style={{ minWidth: 104 }}
         />
@@ -250,9 +285,11 @@ function JoinRow({
 function HeroCard({
   onCreateRoom,
   onSignIn,
+  createDisabled,
 }: {
   onCreateRoom?: () => void;
   onSignIn?: () => void;
+  createDisabled?: boolean;
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -291,6 +328,7 @@ function HeroCard({
               label={t("startRoomWithFriends")}
               icon='play-arrow'
               onPress={onCreateRoom}
+              disabled={createDisabled}
               fullWidth={false}
               style={{ marginTop: spacing.xs, minWidth: 220 }}
             />
@@ -336,6 +374,7 @@ function HeroCard({
             label={t("startRoomWithFriends")}
             icon='play-arrow'
             onPress={onCreateRoom}
+            disabled={createDisabled}
             style={{ marginTop: spacing.xs }}
           />
         ) : onSignIn ? (

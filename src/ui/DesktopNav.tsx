@@ -12,7 +12,13 @@ import { Icon, type IconName } from "@/ui/Icon";
 // segmented track. It sits inside the screen's own header row, between the brand
 // and the actions, rather than on a strip of its own. Below the breakpoint it
 // renders nothing and the bottom bar takes over.
-export function DesktopNav() {
+export function DesktopNav({
+  onNavigate,
+}: {
+  // A screen inside a room hands in its leave guard, so the nav asks before it
+  // takes the player out of a live round.
+  onNavigate?: (path: string) => void;
+}) {
   const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
@@ -53,7 +59,7 @@ export function DesktopNav() {
             key={tab.key}
             accessibilityRole='button'
             accessibilityState={{ selected: active }}
-            onPress={() => router.push(tab.path as never)}
+            onPress={() => (onNavigate ? onNavigate(tab.path) : router.push(tab.path as never))}
             style={{
               flexDirection: "row",
               alignItems: "center",
