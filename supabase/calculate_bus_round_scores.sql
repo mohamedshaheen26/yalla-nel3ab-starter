@@ -1,4 +1,17 @@
 
+-- The letter a word starts with, written the way the round's letter is written.
+-- The live project accepts "أحمد", "إسلام" and "آدم" for the letter "ا"; this
+-- file compared the first character exactly, so the repo and the live database
+-- scored the same answers differently.
+create or replace function public.bus_letter_of(p_letter text)
+returns text language sql immutable
+as $$
+  select case
+    when p_letter in ('أ', 'إ', 'آ', 'ٱ') then 'ا'
+    else p_letter
+  end;
+$$;
+
 CREATE OR REPLACE FUNCTION public.calculate_bus_round_scores(
     p_round_id uuid
 )
@@ -37,7 +50,7 @@ BEGIN
             answer,
             (
                 answer <> ''
-                AND left(answer, 1) = v_letter
+                AND public.bus_letter_of(left(answer, 1)) = public.bus_letter_of(v_letter)
             ) AS is_valid
         FROM answers
     ),
