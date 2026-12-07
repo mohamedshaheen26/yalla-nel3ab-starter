@@ -440,3 +440,8 @@ decisions rather than fixes:
 Everything else in the profile matches: the name field and its save button, the
 four avatars to pick from, the three counters in the same order, the three
 settings rows, and the last matches with their points and rank line.
+
+- The Google button on sign in and sign up is text only. The account-circle
+  glyph it used to carry read as a red X on the dark button, which looks like a
+  blocked state rather than a sign-in. The design set has no account screens, so
+  there is no mark to match; if he wants the Google mark back it is a small asset.

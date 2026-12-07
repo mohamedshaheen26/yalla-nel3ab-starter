@@ -97,6 +97,10 @@ export function AuthCard({
               </View>
             ) : null}
 
+            {/* Text only on purpose: the account-circle glyph that used to sit
+                here read as a red X on the dark button, which looked like a
+                blocked state. The design set has no account screens, so there
+                is no mark to match. */}
             {onGoogle ? (
             <Pressable
               accessibilityRole='button'
@@ -115,7 +119,6 @@ export function AuthCard({
                 backgroundColor: colors.containerLow,
               }}
             >
-              <Icon name='account-circle' size={20} tone='primary' />
               <AppText variant='labelLg'>{t("googleSignIn")}</AppText>
             </Pressable>
             ) : null}
