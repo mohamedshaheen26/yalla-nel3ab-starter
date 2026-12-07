@@ -9,7 +9,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
-import { Button, IconButton } from "@/ui/Button";
+import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
@@ -34,7 +34,6 @@ export type GameViewProps = {
   isFinished: boolean;
   friends?: FriendProgress[];
   onChange: (category: string, value: string) => void;
-  onExit: () => void;
   onBus: () => void;
   onShowResults: () => void;
 };
@@ -56,7 +55,6 @@ export function GameView({
   isFinished,
   friends,
   onChange,
-  onExit,
   onBus,
   onShowResults,
 }: GameViewProps) {
@@ -77,17 +75,8 @@ export function GameView({
 
   // The round's own controls. On the phone they are the bar, with the clock
   // holding its middle; on the web the site's bar is the only bar, so they sit
-  // as a row under it.
-  const exitButton = (
-    <IconButton
-      icon='logout'
-      label={t("exit")}
-      onPress={onExit}
-      tone='muted'
-      mirror={language === "ar"}
-    />
-  );
-
+  // as a row under it. There is no way out of a live round in the bar: the
+  // player is in the round, and the tabs are the way off the screen.
   const roundPill = (
     <View
       style={{
@@ -168,7 +157,6 @@ export function GameView({
               backgroundColor: colors.containerLowest,
             }}
           >
-            {exitButton}
             {roundPill}
             <View style={{ flex: 1 }} />
             {busButton}
@@ -202,7 +190,6 @@ export function GameView({
               paddingTop: spacing.md,
             }}
           >
-            {exitButton}
             {roundPill}
             <View style={{ flex: 1 }} />
             {clockPill}

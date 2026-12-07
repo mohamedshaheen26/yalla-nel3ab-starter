@@ -123,7 +123,6 @@ export function GameScreen() {
       isFinished={isFinished}
       friends={friends}
       onChange={handleChange}
-      onExit={exit}
       onBus={handleFinish}
       onShowResults={() =>
         router.replace({ pathname: "/results/[id]", params: { id } })

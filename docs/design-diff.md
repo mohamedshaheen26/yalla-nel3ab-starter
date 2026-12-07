@@ -181,9 +181,10 @@ band above تحكم صاحب الغرفة. Each block now takes only the height 
 split belongs to the desktop alone.
 
 The round and its two results screens follow the same rule: the language and theme switches live on
-the account page, not in a screen header. The round keeps one bar with the way out, the round pill,
-the clock and the bus button, and the clock holds the middle of the bar whatever the two ends
-carry. The way out points the way the language reads, so the same glyph is mirrored in Arabic.
+the account page, not in a screen header. The round keeps one bar with the round pill, the clock and the
+bus button, and the clock holds the middle of the bar whatever the two ends carry. That bar has no
+way out: he asked why he would leave the round at all, so the exit went and nothing replaced it. A
+player leaves the screen by the tabs, like any other page.
 Round results and final results keep the way back, the title and the round pill, and nothing else.
 All three screens draw the phone's tab bar, with the games tab lit, the way the room does.
 
