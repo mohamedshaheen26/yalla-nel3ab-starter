@@ -20,12 +20,10 @@ export type HomeViewProps = {
   code: string;
   joining: boolean;
   joinError?: string | null;
-  notice?: string | null;
   onChangeCode: (value: string) => void;
   onJoin: () => void;
   onClearError: () => void;
   onCreateRoom: () => void;
-  onWatchLive: () => void;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
 };
@@ -36,12 +34,10 @@ export function HomeView({
   code,
   joining,
   joinError,
-  notice,
   onChangeCode,
   onJoin,
   onClearError,
   onCreateRoom,
-  onWatchLive,
   onToggleLanguage,
   onToggleTheme,
 }: HomeViewProps) {
@@ -69,16 +65,7 @@ export function HomeView({
 
         <InlineError message={joinError} />
 
-        <HeroCard
-          onCreateRoom={onCreateRoom}
-          onWatchLive={onWatchLive}
-        />
-
-        {notice ? (
-          <AppText variant='labelMd' tone='muted' align='center'>
-            {notice}
-          </AppText>
-        ) : null}
+        <HeroCard onCreateRoom={onCreateRoom} />
 
         <Section title={t("moreGamesComing")} hint={t("comingSoonInApp")}>
           <View style={{ gap: spacing.md }}>
@@ -264,13 +251,7 @@ function JoinRow({
   );
 }
 
-function HeroCard({
-  onCreateRoom,
-  onWatchLive,
-}: {
-  onCreateRoom: () => void;
-  onWatchLive: () => void;
-}) {
+function HeroCard({ onCreateRoom }: { onCreateRoom: () => void }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
 
@@ -297,19 +278,12 @@ function HeroCard({
           {t("busHeroDesc")}
         </AppText>
 
-        <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
-          <Button
-            label={t("startRoomWithFriends")}
-            icon='play-arrow'
-            onPress={onCreateRoom}
-          />
-          <Button
-            label={t("watchLiveRound")}
-            variant='secondary'
-            icon='visibility'
-            onPress={onWatchLive}
-          />
-        </View>
+        <Button
+          label={t("startRoomWithFriends")}
+          icon='play-arrow'
+          onPress={onCreateRoom}
+          style={{ marginTop: spacing.xs }}
+        />
       </View>
     </Card>
   );

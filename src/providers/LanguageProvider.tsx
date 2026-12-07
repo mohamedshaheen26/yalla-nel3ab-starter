@@ -83,7 +83,6 @@ const translations = {
     busHeroDesc:
       "لعبة الورقة والقلم اللي كلنا بنحبها، دلوقتي أونلاين مع أصحابك! اختاروا الحرف، املوا الخانات بأسرع وقت: ولد، بنت، حيوان، نبات، جماد، بلد، واضغطوا «أتوبيس كومبليت!» قبل أي حد.",
     startRoomWithFriends: "ابدأ غرفة مع أصحابك",
-    watchLiveRound: "شاهد جولة مباشرة",
     moreGamesComing: "ألعاب تانية جاية في السكة",
     comingSoonInApp: "قريباً في العبها!",
     letterChallenge: "تحدي الحروف",
@@ -91,7 +90,6 @@ const translations = {
       "كوّن أطول سلسلة كلمات تبدأ بآخر حرف من كلمة صاحبك قبل انتهاء الوقت.",
     triviaDescLong: "منافسة أسئلة ثقافية وسرعة بديهة في جولات سريعة مع الشلة.",
     drawDescLong: "ارسم الكلمة السرية بأسلوبك وخلي أصحابك يخمنوها في 45 ثانية.",
-    liveRoundsSoon: "البث المباشر للجولات لسه شغالين عليه، قريباً.",
     dark: "داكن",
     light: "فاتح",
 
@@ -288,7 +286,6 @@ const translations = {
     busHeroDesc:
       "The pen-and-paper game everyone loves, now online with your friends. Pick the letter, fill the boxes fast: name, animal, plant, object, country, and hit \"Bus Complete!\" before anyone else.",
     startRoomWithFriends: "Start a room with friends",
-    watchLiveRound: "Watch a live round",
     moreGamesComing: "More games on the way",
     comingSoonInApp: "Coming soon to El3abha",
     letterChallenge: "Letter chain",
@@ -296,7 +293,6 @@ const translations = {
       "Build the longest word chain that starts with the last letter of your friend's word, before time runs out.",
     triviaDescLong: "Fast trivia rounds with the crew.",
     drawDescLong: "Draw the secret word your way and let friends guess in 45 seconds.",
-    liveRoundsSoon: "Watching live rounds is still being built. Coming soon.",
     dark: "Dark",
     light: "Light",
 
