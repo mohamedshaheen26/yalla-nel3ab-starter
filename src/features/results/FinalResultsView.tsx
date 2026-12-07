@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
 import { withYouTag } from "@/lib/youTag";
@@ -7,7 +7,7 @@ import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Button, IconButton } from "@/ui/Button";
+import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { InlineError } from "@/ui/InlineError";
@@ -26,8 +26,6 @@ export type FinalResultsViewProps = {
   onCloseRoom: () => void;
   closing?: boolean;
   isHost?: boolean;
-  onToggleLanguage: () => void;
-  onToggleTheme: () => void;
 };
 
 export function FinalResultsView({
@@ -40,8 +38,6 @@ export function FinalResultsView({
   onCloseRoom,
   closing,
   isHost,
-  onToggleLanguage,
-  onToggleTheme,
 }: FinalResultsViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -58,23 +54,7 @@ export function FinalResultsView({
       <ScreenHeader
         title={t("finalResults")}
         onBack={onBackToRoom}
-        actions={
-          <>
-            <Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />
-
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={t("changeLanguage")}
-              onPress={onToggleLanguage}
-            >
-              <AppText variant='labelMd' tone='muted'>
-                {language === "ar" ? "EN" : "ع"}
-              </AppText>
-            </Pressable>
-
-            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
-          </>
-        }
+        actions={<Badge label={`${rounds.length}/${rounds.length}`} tone='muted' />}
       />
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>

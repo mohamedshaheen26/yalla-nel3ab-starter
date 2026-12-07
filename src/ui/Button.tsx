@@ -106,12 +106,14 @@ export function IconButton({
   label,
   tone = "default",
   size = 20,
+  mirror = false,
 }: {
   icon: IconName;
   onPress?: () => void;
   label: string;
   tone?: "default" | "muted";
   size?: number;
+  mirror?: boolean;
 }) {
   const { colors } = useTheme();
 
@@ -129,7 +131,7 @@ export function IconButton({
         backgroundColor: pressed ? colors.container : "transparent",
       })}
     >
-      <Icon name={icon} size={size} tone={tone} />
+      <Icon name={icon} size={size} tone={tone} mirror={mirror} />
     </Pressable>
   );
 }

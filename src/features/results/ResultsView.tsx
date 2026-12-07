@@ -8,7 +8,7 @@ import { useIsDesktop } from "@/theme/breakpoints";
 import { withYouTag } from "@/lib/youTag";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
-import { Button, IconButton } from "@/ui/Button";
+import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
@@ -33,8 +33,6 @@ export type ResultsViewProps = {
   onBackToRoom: () => void;
   onFinalResults: () => void;
   onStartNextRound?: () => void;
-  onToggleLanguage: () => void;
-  onToggleTheme: () => void;
 };
 
 export function ResultsView({
@@ -50,10 +48,8 @@ export function ResultsView({
   onBackToRoom,
   onFinalResults,
   onStartNextRound,
-  onToggleLanguage,
-  onToggleTheme,
 }: ResultsViewProps) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
 
@@ -78,23 +74,7 @@ export function ResultsView({
       <ScreenHeader
         title={t("roundResults")}
         onBack={onBackToRoom}
-        actions={
-          <>
-            <Badge label={t("roundNumber", { number: roundNumber })} tone='success' />
-
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={t("changeLanguage")}
-              onPress={onToggleLanguage}
-            >
-              <AppText variant='labelMd' tone='muted'>
-                {language === "ar" ? "EN" : "ع"}
-              </AppText>
-            </Pressable>
-
-            <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
-          </>
-        }
+        actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
       />
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>

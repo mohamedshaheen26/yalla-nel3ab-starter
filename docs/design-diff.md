@@ -174,6 +174,16 @@ and the theme switch are gone from it, because the code is already large in the 
 switches live on the account page. The phone's bottom bar is drawn on the room too, with the games
 tab lit, as it is on the room builder.
 
+The phone room page used to let its two blocks stretch to fill the screen, which left a tall empty
+band above تحكم صاحب الغرفة. Each block now takes only the height it needs, and the two-column
+split belongs to the desktop alone.
+
+The round and its two results screens follow the same rule: the language and theme switches live on
+the account page, not in a screen header. The round keeps one bar with the way out, the round pill,
+the clock and the bus button, and the clock holds the middle of the bar whatever the two ends
+carry. The way out points the way the language reads, so the same glyph is mirrored in Arabic.
+Round results and final results keep the way back, the title and the round pill, and nothing else.
+
 The phone's player is not a menu: tapping the avatar and name goes straight to the account
 page, and it carries no chevron that would promise a dropdown. The menu with حسابي and
 تسجيل الخروج stays on the desktop bar.

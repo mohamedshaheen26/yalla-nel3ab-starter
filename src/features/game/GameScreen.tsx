@@ -7,7 +7,6 @@ import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
-import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -24,8 +23,7 @@ import { useRoundTimer } from "./useRoundTimer";
 export function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-  const { t, language, toggleLanguage } = useLanguage();
-  const { toggleScheme } = useTheme();
+  const { t } = useLanguage();
 
   const {
     round,
@@ -123,10 +121,7 @@ export function GameScreen() {
       finishing={finishing}
       error={finishError}
       isFinished={isFinished}
-      languageLabel={language === "ar" ? "EN" : "ع"}
       friends={friends}
-      onToggleLanguage={toggleLanguage}
-      onToggleTheme={toggleScheme}
       onChange={handleChange}
       onExit={exit}
       onBus={handleFinish}

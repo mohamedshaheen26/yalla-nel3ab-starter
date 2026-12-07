@@ -29,14 +29,11 @@ export type GameViewProps = {
   finishing: boolean;
   error?: string;
   isFinished: boolean;
-  languageLabel: string;
   friends?: FriendProgress[];
   onChange: (category: string, value: string) => void;
   onExit: () => void;
   onBus: () => void;
   onShowResults: () => void;
-  onToggleLanguage: () => void;
-  onToggleTheme: () => void;
 };
 
 // The round itself, laid out the way the design draws it: one bar with the
@@ -54,14 +51,11 @@ export function GameView({
   finishing,
   error,
   isFinished,
-  languageLabel,
   friends,
   onChange,
   onExit,
   onBus,
   onShowResults,
-  onToggleLanguage,
-  onToggleTheme,
 }: GameViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -83,7 +77,13 @@ export function GameView({
           backgroundColor: colors.containerLowest,
         }}
       >
-        <IconButton icon='logout' label={t("exit")} onPress={onExit} tone='muted' />
+        <IconButton
+          icon='logout'
+          label={t("exit")}
+          onPress={onExit}
+          tone='muted'
+          mirror={language === "ar"}
+        />
 
         <View
           style={{
@@ -99,42 +99,6 @@ export function GameView({
         </View>
 
         <View style={{ flex: 1 }} />
-
-        <IconButton icon='dark-mode' label={t("appearance")} onPress={onToggleTheme} tone='muted' />
-
-        <Pressable accessibilityRole='button' accessibilityLabel={t("changeLanguage")} onPress={onToggleLanguage}>
-          <AppText variant='labelMd' tone='muted'>
-            {languageLabel}
-          </AppText>
-        </Pressable>
-
-        {endMode !== "bus" ? (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 4,
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-              borderRadius: radius.full,
-              backgroundColor: urgent ? colors.errorContainer : colors.gold,
-            }}
-          >
-            <AppText
-              variant='monoMd'
-              align='center'
-              numberOfLines={1}
-              style={{ color: urgent ? colors.error : "#221A06" }}
-            >
-              {formatTime(remaining)}
-            </AppText>
-            <Icon
-              name='timer'
-              size={14}
-              color={urgent ? colors.error : "#221A06"}
-            />
-          </View>
-        ) : null}
 
         {!isFinished ? (
           <Pressable
@@ -158,6 +122,45 @@ export function GameView({
               {t("busCompleteButton")}
             </AppText>
           </Pressable>
+        ) : null}
+
+        {/* The clock holds the middle of the bar whatever the two ends carry,
+            so it is laid over the row instead of being pushed around by them. */}
+        {endMode !== "bus" ? (
+          <View
+            pointerEvents='none'
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+                borderRadius: radius.full,
+                backgroundColor: urgent ? colors.errorContainer : colors.gold,
+              }}
+            >
+              <AppText
+                variant='monoMd'
+                align='center'
+                numberOfLines={1}
+                style={{ color: urgent ? colors.error : "#221A06" }}
+              >
+                {formatTime(remaining)}
+              </AppText>
+              <Icon name='timer' size={14} color={urgent ? colors.error : "#221A06"} />
+            </View>
+          </View>
         ) : null}
       </View>
 

@@ -148,7 +148,7 @@ export function RoomView({
           </Card>
         ) : null}
 
-        <View style={{ flex: 1, gap: spacing.lg }}>
+        <View style={isDesktop ? { flex: 1, gap: spacing.lg } : { gap: spacing.lg }}>
           <InviteCard room={room} linkCopied={linkCopied} onCopyLink={onCopyLink} />
 
         <Section
@@ -180,7 +180,7 @@ export function RoomView({
         </Section>
         </View>
 
-        <View style={{ flex: isDesktop ? 1.2 : 1, gap: spacing.lg }}>
+        <View style={isDesktop ? { flex: 1.2, gap: spacing.lg } : { gap: spacing.lg }}>
         {isHost ? (
           <HostSettings
             endMode={endMode}
