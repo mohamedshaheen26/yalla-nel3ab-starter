@@ -36,6 +36,7 @@ create table public.rooms (
   status public.room_status not null default 'waiting',
   max_players int not null default 8 check (max_players between 2 and 20),
   is_private boolean not null default true,
+  round_end_mode text not null default 'both' check (round_end_mode in ('timer', 'bus', 'both')),
   created_at timestamptz not null default now(),
   started_at timestamptz,
   finished_at timestamptz

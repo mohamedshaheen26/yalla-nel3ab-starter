@@ -1,5 +1,6 @@
 import { pickUnusedLetter } from "@/lib/letters";
 import { supabase } from "@/lib/supabase";
+import { isRoundEndMode, type RoundEndMode } from "@/services/rooms";
 
 export const BUS_CATEGORIES = [
   { id: "boy", label: "اسم ولد" },
@@ -157,6 +158,42 @@ export async function getBusRound(roundId: string): Promise<BusRound> {
     ...round,
     round_position: position >= 0 ? position + 1 : round.round_number,
   };
+}
+
+// How the room decided a round ends. Falls back to "both" (the old behaviour)
+// when the room predates the setting or the column is not there yet.
+export async function getRoundEndMode(roundId: string): Promise<RoundEndMode> {
+  try {
+    const { data: round, error: roundError } = await supabase
+      .from("game_rounds")
+      .select("session_id")
+      .eq("id", roundId)
+      .single();
+
+    if (roundError) throw roundError;
+
+    const { data: session, error: sessionError } = await supabase
+      .from("game_sessions")
+      .select("room_id")
+      .eq("id", round.session_id)
+      .single();
+
+    if (sessionError) throw sessionError;
+
+    const { data: room, error: roomError } = await supabase
+      .from("rooms")
+      .select("round_end_mode")
+      .eq("id", session.room_id)
+      .single();
+
+    if (roomError) throw roomError;
+
+    return isRoundEndMode(room?.round_end_mode) ? room.round_end_mode : "both";
+  } catch (err) {
+    console.warn("Could not read the round end mode:", err);
+
+    return "both";
+  }
 }
 
 export async function submitBusAnswers(

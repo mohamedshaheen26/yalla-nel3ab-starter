@@ -12,8 +12,10 @@ import {
 import { useAuth } from "@/providers/AuthProvider";
 import {
   getRoom,
+  isRoundEndMode,
   isRoomMember,
   kickRoomPlayer,
+  ROUND_END_MODE_LABELS,
   setRoomReady,
   startRoom,
   subscribeToRoom,
@@ -337,6 +339,20 @@ export default function RoomScreen() {
         <Text style={styles.muted}>
           {players.length} / {room.max_players} لاعبين
         </Text>
+
+        {room.game_type === "bus_complete" && (
+          <View style={styles.settingRow}>
+            <Text style={styles.muted}>نهاية الجولة</Text>
+
+            <Text style={styles.settingValue}>
+              {ROUND_END_MODE_LABELS[
+                isRoundEndMode(room.round_end_mode)
+                  ? room.round_end_mode
+                  : "both"
+              ]}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.sectionHeader}>
@@ -520,6 +536,17 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: "900",
     letterSpacing: 7,
+  },
+  settingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+    gap: 10,
+  },
+  settingValue: {
+    color: colors.primary,
+    fontWeight: "900",
   },
   gameName: {
     color: colors.text,

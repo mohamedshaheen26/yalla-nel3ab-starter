@@ -15,12 +15,14 @@ import Toast from "react-native-toast-message";
 import {
   BUS_CATEGORIES,
   finishBusRound,
+  getRoundEndMode,
   getBusRound,
   submitBusAnswers,
   subscribeToBusRound,
   type BusAnswers,
   type BusRound,
 } from "@/services/busComplete";
+import type { RoundEndMode } from "@/services/rooms";
 import { colors } from "@/theme";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -74,6 +76,8 @@ export default function BusCompleteScreen() {
   const [loading, setLoading] = useState(true);
   const [finishing, setFinishing] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  // How this room ends a round: by the timer, by the bus button, or both.
+  const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const finishRequested = useRef(false);
   const resultsNavigated = useRef(false);
   const answersRef = useRef<BusAnswers>(emptyAnswers);
@@ -103,6 +107,18 @@ export default function BusCompleteScreen() {
 
     return unsubscribe;
   }, [id, loadRound]);
+
+  useEffect(() => {
+    let active = true;
+
+    void getRoundEndMode(id).then((mode) => {
+      if (active) setEndMode(mode);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const isFinished = Boolean(round?.ended_at);
 
@@ -194,7 +210,8 @@ export default function BusCompleteScreen() {
 
       setRemaining(nextRemaining);
 
-      if (nextRemaining <= 0) {
+      // In "bus" mode the countdown never ends the round by itself.
+      if (nextRemaining <= 0 && endMode !== "bus") {
         void handleFinish();
       }
     };
@@ -204,7 +221,7 @@ export default function BusCompleteScreen() {
     const interval = setInterval(updateTimer, 1000);
 
     return () => clearInterval(interval);
-  }, [round, isFinished, handleFinish]);
+  }, [round, isFinished, handleFinish, endMode]);
 
   const handleChange = (category: keyof BusAnswers, value: string) => {
     const updatedAnswers = {
@@ -259,14 +276,22 @@ export default function BusCompleteScreen() {
 
       {!isFinished && <SaveBadge status={saveStatus} />}
 
-      <View style={styles.timerCard}>
-        <Text style={styles.timerLabel}>
-          {isFinished ? "انتهت الجولة" : "الوقت المتبقي"}
-        </Text>
-        <Text style={styles.timer}>
-          {isFinished ? "00:00" : `00:${String(remaining).padStart(2, "0")}`}
-        </Text>
-      </View>
+      {endMode !== "bus" && (
+        <View style={styles.timerCard}>
+          <Text style={styles.timerLabel}>
+            {isFinished ? "انتهت الجولة" : "الوقت المتبقي"}
+          </Text>
+          <Text style={styles.timer}>
+            {isFinished ? "00:00" : `00:${String(remaining).padStart(2, "0")}`}
+          </Text>
+
+          {endMode === "timer" && !isFinished && (
+            <Text style={styles.timerHint}>
+              الجولة بتخلص لما الوقت يخلص
+            </Text>
+          )}
+        </View>
+      )}
 
       <Text style={styles.sectionTitle}>اكتب إجاباتك</Text>
 
@@ -287,7 +312,7 @@ export default function BusCompleteScreen() {
       ))}
 
       {!isFinished ? (
-        <>
+        endMode !== "timer" && (
           <Pressable
             style={[styles.finishButton, finishing && styles.disabled]}
             onPress={handleFinish}
@@ -303,7 +328,7 @@ export default function BusCompleteScreen() {
               </View>
             )}
           </Pressable>
-        </>
+        )
       ) : (
         <View style={styles.finishedCard}>
           <Text style={styles.finishedText}>
@@ -401,6 +426,12 @@ const styles = StyleSheet.create({
     padding: 17,
     borderRadius: 14,
     alignItems: "center",
+  },
+  timerHint: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 6,
+    textAlign: "center",
   },
   finishButtonRow: {
     flexDirection: "row",

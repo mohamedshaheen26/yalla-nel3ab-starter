@@ -1,6 +1,12 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { createRoom, type GameType } from "@/services/rooms";
+import {
+  createRoom,
+  ROUND_END_MODE_SHORT_LABELS,
+  setRoomRoundEndMode,
+  type GameType,
+  type RoundEndMode,
+} from "@/services/rooms";
 import { colors } from "@/theme";
 import { router } from "expo-router";
 import { type ComponentProps, useState } from "react";
@@ -17,6 +23,7 @@ export default function CreateRoomScreen() {
   const { t } = useLanguage();
 
   const [selected, setSelected] = useState<GameType>("bus_complete");
+  const [endMode, setEndMode] = useState<RoundEndMode>("both");
   const [loading, setLoading] = useState(false);
 
   const options: {
@@ -35,6 +42,13 @@ export default function CreateRoomScreen() {
       setLoading(true);
 
       const result = await createRoom(selected, 8);
+
+      try {
+        await setRoomRoundEndMode(result.roomId, endMode);
+      } catch (error) {
+        // The room exists either way; without the migration it keeps "both".
+        console.warn("Could not save the round end mode:", error);
+      }
 
       router.push({
         pathname: "/room/[id]",
@@ -75,6 +89,30 @@ export default function CreateRoomScreen() {
           <Text style={styles.check}>{selected === item.id ? "✓" : ""}</Text>
         </Pressable>
       ))}
+
+      <Text style={styles.settingLabel}>الجولة تخلص إمتى؟</Text>
+
+      <View style={styles.modeRow}>
+        {(["timer", "bus", "both"] as RoundEndMode[]).map((mode) => (
+          <Pressable
+            key={mode}
+            onPress={() => setEndMode(mode)}
+            style={[
+              styles.modeChip,
+              endMode === mode && styles.modeChipSelected,
+            ]}
+          >
+            <Text
+              style={[
+                styles.modeChipText,
+                endMode === mode && styles.modeChipTextSelected,
+              ]}
+            >
+              {ROUND_END_MODE_SHORT_LABELS[mode]}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Pressable
         style={[styles.primary, loading && styles.disabled]}
@@ -135,6 +173,38 @@ const styles = StyleSheet.create({
   check: {
     color: colors.primary,
     fontWeight: "900",
+  },
+  settingLabel: {
+    color: colors.text,
+    fontWeight: "900",
+    marginTop: 4,
+  },
+  modeRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  modeChip: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  modeChipSelected: {
+    borderColor: colors.primary,
+    borderWidth: 2,
+  },
+  modeChipText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  modeChipTextSelected: {
+    color: colors.text,
   },
   primary: {
     backgroundColor: colors.primary,
