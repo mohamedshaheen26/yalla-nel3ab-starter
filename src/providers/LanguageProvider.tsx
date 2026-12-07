@@ -77,6 +77,7 @@ const translations = {
     // Home
     roomCode: "كود الغرفة",
     join: "انضم بكود",
+    joinShort: "انضم",
     joining: "بندخل...",
     firstGameAvailable: "أول لعبة متاحة الآن",
     playersOnline: "2 – 8 لاعبين أونلاين",
@@ -294,6 +295,7 @@ const translations = {
 
     roomCode: "Room code",
     join: "Join with code",
+    joinShort: "Join",
     joining: "Joining...",
     firstGameAvailable: "First game available now",
     playersOnline: "2 – 8 players online",

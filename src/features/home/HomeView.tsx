@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
 
 import { ART } from "@/constants/art";
@@ -59,6 +59,17 @@ export function HomeView({
         languageLabel={language === "ar" ? "EN" : "عربي"}
         onToggleLanguage={onToggleLanguage}
         onToggleTheme={onToggleTheme}
+        join={
+          isDesktop ? (
+            <JoinInline
+              code={code}
+              joining={joining}
+              onChangeCode={onChangeCode}
+              onJoin={onJoin}
+              onClearError={onClearError}
+            />
+          ) : null
+        }
       />
 
       <View style={{ paddingHorizontal: spacing.md, gap: spacing.md }}>
@@ -78,13 +89,15 @@ export function HomeView({
           </Card>
         ) : null}
 
-        <JoinRow
-          code={code}
-          joining={joining}
-          onChangeCode={onChangeCode}
-          onJoin={onJoin}
-          onClearError={onClearError}
-        />
+        {isDesktop ? null : (
+          <JoinRow
+            code={code}
+            joining={joining}
+            onChangeCode={onChangeCode}
+            onJoin={onJoin}
+            onClearError={onClearError}
+          />
+        )}
 
         <InlineError message={joinError} />
 
@@ -129,12 +142,14 @@ function TopBar({
   languageLabel,
   onToggleLanguage,
   onToggleTheme,
+  join,
 }: {
   playerName: string;
   avatarKey?: string | null;
   languageLabel: string;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
+  join?: ReactNode;
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -160,8 +175,17 @@ function TopBar({
         </AppText>
       </View>
 
-      <View style={{ flex: 1, alignItems: "center" }}>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: spacing.md,
+        }}
+      >
         <DesktopNav />
+        {join}
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
@@ -203,6 +227,68 @@ function TopBar({
 
         <IconButton icon='dark-mode' label='theme' onPress={onToggleTheme} tone='muted' />
       </View>
+    </View>
+  );
+}
+
+// The header version of the join controls: the code field and its button on one
+// line, the way the desktop export draws them in the top bar.
+function JoinInline({
+  code,
+  joining,
+  onChangeCode,
+  onJoin,
+  onClearError,
+}: {
+  code: string;
+  joining: boolean;
+  onChangeCode: (value: string) => void;
+  onJoin: () => void;
+  onClearError: () => void;
+}) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.xs,
+          paddingHorizontal: spacing.sm,
+          width: 196,
+          height: 36,
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: focused ? colors.primary : colors.outlineVariant,
+          backgroundColor: colors.container,
+        }}
+      >
+        <Icon name='pin' size={16} tone='muted' />
+        <TextInput
+          value={code}
+          onChangeText={onChangeCode}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onClearError();
+          }}
+          placeholder='ABC123'
+          placeholderTextColor={colors.onSurfaceVariant}
+          autoCapitalize='characters'
+          style={{
+            width: 148,
+            color: colors.onSurface,
+            textAlign: "right",
+            fontSize: 14,
+            paddingVertical: 0,
+          }}
+        />
+      </View>
+
+      <Button label={t("joinShort")} onPress={onJoin} loading={joining} />
     </View>
   );
 }
