@@ -42,7 +42,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # The ubuntu runner image already ships the Android SDK and sets
+      # ANDROID_HOME, so only the licences need accepting here. Gradle then
+      # downloads any SDK platform the build asks for.
+      - name: Accept the Android SDK licences
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Install dependencies
         run: npm ci
