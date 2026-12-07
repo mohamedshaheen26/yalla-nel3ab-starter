@@ -9,6 +9,7 @@ import { getProfileStats, getRecentMatches, type ProfileStats, type RecentMatch 
 import { useTheme } from "@/theme/ThemeProvider";
 
 import { ProfileView } from "./ProfileView";
+import type { AvatarKey } from "@/ui/Avatar";
 
 function errorText(error: unknown) {
   if (error && typeof error === "object" && "message" in error) {
@@ -28,6 +29,8 @@ export function ProfileScreen() {
   const sound = useSoundEffects();
 
   const [draftName, setDraftName] = useState(displayName ?? "");
+  // The pick waits for the save button, like the name does.
+  const [draftAvatarKey, setDraftAvatarKey] = useState<AvatarKey | null>(avatarKey);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -38,6 +41,10 @@ export function ProfileScreen() {
   useEffect(() => {
     if (displayName) setDraftName(displayName);
   }, [displayName]);
+
+  useEffect(() => {
+    setDraftAvatarKey(avatarKey);
+  }, [avatarKey]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -79,6 +86,22 @@ export function ProfileScreen() {
       setSavedNotice(null);
 
       await updateDisplayName(trimmed);
+
+      // The avatar picked in the list reaches the account here too, so the
+      // header and the rest of the app change at the same moment.
+      if (draftAvatarKey && draftAvatarKey !== avatarKey) {
+        if (user?.id) {
+          const saved = await saveAvatarForUser(user.id, draftAvatarKey);
+
+          if (!saved) {
+            setError(t("tryAgain"));
+            return;
+          }
+        }
+
+        setAvatarKey(draftAvatarKey);
+      }
+
       setSavedNotice(t("saved_"));
     } catch (err) {
       setError(errorText(err) ?? t("tryAgain"));
@@ -110,16 +133,11 @@ export function ProfileScreen() {
       onClearError={() => setError(null)}
       // The pick is saved on the account as well, so it is still there on
       // another device or after the app is reinstalled.
+      draftAvatarKey={draftAvatarKey}
       onPickAvatar={(key) => {
-        setAvatarKey(key);
+        setDraftAvatarKey(key);
         setError(null);
         setSavedNotice(null);
-
-        if (!user?.id) return;
-
-        void saveAvatarForUser(user.id, key).then((saved) => {
-          if (!saved) setError(t("tryAgain"));
-        });
       }}
       onToggleTheme={toggleScheme}
       onToggleLanguage={toggleLanguage}

@@ -200,3 +200,9 @@ avatar, where the export leaves it.
 
 The sound-effects switch stores a preference and nothing plays a sound yet: the app has no
 audio at all, so it is a real setting waiting for the first sound.
+
+Picking an avatar is a draft, not a save. The export's picker has no save step of its own, so
+the tap writes straight to the account; his call is that the picture changes on screen the
+moment he picks one, but nothing reaches the account until he presses حفظ beside the name.
+Saving writes the name and the picture together, and the avatar in the app bar picks up the
+new picture at that point.

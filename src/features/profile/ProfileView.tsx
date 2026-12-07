@@ -19,6 +19,9 @@ import { Screen } from "@/ui/Screen";
 export type ProfileViewProps = {
   playerName: string;
   avatarKey: string | null;
+  // The avatar picked in the list, which only becomes the player's avatar when
+  // they save.
+  draftAvatarKey: string | null;
   draftName: string;
   saving: boolean;
   error?: string | null;
@@ -46,6 +49,7 @@ const EN_ORDINALS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
 export function ProfileView({
   playerName,
   avatarKey,
+  draftAvatarKey,
   draftName,
   saving,
   error,
@@ -118,7 +122,7 @@ export function ProfileView({
           >
             <Card style={{ gap: spacing.lg, padding: isDesktop ? spacing.lg : spacing.md }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-                <Avatar avatarKey={avatarKey} size={isDesktop ? 80 : 72} emphasis />
+                <Avatar avatarKey={draftAvatarKey ?? avatarKey} size={isDesktop ? 80 : 72} emphasis />
 
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant='headlineMd' numberOfLines={1}>
@@ -185,7 +189,7 @@ export function ProfileView({
 
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   {AVATARS.map((avatar) => {
-                    const selected = avatar.key === avatarKey;
+                    const selected = avatar.key === draftAvatarKey;
 
                     return (
                       <Pressable
