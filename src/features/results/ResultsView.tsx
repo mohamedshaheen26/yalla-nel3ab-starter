@@ -76,7 +76,7 @@ export function ResultsView({
         name: withYouTag(player.displayName, player.userId === currentUserId, t("you")),
         avatarKey: player.avatarKey,
         score: player.score,
-        correct: Object.values(player.categoryScores).filter((points) => points > 0).length,
+        correct: Object.values(player.categoryScores ?? {}).filter((points) => points > 0).length,
       }))
     : [];
 
@@ -174,7 +174,7 @@ export function ResultsView({
           >
             {categories.map((category) => {
               const value = (selected?.answers[category.id] ?? "").trim();
-              const points = selected?.categoryScores[category.id] ?? 0;
+              const points = selected?.categoryScores?.[category.id] ?? 0;
 
               return (
                 <View
