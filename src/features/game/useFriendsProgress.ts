@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getBusRoundContext } from "@/services/busComplete";
+import { openChannel } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 
 export type FriendProgress = {
@@ -65,9 +66,8 @@ export function useFriendsProgress(roundId: string, currentUserId?: string) {
   useEffect(() => {
     void load();
 
-    const channel = supabase
-      .channel(`progress-${roundId}`)
-      .on(
+    return openChannel(`progress-${roundId}`, (channel) =>
+      channel.on(
         "postgres_changes",
         {
           event: "*",
@@ -78,12 +78,8 @@ export function useFriendsProgress(roundId: string, currentUserId?: string) {
         () => {
           void load();
         },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+      ),
+    );
   }, [roundId, load]);
 
   return { friends, roomId };

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 
 import { setFlashMessage } from "@/lib/flash";
-import { supabase } from "@/lib/supabase";
+import { openChannel } from "@/lib/realtime";
 import { useLanguage } from "@/providers/LanguageProvider";
 
 // Every screen that lives inside a room watches it: when the host closes the
@@ -13,9 +13,8 @@ export function useRoomClosed(roomId: string | null | undefined, channelKey: str
   useEffect(() => {
     if (!roomId) return;
 
-    const channel = supabase
-      .channel(`room-closed-${channelKey}-${roomId}`)
-      .on(
+    return openChannel(`room-closed-${channelKey}-${roomId}`, (channel) =>
+      channel.on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${roomId}` },
         (payload) => {
@@ -26,11 +25,7 @@ export function useRoomClosed(roomId: string | null | undefined, channelKey: str
           setFlashMessage(t("roomClosedByHost"));
           router.replace("/(tabs)");
         },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+      ),
+    );
   }, [roomId, channelKey, t]);
 }

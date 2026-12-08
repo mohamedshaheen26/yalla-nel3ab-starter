@@ -16,6 +16,7 @@ import type {
   RoomCategory,
 } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
+import { openChannel } from "@/lib/realtime";
 
 export function getRandomLetter(): string {
   return pickUnusedLetter([]);
@@ -327,9 +328,8 @@ export async function getMyFinish(roundId: string): Promise<string | null> {
 }
 
 export function subscribeToBusRound(roundId: string, onChange: () => void) {
-  const channel = supabase
-    .channel(`bus-round-${roundId}`)
-    .on(
+  return openChannel(`bus-round-${roundId}`, (channel) =>
+    channel.on(
       "postgres_changes",
       {
         event: "*",
@@ -338,12 +338,8 @@ export function subscribeToBusRound(roundId: string, onChange: () => void) {
         filter: `id=eq.${roundId}`,
       },
       onChange,
-    )
-    .subscribe();
-
-  return () => {
-    void supabase.removeChannel(channel);
-  };
+    ),
+  );
 }
 
 export async function getActiveBusRound(roomId: string) {

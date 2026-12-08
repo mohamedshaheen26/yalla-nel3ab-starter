@@ -43,6 +43,21 @@ export function useRoom() {
   const [error, setError] = useState("");
   const [kicked, setKicked] = useState(false);
   const kickedRef = useRef(false);
+  // A round is opened once. The room's realtime feed fires several events while
+  // a round starts, and each one reloads the room; without this, the screen
+  // replaced itself with the same game screen over and over, and the app closed.
+  const openedRoundRef = useRef<string | null>(null);
+
+  const openRound = useCallback((roundId: string) => {
+    if (openedRoundRef.current === roundId) return;
+
+    openedRoundRef.current = roundId;
+
+    router.replace({
+      pathname: "/game/[id]",
+      params: { id: roundId },
+    });
+  }, []);
 
   const loadRoom = useCallback(async () => {
     if (!user?.id || kickedRef.current) return;
@@ -74,10 +89,7 @@ export function useRoom() {
         const roundId = await getActiveBusRound(id);
 
         if (roundId && !kickedRef.current) {
-          router.replace({
-            pathname: "/game/[id]",
-            params: { id: roundId },
-          });
+          openRound(roundId);
         }
       }
 
@@ -89,12 +101,13 @@ export function useRoom() {
     } finally {
       setLoading(false);
     }
-  }, [id, user?.id]);
+  }, [id, user?.id, openRound]);
 
   useEffect(() => {
     if (!user?.id) return;
 
     kickedRef.current = false;
+    openedRoundRef.current = null;
 
     void loadRoom();
 
@@ -143,10 +156,7 @@ export function useRoom() {
       if (room.game_type === "bus_complete") {
         const roundId = await startBusRound(sessionId);
 
-        router.replace({
-          pathname: "/game/[id]",
-          params: { id: roundId },
-        });
+        openRound(roundId);
       }
 
       await loadRoom();
@@ -166,10 +176,7 @@ export function useRoom() {
 
       const roundId = await startNextBusRound(room.id);
 
-      router.replace({
-        pathname: "/game/[id]",
-        params: { id: roundId },
-      });
+      openRound(roundId);
     } catch (err) {
       setError(errorText(err) || "تعذر بدء الجولة التالية");
     } finally {
