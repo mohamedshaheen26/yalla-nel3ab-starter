@@ -21,7 +21,7 @@ export function useRoundTimer({
   useEffect(() => {
     if (!round || isFinished) return;
 
-    const duration = round.payload.duration_seconds || 60;
+    const duration = round.payload?.duration_seconds || 60;
     const startedAt = new Date(round.started_at).getTime();
 
     const updateTimer = () => {

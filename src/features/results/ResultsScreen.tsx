@@ -57,7 +57,7 @@ export function ResultsScreen() {
 
   return (
     <ResultsView
-      letter={round?.payload.letter ?? ""}
+      letter={round?.payload?.letter ?? ""}
       roundNumber={round?.round_position ?? round?.round_number ?? 1}
       results={results}
       categories={categories}

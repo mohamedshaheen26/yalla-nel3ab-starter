@@ -151,7 +151,7 @@ export function GameScreen() {
     );
   }
 
-  const categories = categoriesFromPayload(round.payload.categories);
+  const categories = categoriesFromPayload(round.payload?.categories);
   const filled = categories.filter(
     (category) => (answers[category.id] ?? "").trim().length > 0,
   ).length;
@@ -159,7 +159,7 @@ export function GameScreen() {
   return (
     <>
     <GameView
-      letter={round.payload.letter}
+      letter={round.payload?.letter ?? ""}
       roundNumber={round.round_position ?? round.round_number}
       remaining={remaining}
       endMode={endMode}

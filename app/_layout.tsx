@@ -13,12 +13,20 @@ import {
 } from "@expo-google-fonts/jetbrains-mono";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { clearFatalError, installCrashGuard, subscribeFatalError } from "@/lib/crashGuard";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { LanguageProvider, useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
+import { CrashScreen } from "@/ui/CrashScreen";
+import { ErrorBoundary } from "@/ui/ErrorBoundary";
+
+// Before anything renders: keep an uncaught error on screen instead of letting
+// React Native's fatal handler close a release build.
+installCrashGuard();
 
 export default function RootLayout() {
   const [cairoLoaded] = useCairo({
@@ -33,13 +41,15 @@ export default function RootLayout() {
   const fontsLoaded = cairoLoaded && monoLoaded;
 
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <AppShell fontsLoaded={fontsLoaded} />
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <ErrorBoundary bare>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <AppShell fontsLoaded={fontsLoaded} />
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 
@@ -49,20 +59,39 @@ function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { isDark, colors: palette } = useTheme();
   const { language } = useLanguage();
   const direction = language === "ar" ? "rtl" : "ltr";
+  // An error that escaped React entirely still lands here, and the screen it
+  // draws keeps the app open with the details on it.
+  const [fatal, setFatal] = useState<Error | null>(null);
+
+  useEffect(() => subscribeFatalError(setFatal), []);
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: palette.background }} />;
   }
 
+  if (fatal) {
+    return (
+      <CrashScreen
+        error={fatal}
+        onRetry={() => {
+          clearFatalError();
+          setFatal(null);
+        }}
+      />
+    );
+  }
+
   return (
     <View style={{ flex: 1, direction, backgroundColor: palette.background }}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }}>
-        {/* No swipe back off a room or a round: both ask before they let a
-            player go, and the gesture cannot ask. */}
-        <Stack.Screen name="room/[id]" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
-      </Stack>
+      <ErrorBoundary>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }}>
+          {/* No swipe back off a room or a round: both ask before they let a
+              player go, and the gesture cannot ask. */}
+          <Stack.Screen name="room/[id]" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
+        </Stack>
+      </ErrorBoundary>
     </View>
   );
 }
