@@ -8,7 +8,6 @@ import {
 } from "@/lib/categories";
 import { setFlashMessage } from "@/lib/flash";
 import { copyText } from "@/lib/clipboard";
-import { formatRoomCode } from "@/lib/roomCode";
 import { SITE_URL } from "@/lib/site";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -275,8 +274,7 @@ export function RoomScreen() {
     // The code plus the site that works. The old text pointed at el3abha.app,
     // which has no DNS at all, and at a /join path the app never had.
     const link = t("inviteMessage", {
-      code: formatRoomCode(room.code),
-      url: SITE_URL,
+      url: `${SITE_URL}/join/${room.code}`,
     });
     const copied = await copyText(link);
 
