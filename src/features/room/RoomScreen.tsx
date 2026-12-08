@@ -7,6 +7,7 @@ import {
   normalizeCustomCategories,
 } from "@/lib/categories";
 import { setFlashMessage } from "@/lib/flash";
+import { copyText } from "@/lib/clipboard";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useLeaveGuard } from "@/lib/useLeaveGuard";
@@ -69,6 +70,7 @@ export function RoomScreen() {
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsError, setSettingsError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [linkCopyFailed, setLinkCopyFailed] = useState(false);
 
   // Follow the room's stored settings whenever the room changes.
   useEffect(() => {
@@ -269,17 +271,14 @@ export function RoomScreen() {
     if (!room) return;
 
     const link = `https://el3abha.app/join/${room.code}`;
+    const copied = await copyText(link);
 
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(link);
-      }
-    } catch {
-      // Clipboard access can be blocked; the code is on screen either way.
-    }
+    // The button only says the link was copied when it really was; a phone that
+    // refused says so instead of pretending.
+    setLinkCopyFailed(!copied);
+    setLinkCopied(copied);
 
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
+    if (copied) setTimeout(() => setLinkCopied(false), 2000);
   }, [room]);
 
   const goHome = useCallback(() => router.replace("/"), []);
@@ -319,6 +318,7 @@ export function RoomScreen() {
       <>
       <RoomView
         room={null}
+        linkCopyFailed={false}
         players={[]}
         isHost={false}
         allReady={false}
@@ -372,6 +372,7 @@ export function RoomScreen() {
       customCategories={customCategories}
       settingsSaving={settingsSaving}
       linkCopied={linkCopied}
+      linkCopyFailed={linkCopyFailed}
       onChangeEndMode={changeEndMode}
       onChangeDuration={changeDuration}
       onChangeRounds={changeRounds}
