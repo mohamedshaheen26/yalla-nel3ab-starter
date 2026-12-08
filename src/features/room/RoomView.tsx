@@ -43,6 +43,8 @@ export type RoomViewProps = {
   customCategories: RoomCategory[];
   settingsSaving: boolean;
   linkCopied: boolean;
+  // True when the phone refused the copy, so the card says so instead of lying.
+  linkCopyFailed: boolean;
   onChangeEndMode: (mode: RoundEndMode) => void;
   onChangeDuration: (seconds: number) => void;
   onChangeRounds: (rounds: number) => void;
@@ -78,6 +80,7 @@ export function RoomView({
   customCategories,
   settingsSaving,
   linkCopied,
+  linkCopyFailed,
   onChangeEndMode,
   onChangeDuration,
   onChangeRounds,
@@ -134,7 +137,12 @@ export function RoomView({
   // same blocks stack, invite and players first.
   const rail = (
     <View style={{ gap: spacing.lg }}>
-      <InviteCard room={room} linkCopied={linkCopied} onCopyLink={onCopyLink} />
+      <InviteCard
+        room={room}
+        linkCopied={linkCopied}
+        linkCopyFailed={linkCopyFailed}
+        onCopyLink={onCopyLink}
+      />
 
       <PlayersCard
         room={room}
@@ -260,10 +268,12 @@ function hostName(players: RoomPlayer[]) {
 function InviteCard({
   room,
   linkCopied,
+  linkCopyFailed,
   onCopyLink,
 }: {
   room: Room;
   linkCopied: boolean;
+  linkCopyFailed: boolean;
   onCopyLink: () => void;
 }) {
   const { t } = useLanguage();
@@ -318,6 +328,12 @@ function InviteCard({
           </AppText>
         </Pressable>
       </View>
+
+      {linkCopyFailed ? (
+        <AppText variant='labelSm' tone='muted'>
+          {t("copyLinkFailed")}
+        </AppText>
+      ) : null}
     </Card>
   );
 }
