@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Platform } from "react-native";
 
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -28,11 +27,6 @@ export function useCredentialsForm() {
       return;
     }
 
-    if (action === "google" && Platform.OS !== "web") {
-      setError(t("googleWebOnly"));
-      return;
-    }
-
     try {
       setBusy(true);
 
@@ -41,9 +35,10 @@ export function useCredentialsForm() {
 
         router.replace("/(tabs)");
       } else if (action === "google") {
-        // The web build leaves the page for Google's consent screen and comes
-        // back signed in, so there is nothing to route to from here.
-        await signInWithGoogle();
+        // The web build leaves the page and comes back signed in on its own. On
+        // a phone the browser sheet closes over this screen, so it moves on here
+        // when a session actually came back.
+        if (await signInWithGoogle()) router.replace("/(tabs)");
       } else {
         await signInAsGuest();
 
