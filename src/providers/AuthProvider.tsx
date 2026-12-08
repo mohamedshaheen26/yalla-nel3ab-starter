@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { GENERATED_GUEST_NAME } from "@/constants/guestName";
 import { applyProfileAvatar, defaultAvatarKey } from "@/lib/avatar";
@@ -21,10 +22,38 @@ type AuthContextValue = {
   // because the client does not read the URL by itself.
   restoreSession: (accessToken: string, refreshToken: string) => Promise<void>;
   changePassword: (password: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
+  // Resolves true when the player is signed in on this screen (the phone's
+  // browser sheet closed with a session), false when the web page is leaving or
+  // he backed out.
+  signInWithGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+// The app's own scheme, registered in app.json. On a phone Supabase sends the
+// player back here when Google is done, and the answer rides on that URL.
+const NATIVE_REDIRECT = "el3abha://auth-callback";
+
+// The answer arrives either as tokens in the fragment (implicit) or as a code
+// (PKCE). A fragment is not a query, so it is read by hand rather than with
+// URLSearchParams on the whole address.
+function readRedirectParams(url: string): Record<string, string> {
+  const hashAt = url.indexOf("#");
+  const queryAt = url.indexOf("?");
+  const start = hashAt >= 0 ? hashAt + 1 : queryAt >= 0 ? queryAt + 1 : -1;
+  const params: Record<string, string> = {};
+
+  if (start < 0) return params;
+
+  for (const pair of url.slice(start).split("&")) {
+    if (!pair) continue;
+
+    const [rawKey, rawValue = ""] = pair.split("=");
+    params[decodeURIComponent(rawKey)] = decodeURIComponent(rawValue.replace(/\+/g, " "));
+  }
+
+  return params;
+}
 
 // Every account has a profile row: the database trigger writes one when the
 // account is made, and this repairs an account that was made before it.
@@ -226,14 +255,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
   }
-  async function signInWithGoogle() {
-    const { error } = await supabase.auth.signInWithOAuth({
+  async function signInWithGoogle(): Promise<boolean> {
+    // The web build leaves the page for Google's consent screen and comes back
+    // signed in on the same page, exactly as before.
+    if (Platform.OS === "web") {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
+      });
+
+      if (error) throw error;
+      return false;
+    }
+
+    // On a phone there is no page to come back to, so the flow runs in an in-app
+    // browser: ask Supabase for the authorize URL without letting it navigate,
+    // open that URL in the browser sheet, and let the scheme bring the answer
+    // back to the app.
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: {
-        redirectTo: Platform.OS === "web" ? window.location.origin : undefined,
-      },
+      options: { redirectTo: NATIVE_REDIRECT, skipBrowserRedirect: true },
     });
+
     if (error) throw error;
+    if (!data?.url) throw new Error("Google did not return a sign-in link.");
+
+    const result = await WebBrowser.openAuthSessionAsync(data.url, NATIVE_REDIRECT);
+
+    // Dismissed or cancelled: he changed his mind, which is not a failure.
+    if (result.type !== "success") return false;
+
+    const params = readRedirectParams(result.url);
+
+    if (params.error) throw new Error(params.error_description || params.error);
+
+    if (params.code) {
+      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
+
+      if (exchangeError) throw exchangeError;
+      return true;
+    }
+
+    if (!params.access_token || !params.refresh_token) {
+      throw new Error("Google sent no session back.");
+    }
+
+    await restoreSession(params.access_token, params.refresh_token);
+
+    return true;
   }
   async function signOut() {
     const { error } = await supabase.auth.signOut();

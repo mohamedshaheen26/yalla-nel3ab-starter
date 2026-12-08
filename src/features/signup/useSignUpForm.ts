@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Platform } from "react-native";
 
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -42,11 +41,6 @@ export function useSignUpForm() {
       }
     }
 
-    if (action === "google" && Platform.OS !== "web") {
-      setError(t("googleWebOnly"));
-      return;
-    }
-
     try {
       setBusy(true);
 
@@ -55,7 +49,7 @@ export function useSignUpForm() {
 
         setNotice(t("checkEmail"));
       } else if (action === "google") {
-        await signInWithGoogle();
+        if (await signInWithGoogle()) router.replace("/(tabs)");
       } else {
         await signInAsGuest();
 
