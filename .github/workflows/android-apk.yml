@@ -16,6 +16,10 @@ concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
+# Creating the release needs to write to the repository.
+permissions:
+  contents: write
+
 jobs:
   apk:
     name: Build APK
@@ -54,6 +58,15 @@ jobs:
       - name: Generate the native Android project
         run: npx expo prebuild --platform android --no-install
 
+      # Two APKs: the universal one for any phone, and an arm64 one that is much
+      # smaller because it carries a single set of native libraries.
+      - name: Add an arm64 split APK
+        run: |
+          set -euo pipefail
+          awk '/^android \{/{print; print "    splits { abi { enable true; reset(); include \"arm64-v8a\"; universalApk true } }"; next} {print}' \
+            android/app/build.gradle > /tmp/build.gradle && mv /tmp/build.gradle android/app/build.gradle
+          grep -n -A1 'splits' android/app/build.gradle | head -5
+
       - name: Make sure a debug keystore exists
         run: |
           if [ ! -f android/app/debug.keystore ]; then
@@ -67,15 +80,41 @@ jobs:
       - name: Build the release APK
         run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Check the APK is signed
+      - name: Check every APK is signed
         run: |
           set -euo pipefail
-          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
-          echo "apk: $APK"
-          ls -l "$APK"
+          OUT=android/app/build/outputs/apk/release
+          ls -l "$OUT"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "apksigner: $BT/apksigner"
-          "$BT/apksigner" verify --print-certs "$APK"
+          for APK in "$OUT"/*.apk; do
+            echo "== $APK"
+            "$BT/apksigner" verify --print-certs "$APK"
+          done
+
+      # The download links must never change, so the release keeps one fixed tag
+      # and its assets are replaced in place on every build.
+      - name: Publish the newest APK to the fixed release
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT=android/app/build/outputs/apk/release
+          cp "$OUT/app-universal-release.apk" /tmp/el3abha.apk
+          cp "$OUT/app-arm64-v8a-release.apk" /tmp/el3abha-arm64.apk
+          ls -l /tmp/el3abha.apk /tmp/el3abha-arm64.apk
+          NOTES="Built from ${GITHUB_SHA:0:7} on $(date -u '+%Y-%m-%d %H:%M UTC').
+          Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+
+          el3abha.apk works on any phone. el3abha-arm64.apk is the same build for 64-bit ARM phones and is much smaller."
+          if gh release view apk-latest > /dev/null 2>&1; then
+            gh release edit apk-latest --notes "$NOTES" --latest
+          else
+            gh release create apk-latest --title "El3abha APK" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload apk-latest /tmp/el3abha.apk /tmp/el3abha-arm64.apk --clobber
+          gh release view apk-latest --json assets --jq '.assets[] | "\(.name) \(.size) \(.browser_download_url)"'
 
       - uses: actions/upload-artifact@v4
         with:
