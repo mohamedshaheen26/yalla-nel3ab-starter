@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { categoriesFromPayload } from "@/lib/categories";
@@ -109,8 +109,10 @@ export function GameScreen() {
 
   const resultsNavigated = useRef(false);
 
-  useEffect(() => {
-    if (!isFinished || resultsNavigated.current) return;
+  // The screen opens the results once: the round ending and the player tapping
+  // the results button can both ask for it in the same moment.
+  const openResults = useCallback(() => {
+    if (resultsNavigated.current) return;
 
     resultsNavigated.current = true;
 
@@ -118,7 +120,13 @@ export function GameScreen() {
       pathname: "/results/[id]",
       params: { id },
     });
-  }, [isFinished, id]);
+  }, [id]);
+
+  useEffect(() => {
+    if (!isFinished) return;
+
+    openResults();
+  }, [isFinished, openResults]);
 
   const exit = () => {
     if (roomId) {
@@ -186,9 +194,7 @@ export function GameScreen() {
       friends={friends}
       onChange={handleChange}
       onBus={handleFinish}
-      onShowResults={() =>
-        router.replace({ pathname: "/results/[id]", params: { id } })
-      }
+      onShowResults={openResults}
       onRequestLeave={requestLeave}
     />
     {leaveDialog}

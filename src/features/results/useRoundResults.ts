@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { router, useLocalSearchParams } from "expo-router";
 
-import { supabase } from "@/lib/supabase";
+import { openChannel } from "@/lib/realtime";
 import {
   getBusRound,
   getBusRoundCategories,
@@ -66,39 +66,35 @@ export function useRoundResults() {
   useEffect(() => {
     void loadResults();
 
-    const channel = supabase
-      .channel(`results-${id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "player_answers",
-          filter: `round_id=eq.${id}`,
-        },
-        () => {
-          void loadResults();
-        },
-      )
-      // The round itself, so the screen fills in the moment the round ends
-      // instead of waiting for someone to write an answer after it.
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "game_rounds",
-          filter: `id=eq.${id}`,
-        },
-        () => {
-          void loadResults();
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+    return openChannel(`results-${id}`, (channel) =>
+      channel
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "player_answers",
+            filter: `round_id=eq.${id}`,
+          },
+          () => {
+            void loadResults();
+          },
+        )
+        // The round itself, so the screen fills in the moment the round ends
+        // instead of waiting for someone to write an answer after it.
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "game_rounds",
+            filter: `id=eq.${id}`,
+          },
+          () => {
+            void loadResults();
+          },
+        ),
+    );
   }, [id, loadResults]);
 
   const handleBackToRoom = useCallback(() => {

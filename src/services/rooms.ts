@@ -1,6 +1,7 @@
 import { normalizeRoomCode } from "@/lib/roomCode";
 import { defaultAvatarKey } from "@/lib/avatar";
 import { avatarKeysFor } from "@/lib/playerAvatars";
+import { openChannel } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
 import type { RoomCategory } from "@/types/bus";
 import type {
@@ -251,9 +252,8 @@ export async function startRoom(roomId: string): Promise<string> {
 
 // Listen for room and player changes
 export function subscribeToRoom(roomId: string, onChange: () => void) {
-  const channel = supabase
-    .channel(`room-${roomId}`)
-
+  return openChannel(`room-${roomId}`, (channel) =>
+    channel
     // Room changes
     .on(
       "postgres_changes",
@@ -324,17 +324,7 @@ export function subscribeToRoom(roomId: string, onChange: () => void) {
       () => onChange(),
     )
 
-    .subscribe((status, error) => {
-      console.log("Room Realtime:", status);
-
-      if (error) {
-        console.error("Realtime error:", error);
-      }
-    });
-
-  return () => {
-    void supabase.removeChannel(channel);
-  };
+  );
 }
 
 export async function kickRoomPlayer(
