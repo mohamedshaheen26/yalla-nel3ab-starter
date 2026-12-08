@@ -8,6 +8,8 @@ import {
 } from "@/lib/categories";
 import { setFlashMessage } from "@/lib/flash";
 import { copyText } from "@/lib/clipboard";
+import { formatRoomCode } from "@/lib/roomCode";
+import { SITE_URL } from "@/lib/site";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { useLeaveGuard } from "@/lib/useLeaveGuard";
@@ -270,7 +272,12 @@ export function RoomScreen() {
   const copyLink = useCallback(async () => {
     if (!room) return;
 
-    const link = `https://el3abha.app/join/${room.code}`;
+    // The code plus the site that works. The old text pointed at el3abha.app,
+    // which has no DNS at all, and at a /join path the app never had.
+    const link = t("inviteMessage", {
+      code: formatRoomCode(room.code),
+      url: SITE_URL,
+    });
     const copied = await copyText(link);
 
     // The button only says the link was copied when it really was; a phone that
@@ -279,7 +286,7 @@ export function RoomScreen() {
     setLinkCopied(copied);
 
     if (copied) setTimeout(() => setLinkCopied(false), 2000);
-  }, [room]);
+  }, [room, t]);
 
   const goHome = useCallback(() => router.replace("/"), []);
 
