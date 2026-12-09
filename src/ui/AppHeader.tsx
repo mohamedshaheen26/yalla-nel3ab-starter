@@ -8,7 +8,7 @@ import { useCurrentRoom } from "@/lib/useCurrentRoom";
 import { formatRoomCode } from "@/lib/roomCode";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { radius, spacing } from "@/theme";
+import { HEADER_HEIGHT, radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
@@ -81,6 +81,9 @@ export function AppHeaderView({
         flexDirection: "row",
         alignItems: "center",
         gap: compact ? spacing.sm : 12,
+        // The phone bar is the same height as every other phone header, so the
+        // brand bar and the round's bar do not jump when the page changes.
+        minHeight: isDesktop ? undefined : HEADER_HEIGHT,
         paddingHorizontal: isDesktop ? spacing.xl : spacing.md,
         paddingVertical: isDesktop ? spacing.md : spacing.sm,
         borderBottomWidth: 1,

@@ -5,7 +5,7 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { DesktopNav } from "@/ui/DesktopNav";
 import { AppText } from "@/ui/AppText";
 import { IconButton } from "@/ui/Button";
-import { spacing } from "@/theme";
+import { HEADER_HEIGHT, spacing } from "@/theme";
 import { useTheme } from "@/theme/ThemeProvider";
 
 // Sticky top bar from the design: back arrow, a title with an optional second
@@ -33,8 +33,11 @@ export function ScreenHeader({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
+        // The one height every phone header shares, so this bar and the round's
+        // own bar do not sit at two different heights on two screens.
+        minHeight: HEADER_HEIGHT,
         paddingHorizontal: spacing.md,
-        paddingVertical: spacing.md,
+        paddingVertical: spacing.sm,
         borderBottomWidth: 1,
         borderBottomColor: colors.outlineVariant,
         backgroundColor: colors.containerLowest,

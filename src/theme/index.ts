@@ -147,6 +147,11 @@ export const spacing = {
   page: 24,
 } as const;
 
+// The height of the bar at the top of a phone screen. Every header measures
+// itself against this one, so a bar with a title and a bar with the round's
+// controls are the same height on every screen.
+export const HEADER_HEIGHT = 72;
+
 // The Arabic UI is set in Cairo, from the lightest label to the display step.
 export const fonts = {
   display: "Cairo_800ExtraBold",

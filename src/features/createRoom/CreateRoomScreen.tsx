@@ -17,6 +17,7 @@ import { Badge } from "@/ui/Chip";
 import { Icon, type IconName } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
 
 import { useCreateRoom } from "./useCreateRoom";
 
@@ -98,7 +99,14 @@ export function CreateRoomScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
+      <Screen
+        scroll
+        edges={["top"]}
+        bleedTop={isDesktop ? <AppHeader /> : undefined}
+        pinnedTop={
+          isDesktop ? undefined : <ScreenHeader title={t("createRoomTitle")} onBack={goBack} />
+        }
+      >
         {isDesktop ? (
           // On the web the page wears the shared app bar, so the screen's own
           // heading moves into the page, the way games and profile do it.
@@ -114,43 +122,7 @@ export function CreateRoomScreen() {
               {t("createRoomHeaderHint")}
             </AppText>
           </View>
-        ) : (
-          // On the phone the bar is the design's: the way back and the title
-          // beside it, and nothing else.
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              paddingHorizontal: spacing.md,
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.outlineVariant,
-              backgroundColor: colors.containerLowest,
-            }}
-          >
-            <Pressable
-              accessibilityRole='button'
-              accessibilityLabel={t("backToGames")}
-              onPress={goBack}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: colors.outlineVariant,
-                backgroundColor: colors.containerLowest,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Icon name={language === "ar" ? "arrow-forward" : "arrow-back"} size={18} />
-            </Pressable>
-            <AppText variant='titleMd' numberOfLines={1} style={{ flexShrink: 1 }}>
-              {t("createRoomTitle")}
-            </AppText>
-          </View>
-        )}
+        ) : null}
 
         <View
           style={{

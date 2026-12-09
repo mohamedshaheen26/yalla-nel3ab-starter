@@ -14,6 +14,7 @@ export function Screen({
   scroll,
   contentStyle,
   bleedTop,
+  pinnedTop,
   edges = ["top", "bottom"],
 }: {
   children: ReactNode;
@@ -22,6 +23,9 @@ export function Screen({
   // A band that runs the full width of the window, above the column: the top
   // bar, which sits edge to edge while the page below keeps its gutter.
   bleedTop?: ReactNode;
+  // A bar that stays put while the page scrolls under it. The phone's own
+  // header goes here, so the way back and the screen's title never scroll off.
+  pinnedTop?: ReactNode;
   edges?: ("top" | "bottom" | "left" | "right")[];
 }) {
   const { colors } = useTheme();
@@ -47,20 +51,29 @@ export function Screen({
   );
 
   const band = bleedTop ? <View style={{ width: "100%" }}>{bleedTop}</View> : null;
+  const pinned = pinnedTop ? <View style={{ width: "100%" }}>{pinnedTop}</View> : null;
+
+  // The phone keeps its header above the page instead of in it: the bar stays
+  // where it is while everything under it scrolls. The web's bar is part of the
+  // page, so a wide window scrolls as one piece.
+  const fixedBand = isDesktop ? null : band;
+  const scrollingBand = isDesktop ? band : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={edges}>
+      {fixedBand}
+      {pinned}
       {scroll ? (
         <ScrollView
           contentContainerStyle={{ paddingBottom: spacing.xl, flexGrow: 1 }}
           keyboardShouldPersistTaps='handled'
         >
-          {band}
+          {scrollingBand}
           {inner}
         </ScrollView>
       ) : (
         <>
-          {band}
+          {scrollingBand}
           {inner}
         </>
       )}
