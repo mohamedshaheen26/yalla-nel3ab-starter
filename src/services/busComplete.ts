@@ -324,6 +324,23 @@ export async function submitBusAnswers(
   }
 }
 
+// Whether the round is already over. The database refuses a player's answers
+// once a round has ended - the other player pressed the bus, or his clock ran
+// out - so the screen asks this before it treats a refused save as a lost
+// answer. A round that cannot be read is not reported as over: the caller keeps
+// the real error it already has.
+export async function isBusRoundOver(roundId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("game_rounds")
+    .select("ended_at")
+    .eq("id", roundId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return Boolean(data?.ended_at);
+}
+
 export async function finishBusRound(roundId: string): Promise<void> {
   const { error } = await supabase.rpc("finish_bus_round", {
     p_round_id: roundId,

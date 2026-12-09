@@ -43,8 +43,10 @@ export function GameScreen() {
     loadRound,
   } = useBusRound(id);
 
+  // A save refused because the round is over is the round ending, not a lost
+  // answer: the screen reads the round again, which is what opens the results.
   const { saveStatus, saveQueue, saveAnswers, handleChange, clearAutoSave } =
-    useAnswerAutosave(id, answersRef, setAnswers);
+    useAnswerAutosave(id, answersRef, setAnswers, loadRound);
 
   const isFinished = Boolean(round?.ended_at);
 

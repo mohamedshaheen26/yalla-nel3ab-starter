@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { submitBusAnswers } from "@/services/busComplete";
+import { isBusRoundOver, submitBusAnswers } from "@/services/busComplete";
 import type { BusAnswers, SaveStatus } from "@/types/bus";
 
 // Saves answers a moment after the player stops typing, one save at a time so
 // an older save can never land on top of a newer one.
+//
+// A round can end on another player's phone at any moment, and from then on the
+// database refuses any answer for it. That refused save is the round being
+// over, not an answer that failed: the screen is told so it can open the
+// results instead of showing "not saved", which left a player stuck on a round
+// he could no longer write to.
 export function useAnswerAutosave(
   id: string,
   answersRef: React.RefObject<BusAnswers>,
   setAnswers: (answers: BusAnswers) => void,
+  onRoundOver?: () => void,
 ) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -32,7 +39,19 @@ export function useAnswerAutosave(
         .then(() => {
           setSaveStatus("saved");
         })
-        .catch((error) => {
+        .catch(async (error) => {
+          // Ask the round, not the error text, so any refusal after the round
+          // ended is read the same way. When the round is still open this is a
+          // real failure and it is passed on.
+          const over = await isBusRoundOver(id).catch(() => false);
+
+          if (over) {
+            setSaveStatus("idle");
+            onRoundOver?.();
+
+            return;
+          }
+
           setSaveStatus("error");
 
           throw error;
@@ -42,7 +61,7 @@ export function useAnswerAutosave(
 
       return task;
     },
-    [id],
+    [id, onRoundOver],
   );
 
   const handleChange = (category: string, value: string) => {
