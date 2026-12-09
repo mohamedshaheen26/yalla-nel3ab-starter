@@ -134,7 +134,9 @@ begin
   if p_max_players < 2 or p_max_players > 20 then raise exception 'max_players must be between 2 and 20'; end if;
 
   loop
-    v_code := upper(substr(encode(gen_random_bytes(5), 'hex'), 1, 6));
+    -- gen_random_uuid is built in, so the function needs no extension on a
+    -- search_path of its own.
+    v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
     exit when not exists (select 1 from public.rooms r where r.code = v_code);
     v_attempt := v_attempt + 1;
     if v_attempt > 10 then raise exception 'Could not generate room code'; end if;
