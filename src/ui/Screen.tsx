@@ -1,5 +1,14 @@
-import type { ReactNode } from "react";
-import { ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import type { ReactNode, RefObject } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { spacing } from "@/theme";
@@ -16,6 +25,8 @@ export function Screen({
   bleedTop,
   pinnedTop,
   edges = ["top", "bottom"],
+  keyboardAvoiding,
+  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -27,6 +38,11 @@ export function Screen({
   // header goes here, so the way back and the screen's title never scroll off.
   pinnedTop?: ReactNode;
   edges?: ("top" | "bottom" | "left" | "right")[];
+  // The page holds fields someone types into: keep the keyboard from covering
+  // the page, so the field he is in can be brought above it.
+  keyboardAvoiding?: boolean;
+  // The scroll view itself, for a page that has to bring a field into view.
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
@@ -59,18 +75,37 @@ export function Screen({
   const fixedBand = isDesktop ? null : band;
   const scrollingBand = isDesktop ? band : null;
 
+  const page = (
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={{ paddingBottom: spacing.xl, flexGrow: 1 }}
+      keyboardShouldPersistTaps='handled'
+      keyboardDismissMode='on-drag'
+    >
+      {scrollingBand}
+      {inner}
+    </ScrollView>
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={edges}>
       {fixedBand}
       {pinned}
       {scroll ? (
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: spacing.xl, flexGrow: 1 }}
-          keyboardShouldPersistTaps='handled'
-        >
-          {scrollingBand}
-          {inner}
-        </ScrollView>
+        keyboardAvoiding ? (
+          // The phone's window does not shrink for the keyboard when the app
+          // draws edge to edge, so the page has to make the room itself: the
+          // scroll view ends where the keyboard starts, and what is typed in
+          // can be scrolled above it instead of hiding behind it.
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            {page}
+          </KeyboardAvoidingView>
+        ) : (
+          page
+        )
       ) : (
         <>
           {scrollingBand}

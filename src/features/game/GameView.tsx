@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { Pressable, TextInput, View } from "react-native";
+import { useRef } from "react";
+import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 
 import { letterHeading } from "@/lib/letters";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -88,6 +89,34 @@ export function GameView({
   };
 
   const urgent = remaining <= 10 && !isFinished;
+
+  // The answer fields run down the page, and the keyboard takes the bottom half
+  // of a phone. When he moves into a field, the page brings that field up to the
+  // top of what the keyboard leaves, so the box he types in and the button under
+  // it stay in sight instead of hiding behind the keyboard.
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const fieldRefs = useRef<Record<string, React.ComponentRef<typeof TextInput> | null>>({});
+
+  const bringFieldUp = (id: string) => {
+    const field = fieldRefs.current[id];
+    const scroller = scrollRef.current;
+
+    if (!field || !scroller) return;
+
+    // The keyboard opens after the field takes focus, and the page is shorter
+    // once it is up, so the measurement waits for it to settle.
+    setTimeout(() => {
+      const content = scroller.getInnerViewNode?.();
+
+      if (content == null) return;
+
+      field.measureLayout(
+        content,
+        (_x, y) => scroller.scrollTo({ y: Math.max(0, y - spacing.md), animated: true }),
+        () => {},
+      );
+    }, 250);
+  };
 
   // The round's own controls. On the phone they are the bar, with the clock
   // holding its middle; on the web the site's bar is the only bar, so they sit
@@ -205,6 +234,8 @@ export function GameView({
     <View style={{ flex: 1 }}>
       <Screen
         scroll
+        keyboardAvoiding
+        scrollRef={scrollRef}
         edges={["top", "bottom"]}
         bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
         pinnedTop={isDesktop ? undefined : roundBar}
@@ -343,6 +374,10 @@ export function GameView({
               </View>
 
               <TextInput
+                ref={(node) => {
+                  fieldRefs.current[category.id] = node;
+                }}
+                onFocus={() => bringFieldUp(category.id)}
                 value={value}
                 onChangeText={(next) => onChange(category.id, next)}
                 placeholder={t("placeAnswer", { category: category.label, letter })}
