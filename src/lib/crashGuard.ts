@@ -7,6 +7,38 @@ let handler: FatalHandler | null = null;
 let lastFatal: Error | null = null;
 let installed = false;
 
+// A tab that was open when a new build went out is still holding the old bundle,
+// and the route chunks that bundle asks for are gone from the server. The loader
+// gets the site's HTML back instead of JavaScript, nothing registers, and the
+// runtime reports "Requiring unknown module". No retry inside that page can fix
+// it - only fetching the current build can - so the page is reloaded once.
+const STALE_BUNDLE = /Requiring unknown module|ChunkLoadError|Loading chunk \d+ failed/i;
+
+export function isStaleBundle(error: unknown) {
+  return error instanceof Error && STALE_BUNDLE.test(error.message);
+}
+
+// One reload a minute, so a build that is genuinely broken on the server cannot
+// trap the player in a reload loop.
+const RELOAD_KEY = "el3abha:stale-bundle-reload";
+
+export function reloadIntoCurrentBuild() {
+  if (Platform.OS !== "web" || typeof window === "undefined") return false;
+
+  try {
+    const last = Number(window.sessionStorage.getItem(RELOAD_KEY) ?? "0");
+
+    if (Date.now() - last < 60_000) return false;
+
+    window.sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    window.location.reload();
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Which build the player is on. A report without this is hard to place: two
 // APKs can differ by a whole merge and look the same on the phone.
 export function buildInfo() {
@@ -62,6 +94,9 @@ export function installCrashGuard() {
       previous(error, isFatal);
       return;
     }
+
+    // A deploy, not a bug: this page cannot load the rest of itself.
+    if (isStaleBundle(lastFatal) && reloadIntoCurrentBuild()) return;
 
     handler?.(lastFatal);
   });
