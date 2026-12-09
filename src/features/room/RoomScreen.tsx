@@ -16,11 +16,13 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import {
   setRoomCustomCategories,
+  setRoomLanguage,
   setRoomRoundCategories,
   setRoomRoundDuration,
   setRoomRoundsPerMatch,
   setRoomRoundEndMode,
 } from "@/services/rooms";
+import type { BusLanguage } from "@/constants/letters";
 import type { RoomCategory } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
 import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
@@ -60,6 +62,9 @@ export function RoomScreen() {
   }, [authLoading, user]);
 
   const [endMode, setEndMode] = useState<RoundEndMode>("both");
+  // The language the room plays in, which the host picks here and every player
+  // reads from the room. Arabic is what a room that never chose plays in.
+  const [gameLanguage, setGameLanguage] = useState<BusLanguage>("ar");
   const [durationSeconds, setDurationSeconds] = useState(60);
   // 0 means the room has no limit, which is how rooms played before the
   // rounds-per-match migration. The stepper starts at 5 for a new room.
@@ -78,6 +83,7 @@ export function RoomScreen() {
     if (!room) return;
 
     setEndMode(room.round_end_mode ?? "both");
+    setGameLanguage(room.language === "en" ? "en" : "ar");
     setDurationSeconds(room.round_duration_seconds ?? 60);
     setRoundsPerMatch(room.rounds_per_match && room.rounds_per_match > 0 ? room.rounds_per_match : 5);
     setCategoryIds(normalizeCategoryIds(room.round_categories));
@@ -107,6 +113,31 @@ export function RoomScreen() {
       }
     },
     [room, endMode, settingsSaving, t],
+  );
+
+  const changeLanguage = useCallback(
+    async (language: BusLanguage) => {
+      if (!room || settingsSaving) return;
+
+      const previous = gameLanguage;
+
+      setGameLanguage(language);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomLanguage(room.id, language);
+      } catch (err) {
+        // The room_language.sql migration may not be run yet, and the round is
+        // played in whatever the room actually holds, so put the choice back.
+        setGameLanguage(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the room language:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, gameLanguage, settingsSaving, t],
   );
 
   const changeDuration = useCallback(
@@ -335,8 +366,10 @@ export function RoomScreen() {
         roundsPerMatch={roundsPerMatch}
         categoryIds={categoryIds}
         customCategories={customCategories}
+        gameLanguage={gameLanguage}
         settingsSaving={false}
         linkCopied={false}
+        onChangeLanguage={noop}
         onChangeEndMode={noop}
         onChangeDuration={noop}
         onChangeRounds={noop}
@@ -375,9 +408,11 @@ export function RoomScreen() {
       roundsPerMatch={roundsPerMatch}
       categoryIds={categoryIds}
       customCategories={customCategories}
+      gameLanguage={gameLanguage}
       settingsSaving={settingsSaving}
       linkCopied={linkCopied}
       linkCopyFailed={linkCopyFailed}
+      onChangeLanguage={changeLanguage}
       onChangeEndMode={changeEndMode}
       onChangeDuration={changeDuration}
       onChangeRounds={changeRounds}

@@ -177,6 +177,10 @@ const translations = {
     you: "(أنت)",
     roundEndMode: "طريقة إنهاء الجولة",
     roundEndHint: "تحكم في شرط انتهاء كل جولة",
+    gameLanguage: "لغة اللعبة",
+    gameLanguageHint: "الحروف والفئات باللغة اللي تختارها، لكل اللاعبين",
+    gameLanguageArabic: "عربي",
+    gameLanguageEnglish: "English",
     hostControls: "تحكم صاحب الغرفة",
     hostSettings: "إعدادات المضيف",
     endByTimer: "بوقت",
@@ -253,7 +257,6 @@ const translations = {
     saved: "تم الحفظ ✓",
     saveFailed: "مش اتحفظ",
     answersHint: "اكتب إجاباتك",
-    placeAnswer: "اكتب اسم {category} بحرف {letter}...",
 
     // Results
     roundResults: "نتائج الجولة",
@@ -489,6 +492,10 @@ const translations = {
     you: "(you)",
     roundEndMode: "How a round ends",
     roundEndHint: "Control when every round stops",
+    gameLanguage: "Game language",
+    gameLanguageHint: "The letters and categories are in the language you pick, for everyone",
+    gameLanguageArabic: "عربي",
+    gameLanguageEnglish: "English",
     hostControls: "Host controls",
     hostSettings: "Host settings",
     endByTimer: "By time",
@@ -563,7 +570,6 @@ const translations = {
     saved: "Saved ✓",
     saveFailed: "Not saved",
     answersHint: "Write your answers",
-    placeAnswer: "Type {category} with {letter}...",
 
     roundResults: "Round results",
     roundEnded: "Round {number} finished",

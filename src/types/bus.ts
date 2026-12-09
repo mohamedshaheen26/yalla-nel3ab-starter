@@ -11,6 +11,8 @@ export type BusCategoryId =
 export type BusCategory = {
   readonly id: BusCategoryId;
   readonly label: string;
+  // The label the category reads as in a round played in English.
+  readonly labelEn?: string;
 };
 
 // A category a round is played with. The eight built-in ones have their own id

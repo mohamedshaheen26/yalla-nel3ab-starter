@@ -1,7 +1,9 @@
 import {
   BUS_CATEGORIES,
   DEFAULT_BUS_CATEGORY_IDS,
+  builtInLabel,
 } from "@/constants/busCategories";
+import type { BusLanguage } from "@/constants/letters";
 import type { BusCategoryId, RoomCategory } from "@/types/bus";
 
 // The shape a category id has to have, in the database and in the payload:
@@ -100,7 +102,11 @@ export function normalizeCustomCategories(value: unknown): RoomCategory[] {
  * The categories a room plays with, ready to send to the round functions: the
  * built-in ones it picked, plus the host's own, in the room's order.
  */
-export function roomCategories(ids: unknown, custom: unknown): RoomCategory[] {
+export function roomCategories(
+  ids: unknown,
+  custom: unknown,
+  language: BusLanguage = "ar",
+): RoomCategory[] {
   const customList = normalizeCustomCategories(custom);
 
   const resolved: RoomCategory[] = [];
@@ -109,7 +115,7 @@ export function roomCategories(ids: unknown, custom: unknown): RoomCategory[] {
     const builtin = BUS_CATEGORIES.find((category) => category.id === id);
 
     if (builtin) {
-      resolved.push({ id: builtin.id, label: builtin.label });
+      resolved.push({ id: builtin.id, label: builtInLabel(builtin, language) });
       return;
     }
 
@@ -118,7 +124,7 @@ export function roomCategories(ids: unknown, custom: unknown): RoomCategory[] {
     if (own) resolved.push(own);
   });
 
-  return resolved.length > 0 ? resolved : builtInCategories();
+  return resolved.length > 0 ? resolved : builtInCategories(language);
 }
 
 /**
@@ -151,10 +157,10 @@ export function categoriesFromPayload(value: unknown): RoomCategory[] {
   return picked.length > 0 ? sortByCategoryOrder(picked) : builtInCategories();
 }
 
-export function builtInCategories(): RoomCategory[] {
+export function builtInCategories(language: BusLanguage = "ar"): RoomCategory[] {
   return BUS_CATEGORIES.map((category) => ({
     id: category.id,
-    label: category.label,
+    label: builtInLabel(category, language),
   }));
 }
 
