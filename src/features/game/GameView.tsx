@@ -3,7 +3,7 @@ import { Pressable, TextInput, View } from "react-native";
 
 import { letterHeading } from "@/lib/letters";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { radius, spacing } from "@/theme";
+import { HEADER_HEIGHT, radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppHeader } from "@/ui/AppHeader";
@@ -133,7 +133,11 @@ export function GameView({
       </View>
     ) : null;
 
-  const busButton = !isFinished ? (
+  // The room's own rule for how a round ends decides which button exists: a
+  // room that ends on the clock has nothing for the bus to stop, a room that
+  // ends on the bus has no need for the player to declare himself done, and a
+  // room that runs both keeps both buttons.
+  const busButton = !isFinished && endMode !== "timer" ? (
     <Pressable
       accessibilityRole='button'
       accessibilityLabel={t("busCompleteButton")}
@@ -144,7 +148,7 @@ export function GameView({
         alignItems: "center",
         gap: 4,
         paddingHorizontal: spacing.sm,
-        paddingVertical: 6,
+        paddingVertical: spacing.sm,
         borderRadius: radius.md,
         backgroundColor: colors.secondary,
         opacity: finishing ? 0.6 : pressed ? 0.9 : 1,
@@ -157,44 +161,54 @@ export function GameView({
     </Pressable>
   ) : null;
 
+  // The round's own bar on the phone: the round number, the clock holding the
+  // middle, and the bus button. It is pinned above the page, so a player who is
+  // filling the lower boxes can still stop the round without scrolling back up,
+  // and it is the height of every other phone header.
+  const roundBar = (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.xs,
+        minHeight: HEADER_HEIGHT,
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.outlineVariant,
+        backgroundColor: colors.containerLowest,
+      }}
+    >
+      {roundPill}
+      <View style={{ flex: 1 }} />
+      {busButton}
+      {/* The clock holds the middle of the bar whatever the two ends carry, so
+          it is laid over the row instead of being pushed around by them. */}
+      <View
+        pointerEvents='none'
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {clockPill}
+      </View>
+    </View>
+  );
+
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll edges={["top", "bottom"]} bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}>
-        {isDesktop ? null : (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.xs,
-              paddingHorizontal: spacing.sm,
-              paddingVertical: spacing.xs,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.outlineVariant,
-              backgroundColor: colors.containerLowest,
-            }}
-          >
-            {roundPill}
-            <View style={{ flex: 1 }} />
-            {busButton}
-            {/* The clock holds the middle of the bar whatever the two ends
-                carry, so it is laid over the row instead of being pushed
-                around by them. */}
-            <View
-              pointerEvents='none'
-              style={{
-                position: "absolute",
-                top: 0,
-                bottom: 0,
-                left: 0,
-                right: 0,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {clockPill}
-            </View>
-          </View>
-        )}
+      <Screen
+        scroll
+        edges={["top", "bottom"]}
+        bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
+        pinnedTop={isDesktop ? undefined : roundBar}
+      >
 
         {isDesktop ? (
           <View
@@ -370,7 +384,7 @@ export function GameView({
 
         <InlineError message={myError} />
 
-        {!isFinished && !myFinishedAt ? (
+        {!isFinished && !myFinishedAt && endMode !== "bus" ? (
           <Button
             label={t("finishMe")}
             icon='check-circle'

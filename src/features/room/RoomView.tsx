@@ -113,8 +113,14 @@ export function RoomView({
   if (!room) {
     return (
       <View style={{ flex: 1 }}>
-        <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}>
-          {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />}
+        <Screen
+          scroll
+          edges={["top"]}
+          bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
+          pinnedTop={
+            isDesktop ? undefined : <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />
+          }
+        >
           <View style={{ padding: spacing.md, gap: spacing.md }}>
             <Card style={{ gap: spacing.sm, alignItems: "center" }}>
               <Icon name='meeting-room' size={28} tone='muted' />
@@ -221,11 +227,20 @@ export function RoomView({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}>
+      <Screen
+        scroll
+        edges={["top"]}
+        bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
+        pinnedTop={
+          isDesktop ? undefined : (
+            <ScreenHeader title={t("roomTitle")} onBack={() => onRequestLeave("/")} />
+          )
+        }
+      >
         {/* The phone keeps the room's own bar, the way back and the title and
             nothing else: the code is already large in the invite card, and the
-            two switches live on the account page. The web wears the site bar. */}
-        {isDesktop ? null : <ScreenHeader title={t("roomTitle")} onBack={() => onRequestLeave("/")} />}
+            two switches live on the account page. The web wears the site bar.
+            The bar is pinned, so it stays over the page as it scrolls. */}
         <View
           style={{
             paddingHorizontal: isDesktop ? spacing.lg : spacing.md,

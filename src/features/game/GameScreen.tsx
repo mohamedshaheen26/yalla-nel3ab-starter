@@ -140,8 +140,11 @@ export function GameScreen() {
   if (!round) {
     return (
       <>
-      <Screen edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
-        {isDesktop ? null : <ScreenHeader title={t("busComplete")} onBack={exit} />}
+      <Screen
+        edges={["top"]}
+        bleedTop={isDesktop ? <AppHeader /> : undefined}
+        pinnedTop={isDesktop ? undefined : <ScreenHeader title={t("busComplete")} onBack={exit} />}
+      >
         <View style={{ padding: spacing.md, gap: spacing.md }}>
           {isDesktop ? <AppText variant='headlineMd'>{t("busComplete")}</AppText> : null}
           <Card style={{ gap: spacing.sm, alignItems: "center" }}>

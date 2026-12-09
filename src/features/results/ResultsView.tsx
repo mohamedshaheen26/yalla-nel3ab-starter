@@ -87,14 +87,20 @@ export function ResultsView({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scroll edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
-        {isDesktop ? null : (
-          <ScreenHeader
-        title={t("roundResults")}
-        onBack={onBackToRoom}
-        actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
-          />
-        )}
+      <Screen
+        scroll
+        edges={["top"]}
+        bleedTop={isDesktop ? <AppHeader /> : undefined}
+        pinnedTop={
+          isDesktop ? undefined : (
+            <ScreenHeader
+              title={t("roundResults")}
+              onBack={onBackToRoom}
+              actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
+            />
+          )
+        }
+      >
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>
         {isDesktop ? (

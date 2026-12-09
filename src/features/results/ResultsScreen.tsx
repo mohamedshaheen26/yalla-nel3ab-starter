@@ -36,10 +36,13 @@ export function ResultsScreen() {
 
   if (!round && (loading || error)) {
     return (
-      <Screen edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
-        {isDesktop ? null : (
-          <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
-        )}
+      <Screen
+        edges={["top"]}
+        bleedTop={isDesktop ? <AppHeader /> : undefined}
+        pinnedTop={
+          isDesktop ? undefined : <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
+        }
+      >
         <View style={{ padding: spacing.md, gap: spacing.md }}>
           {isDesktop ? <AppText variant='headlineMd'>{t("roundResults")}</AppText> : null}
           <Card style={{ gap: spacing.sm, alignItems: "center" }}>

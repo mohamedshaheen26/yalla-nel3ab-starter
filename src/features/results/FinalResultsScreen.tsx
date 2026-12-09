@@ -71,8 +71,13 @@ export function FinalResultsScreen() {
 
   if (loading) {
     return (
-      <Screen edges={["top"]} bleedTop={isDesktop ? <AppHeader /> : undefined}>
-        {isDesktop ? null : <ScreenHeader title={t("finalResults")} onBack={goRoom} />}
+      <Screen
+        edges={["top"]}
+        bleedTop={isDesktop ? <AppHeader /> : undefined}
+        pinnedTop={
+          isDesktop ? undefined : <ScreenHeader title={t("finalResults")} onBack={goRoom} />
+        }
+      >
         <View style={{ padding: spacing.md }}>
           {isDesktop ? <AppText variant='headlineMd'>{t("finalResults")}</AppText> : null}
           <Card style={{ alignItems: "center", marginTop: spacing.md }}>
