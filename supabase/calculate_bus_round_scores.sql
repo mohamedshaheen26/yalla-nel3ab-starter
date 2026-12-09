@@ -12,6 +12,10 @@ as $$
   end;
 $$;
 
+-- Answers are scored on the word as normalize_word writes it, not as typed:
+-- "سارة" and "ساره" are the same word, "Sam" and "sam" are the same word, and an
+-- answer that is not a word at all ("س", "سسسس") scores nothing even when it
+-- starts with the right letter.
 CREATE OR REPLACE FUNCTION public.calculate_bus_round_scores(
     p_round_id uuid
 )
@@ -22,9 +26,14 @@ SET search_path = public
 AS $$
 DECLARE
     v_letter text;
+    v_language text;
 BEGIN
-    SELECT payload->>'letter'
-    INTO v_letter
+    SELECT
+        payload->>'letter',
+        -- A round's language is the alphabet its letter came from, so it needs
+        -- no other table: Latin letter, English round; anything else, Arabic.
+        CASE WHEN coalesce(payload->>'letter', '') ~ '[A-Za-z]' THEN 'en' ELSE 'ar' END
+    INTO v_letter, v_language
     FROM public.game_rounds
     WHERE id = p_round_id
       AND ended_at IS NOT NULL;
@@ -48,37 +57,43 @@ BEGIN
             id,
             category,
             answer,
-            (
-                answer <> ''
-                -- A round played in English is written in either case, so the
-                -- first letter is compared without one. Arabic has no case, so
-                -- this changes nothing for an Arabic round.
-                AND lower(public.bus_letter_of(left(answer, 1))) = lower(public.bus_letter_of(v_letter))
-            ) AS is_valid
+            public.normalize_word(answer, v_language) AS word
         FROM answers
+    ),
+    marked AS (
+        SELECT
+            id,
+            category,
+            word,
+            (
+                word IS NOT NULL
+                AND public.is_answer_usable(word, v_language)
+                AND left(word, 1) = left(public.normalize_word(v_letter, v_language), 1)
+            ) AS is_valid
+        FROM normalized
     ),
     counts AS (
         SELECT
             category,
-            lower(answer) AS normalized_answer,
+            word,
             count(*) AS answer_count
-        FROM normalized
+        FROM marked
         WHERE is_valid
-        GROUP BY category, lower(answer)
+        GROUP BY category, word
     ),
     scored AS (
         SELECT
-            n.id,
-            n.category,
+            m.id,
+            m.category,
             CASE
-                WHEN NOT n.is_valid THEN 0
+                WHEN NOT m.is_valid THEN 0
                 WHEN c.answer_count = 1 THEN 10
                 ELSE 5
             END AS points
-        FROM normalized n
+        FROM marked m
         LEFT JOIN counts c
-            ON c.category = n.category
-            AND c.normalized_answer = lower(n.answer)
+            ON c.category = m.category
+            AND c.word = m.word
     ),
     totals AS (
         SELECT
