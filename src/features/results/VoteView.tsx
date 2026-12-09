@@ -91,6 +91,17 @@ export function VoteView({
 
         {error ? <InlineError message={error} /> : null}
 
+        {/* A player whose doubtful words are all his own has nothing to vote on.
+            He still needs to see that the vote is running and that the results
+            come when it closes, instead of a screen with nothing to do on it. */}
+        {!status.closed && status.myPending === 0 ? (
+          <Card>
+            <AppText variant='bodyMd' tone='muted'>
+              {t("voteNothingMine")}
+            </AppText>
+          </Card>
+        ) : null}
+
         {items.map((item) => {
           const key = `${item.answerId}:${item.category}`;
           const busy = busyKey === key;
