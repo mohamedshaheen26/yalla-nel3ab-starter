@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 
 import { answerPrompt, letterHeading, roundLanguage } from "@/lib/letters";
@@ -96,8 +96,26 @@ export function GameView({
   // it stay in sight instead of hiding behind the keyboard.
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   const fieldRefs = useRef<Record<string, React.ComponentRef<typeof TextInput> | null>>({});
+  // The field he is in, and the scroll still waiting for the keyboard to settle.
+  // A scroll that belongs to a field he has already left is dropped, so the page
+  // never moves under a field he is not in.
+  const focusedField = useRef<string | null>(null);
+  const bringUpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopBringUp = () => {
+    if (bringUpTimer.current) {
+      clearTimeout(bringUpTimer.current);
+      bringUpTimer.current = null;
+    }
+  };
 
   const bringFieldUp = (id: string) => {
+    stopBringUp();
+
+    // On a wide window the whole form is in sight and there is no keyboard to
+    // make room for, so the page stays where it is.
+    if (isDesktop) return;
+
     const field = fieldRefs.current[id];
     const scroller = scrollRef.current;
 
@@ -105,18 +123,28 @@ export function GameView({
 
     // The keyboard opens after the field takes focus, and the page is shorter
     // once it is up, so the measurement waits for it to settle.
-    setTimeout(() => {
+    bringUpTimer.current = setTimeout(() => {
+      bringUpTimer.current = null;
+
+      if (focusedField.current !== id) return;
+
       const content = scroller.getInnerViewNode?.();
 
       if (content == null) return;
 
       field.measureLayout(
         content,
-        (_x, y) => scroller.scrollTo({ y: Math.max(0, y - spacing.md), animated: true }),
+        (_x, y) => {
+          if (focusedField.current !== id) return;
+
+          scroller.scrollTo({ y: Math.max(0, y - spacing.md), animated: true });
+        },
         () => {},
       );
     }, 250);
   };
+
+  useEffect(() => stopBringUp, []);
 
   // The round's own controls. On the phone they are the bar, with the clock
   // holding its middle; on the web the site's bar is the only bar, so they sit
@@ -377,7 +405,16 @@ export function GameView({
                 ref={(node) => {
                   fieldRefs.current[category.id] = node;
                 }}
-                onFocus={() => bringFieldUp(category.id)}
+                onFocus={() => {
+                  focusedField.current = category.id;
+                  bringFieldUp(category.id);
+                }}
+                onBlur={() => {
+                  if (focusedField.current === category.id) {
+                    focusedField.current = null;
+                    stopBringUp();
+                  }
+                }}
                 value={value}
                 onChangeText={(next) => onChange(category.id, next)}
                 placeholder={answerPrompt(category.label, letter, roundLanguage(letter))}

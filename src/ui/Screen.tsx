@@ -75,12 +75,17 @@ export function Screen({
   const fixedBand = isDesktop ? null : band;
   const scrollingBand = isDesktop ? band : null;
 
+  // The page dismisses the keyboard on a drag in the app, where the scroll view
+  // only counts a real drag. On the web it counts every scroll event, including
+  // the page's own scroll to the field he is in and the scroll the browser makes
+  // when the keyboard opens, so there it closed the keyboard a moment after it
+  // opened: the web page does not ask for the dismissal at all.
   const page = (
     <ScrollView
       ref={scrollRef}
       contentContainerStyle={{ paddingBottom: spacing.xl, flexGrow: 1 }}
       keyboardShouldPersistTaps='handled'
-      keyboardDismissMode='on-drag'
+      keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
     >
       {scrollingBand}
       {inner}
