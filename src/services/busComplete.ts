@@ -14,7 +14,9 @@ import type {
   BusPlayerResult,
   BusRound,
   BusRoundContext,
+  DoubtfulAnswer,
   RoomCategory,
+  RoundVoteStatus,
 } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
 import { openChannel } from "@/lib/realtime";
@@ -560,4 +562,132 @@ export async function leaveRoom(roomId: string): Promise<void> {
   });
 
   if (error) throw error;
+}
+
+// The words the dictionary does not know, which the players vote on. A database
+// without supabase/answer_votes.sql answers with an error; the caller treats
+// that as "nothing to vote on", so the results still open.
+type DoubtfulRow = {
+  answer_id: string;
+  user_id: string;
+  category: string;
+  answer: string;
+  word: string;
+  display_name: string | null;
+  yes_votes: number | null;
+  no_votes: number | null;
+  my_vote: boolean | null;
+  is_mine: boolean | null;
+};
+
+export async function getDoubtfulAnswers(
+  roundId: string,
+): Promise<DoubtfulAnswer[]> {
+  const { data, error } = await supabase.rpc("round_doubtful_answers", {
+    p_round_id: roundId,
+  });
+
+  if (error) throw error;
+
+  return ((data ?? []) as DoubtfulRow[]).map((row) => ({
+    answerId: row.answer_id,
+    userId: row.user_id,
+    category: row.category,
+    answer: row.answer,
+    displayName: row.display_name || "لاعب",
+    yesVotes: row.yes_votes ?? 0,
+    noVotes: row.no_votes ?? 0,
+    myVote: row.my_vote ?? null,
+    isMine: Boolean(row.is_mine),
+  }));
+}
+
+export async function getRoundVoteStatus(
+  roundId: string,
+): Promise<RoundVoteStatus> {
+  const { data, error } = await supabase.rpc("round_vote_status", {
+    p_round_id: roundId,
+  });
+
+  if (error) throw error;
+
+  const status = (data ?? {}) as Partial<RoundVoteStatus>;
+
+  return {
+    closed: Boolean(status.closed),
+    doubtful: status.doubtful ?? 0,
+    pendingPlayers: status.pendingPlayers ?? 0,
+    myPending: status.myPending ?? 0,
+    canClose: Boolean(status.canClose),
+  };
+}
+
+// One vote. The server refuses the writer of the answer and a round whose vote
+// has closed, and closes the vote by itself once everyone has voted.
+export async function castAnswerVote(
+  roundId: string,
+  answerId: string,
+  category: string,
+  vote: boolean,
+): Promise<RoundVoteStatus> {
+  const { data, error } = await supabase.rpc("cast_vote", {
+    p_round_id: roundId,
+    p_answer_id: answerId,
+    p_category: category,
+    p_vote: vote,
+  });
+
+  if (error) throw error;
+
+  const status = (data ?? {}) as Partial<RoundVoteStatus>;
+
+  return {
+    closed: Boolean(status.closed),
+    doubtful: status.doubtful ?? 0,
+    pendingPlayers: status.pendingPlayers ?? 0,
+    myPending: status.myPending ?? 0,
+    canClose: Boolean(status.canClose),
+  };
+}
+
+// The host closing the vote early, for a player who has left the screen.
+export async function closeRoundVotes(roundId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("resolve_round_votes", {
+    p_round_id: roundId,
+    p_force: true,
+  });
+
+  if (error) throw error;
+
+  return Boolean(data);
+}
+
+export function subscribeToRoundVotes(
+  roundId: string,
+  onChange: () => void,
+) {
+  return openChannel(`round-votes-${roundId}`, (channel) =>
+    channel
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "answer_votes",
+          filter: `round_id=eq.${roundId}`,
+        },
+        onChange,
+      )
+      // The round itself, so the screen leaves the vote the moment it closes.
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "game_rounds",
+          filter: `id=eq.${roundId}`,
+        },
+        onChange,
+      ),
+  );
 }
