@@ -133,10 +133,10 @@ export function GameView({
       </View>
     ) : null;
 
-  // The room's own rule for how a round ends decides which button exists: a
-  // room that ends on the clock has nothing for the bus to stop, a room that
-  // ends on the bus has no need for the player to declare himself done, and a
-  // room that runs both keeps both buttons.
+  // The room's own rule for how a round ends decides which button exists: the
+  // bus stops a round that ends on the bus, so only those rooms carry its
+  // button; the player's own finish only matters in a room that ends on the
+  // clock, so a room that runs both does not ask him to declare himself done.
   const busButton = !isFinished && endMode !== "timer" ? (
     <Pressable
       accessibilityRole='button'
@@ -384,7 +384,7 @@ export function GameView({
 
         <InlineError message={myError} />
 
-        {!isFinished && !myFinishedAt && endMode !== "bus" ? (
+        {!isFinished && !myFinishedAt && endMode === "timer" ? (
           <Button
             label={t("finishMe")}
             icon='check-circle'
