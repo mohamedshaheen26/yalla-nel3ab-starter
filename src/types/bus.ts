@@ -65,3 +65,27 @@ export type BusRoundContext = {
 };
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+// A word the dictionary does not know, waiting on the players' vote: what was
+// typed, in which category, by whom, and how the room has voted so far.
+export type DoubtfulAnswer = {
+  answerId: string;
+  userId: string;
+  category: string;
+  answer: string;
+  displayName: string;
+  yesVotes: number;
+  noVotes: number;
+  myVote: boolean | null;
+  isMine: boolean;
+};
+
+// Where the vote on a round stands. `closed` is what the results wait for;
+// `doubtful` counts the words still on the list.
+export type RoundVoteStatus = {
+  closed: boolean;
+  doubtful: number;
+  pendingPlayers: number;
+  myPending: number;
+  canClose: boolean;
+};
