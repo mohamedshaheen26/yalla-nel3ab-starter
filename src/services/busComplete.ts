@@ -679,6 +679,22 @@ export async function closeRoundVotes(roundId: string): Promise<boolean> {
   return Boolean(data);
 }
 
+// Asking the server to settle the vote, without the host's early close: it
+// closes the vote when nobody is left to vote on anything, and does nothing
+// while someone still is. A screen that missed the end of a vote - the phone was
+// asleep, or the vote was closed while it was not listening - uses this instead
+// of guessing, because the rule stays on the server.
+export async function settleRoundVotes(roundId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("resolve_round_votes", {
+    p_round_id: roundId,
+    p_force: false,
+  });
+
+  if (error) throw error;
+
+  return Boolean(data);
+}
+
 export function subscribeToRoundVotes(
   roundId: string,
   onChange: () => void,
