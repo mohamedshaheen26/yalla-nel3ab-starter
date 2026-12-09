@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { finishMyRound, getMyFinish } from "@/services/busComplete";
+import { finishMyRound, getMyFinish, isBusRoundOver } from "@/services/busComplete";
 import type { BusAnswers } from "@/types/bus";
 
 // The player's own "خلصت": saves what is typed, asks the server to stamp the
@@ -56,9 +56,16 @@ export function useFinishMe({
       await saveQueue.current;
       await saveAnswers(answersRef.current);
 
-      const at = await finishMyRound(id);
+      try {
+        const at = await finishMyRound(id);
 
-      setFinishedAt(at ?? new Date().toISOString());
+        setFinishedAt(at ?? new Date().toISOString());
+      } catch (err) {
+        // The round can end between the save and the tap - the other player
+        // ended it first. There is no time left to stamp, and the results are
+        // what the player needs, so that is not shown as an error.
+        if (!(await isBusRoundOver(id).catch(() => false))) throw err;
+      }
 
       // The round ends by itself when every player has tapped, and this picks
       // that up so the screen moves on without waiting for anyone.

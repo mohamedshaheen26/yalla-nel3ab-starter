@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { EMPTY_ANSWERS } from "@/constants/answers";
 import { categoriesFromPayload } from "@/lib/categories";
@@ -59,6 +60,18 @@ export function useBusRound(id: string) {
 
     return unsubscribe;
   }, [id, loadRound]);
+
+  // The channel only carries the round while the app is awake. A phone that
+  // locks or loses its network drops it, and the round can end meanwhile, so
+  // the round is read again the moment the app comes back instead of leaving
+  // the screen on a round that is already over.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void loadRound();
+    });
+
+    return () => subscription.remove();
+  }, [loadRound]);
 
   useEffect(() => {
     let active = true;
