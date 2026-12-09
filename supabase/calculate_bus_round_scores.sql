@@ -50,7 +50,10 @@ BEGIN
             answer,
             (
                 answer <> ''
-                AND public.bus_letter_of(left(answer, 1)) = public.bus_letter_of(v_letter)
+                -- A round played in English is written in either case, so the
+                -- first letter is compared without one. Arabic has no case, so
+                -- this changes nothing for an Arabic round.
+                AND lower(public.bus_letter_of(left(answer, 1))) = lower(public.bus_letter_of(v_letter))
             ) AS is_valid
         FROM answers
     ),

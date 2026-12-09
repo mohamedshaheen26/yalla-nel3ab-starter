@@ -35,7 +35,6 @@ function errorText(error: unknown) {
 export function useRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
-
   const [room, setRoom] = useState<Room | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [loading, setLoading] = useState(true);

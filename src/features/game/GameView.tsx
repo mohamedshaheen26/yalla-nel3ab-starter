@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useRef } from "react";
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 
-import { letterHeading } from "@/lib/letters";
+import { answerPrompt, letterHeading, roundLanguage } from "@/lib/letters";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { HEADER_HEIGHT, radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
@@ -317,7 +317,7 @@ export function GameView({
                 {t("currentLetter")}
               </AppText>
               <AppText variant='titleLg'>
-                {letterHeading(letter, language)}
+                {letterHeading(letter, roundLanguage(letter))}
               </AppText>
             </View>
 
@@ -380,7 +380,7 @@ export function GameView({
                 onFocus={() => bringFieldUp(category.id)}
                 value={value}
                 onChangeText={(next) => onChange(category.id, next)}
-                placeholder={t("placeAnswer", { category: category.label, letter })}
+                placeholder={answerPrompt(category.label, letter, roundLanguage(letter))}
                 placeholderTextColor={colors.onSurfaceVariant}
                 editable={!isFinished && !myFinishedAt}
                 style={{

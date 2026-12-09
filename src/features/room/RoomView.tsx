@@ -2,7 +2,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { BUS_CATEGORIES } from "@/constants/busCategories";
+import { BUS_CATEGORIES, builtInLabel } from "@/constants/busCategories";
+import type { BusLanguage } from "@/constants/letters";
 import { formatRoomCode } from "@/lib/roomCode";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
@@ -41,10 +42,12 @@ export type RoomViewProps = {
   roundsPerMatch: number;
   categoryIds: string[];
   customCategories: RoomCategory[];
+  gameLanguage: BusLanguage;
   settingsSaving: boolean;
   linkCopied: boolean;
   // True when the phone refused the copy, so the card says so instead of lying.
   linkCopyFailed: boolean;
+  onChangeLanguage: (language: BusLanguage) => void;
   onChangeEndMode: (mode: RoundEndMode) => void;
   onChangeDuration: (seconds: number) => void;
   onChangeRounds: (rounds: number) => void;
@@ -78,9 +81,11 @@ export function RoomView({
   roundsPerMatch,
   categoryIds,
   customCategories,
+  gameLanguage,
   settingsSaving,
   linkCopied,
   linkCopyFailed,
+  onChangeLanguage,
   onChangeEndMode,
   onChangeDuration,
   onChangeRounds,
@@ -171,7 +176,9 @@ export function RoomView({
           roundsPerMatch={roundsPerMatch}
           categoryIds={categoryIds}
           customCategories={customCategories}
+          gameLanguage={gameLanguage}
           saving={settingsSaving}
+          onChangeLanguage={onChangeLanguage}
           onChangeEndMode={onChangeEndMode}
           onChangeDuration={onChangeDuration}
           onChangeRounds={onChangeRounds}
@@ -186,6 +193,7 @@ export function RoomView({
           roundsPerMatch={roundsPerMatch}
           categoryIds={categoryIds}
           customCategories={customCategories}
+          gameLanguage={gameLanguage}
         />
       )}
 
@@ -584,7 +592,9 @@ function HostSettings({
   roundsPerMatch,
   categoryIds,
   customCategories,
+  gameLanguage,
   saving,
+  onChangeLanguage,
   onChangeEndMode,
   onChangeDuration,
   onChangeRounds,
@@ -597,7 +607,9 @@ function HostSettings({
   roundsPerMatch: number;
   categoryIds: string[];
   customCategories: RoomCategory[];
+  gameLanguage: BusLanguage;
   saving: boolean;
+  onChangeLanguage: (language: BusLanguage) => void;
   onChangeEndMode: (mode: RoundEndMode) => void;
   onChangeDuration: (seconds: number) => void;
   onChangeRounds: (rounds: number) => void;
@@ -623,6 +635,28 @@ function HostSettings({
 
   return (
     <View style={{ gap: spacing.lg }}>
+      <Card style={{ gap: spacing.md, borderRadius: radius.xl }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant='titleLg' numberOfLines={2}>
+            {t("gameLanguage")}
+          </AppText>
+          <AppText variant='labelMd' tone='muted'>
+            {t("gameLanguageHint")}
+          </AppText>
+        </View>
+
+        <Segmented
+          value={gameLanguage}
+          disabled={saving}
+          row={isDesktop}
+          onChange={onChangeLanguage}
+          options={[
+            { value: "ar", label: t("gameLanguageArabic") },
+            { value: "en", label: t("gameLanguageEnglish") },
+          ]}
+        />
+      </Card>
+
       <Card style={{ gap: spacing.md, borderRadius: radius.xl }}>
         <View
           style={{
@@ -754,7 +788,7 @@ function HostSettings({
             return (
               <Chip
                 key={category.id}
-                label={category.label}
+                label={builtInLabel(category, gameLanguage)}
                 selected={selected}
                 icon={selected ? "check" : "add"}
                 disabled={saving}
@@ -792,12 +826,14 @@ function PlayerSettings({
   roundsPerMatch,
   categoryIds,
   customCategories,
+  gameLanguage,
 }: {
   endMode: RoundEndMode;
   durationSeconds: number;
   roundsPerMatch: number;
   categoryIds: string[];
   customCategories: RoomCategory[];
+  gameLanguage: BusLanguage;
 }) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -820,11 +856,15 @@ function PlayerSettings({
             <SettingValue label={t("roundDuration")} value={`${durationSeconds} ${t("secondsShort")}`} />
           )}
           <SettingValue label={t("roundsCount")} value={String(roundsPerMatch)} />
+          <SettingValue
+            label={t("gameLanguage")}
+            value={gameLanguage === "en" ? t("gameLanguageEnglish") : t("gameLanguageArabic")}
+          />
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {BUS_CATEGORIES.filter((category) => categoryIds.includes(category.id)).map((category) => (
-            <Chip key={category.id} label={category.label} selected icon='check' />
+            <Chip key={category.id} label={builtInLabel(category, gameLanguage)} selected icon='check' />
           ))}
 
           {customCategories

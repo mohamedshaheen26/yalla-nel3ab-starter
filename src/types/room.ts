@@ -1,4 +1,5 @@
 import type { RoomCategory } from "./bus";
+import type { BusLanguage } from "@/constants/letters";
 
 export type GameType =
   | "bus_complete"
@@ -37,6 +38,11 @@ export type Room = {
   is_private: boolean;
   // Missing until the room_round_end_mode.sql migration is run.
   round_end_mode?: RoundEndMode | null;
+  // The language the room plays in: its letters and its categories. The host
+  // picks it, and it has nothing to do with the language an app is set to.
+  // Missing until the room_language.sql migration is run, which defaults every
+  // room that already exists to Arabic.
+  language?: BusLanguage | null;
   // Missing until the room_round_categories.sql migration is run.
   round_categories?: RoomCategoryId[] | null;
   // Missing until the room_custom_categories.sql migration is run.

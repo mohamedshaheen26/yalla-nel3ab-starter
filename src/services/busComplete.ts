@@ -1,4 +1,5 @@
 import { BUS_CATEGORIES } from "@/constants/busCategories";
+import { isBusLanguage, type BusLanguage } from "@/constants/letters";
 import {
   builtInCategories,
   categoriesFromPayload,
@@ -18,8 +19,8 @@ import type {
 import type { RoundEndMode } from "@/types/room";
 import { openChannel } from "@/lib/realtime";
 
-export function getRandomLetter(): string {
-  return pickUnusedLetter([]);
+export function getRandomLetter(language: BusLanguage = "ar"): string {
+  return pickUnusedLetter([], undefined, Math.random, language);
 }
 
 // The active game session of a room, or null when there is none.
@@ -55,16 +56,46 @@ async function getUsedLetters(sessionId: string): Promise<string[]> {
 
 // The letter for the next round of a session: one that has not been played in
 // it yet, so a round never repeats a letter of an earlier round.
-async function pickLetterForSession(sessionId: string): Promise<string> {
+async function pickLetterForSession(
+  sessionId: string,
+  language: BusLanguage,
+): Promise<string> {
   const used = await getUsedLetters(sessionId);
 
-  return pickUnusedLetter(used, used[used.length - 1]);
+  return pickUnusedLetter(used, used[used.length - 1], Math.random, language);
+}
+
+// The language this room plays in. The host picks it in the room, so the round
+// is played in it whoever starts the round and whatever language their app is
+// set to. The column arrives with room_language.sql; until it is run, and for a
+// room that never chose, the round is Arabic.
+async function getRoomLanguage(roomId: string): Promise<BusLanguage> {
+  try {
+    const { data, error } = await supabase
+      .from("rooms")
+      .select("language")
+      .eq("id", roomId)
+      .single();
+
+    if (error) throw error;
+
+    const value = (data as { language?: unknown } | null)?.language;
+
+    return isBusLanguage(value) ? value : "ar";
+  } catch (err) {
+    console.warn("Could not read the room language:", err);
+
+    return "ar";
+  }
 }
 
 // The categories this room plays with: the built-in ones it picked plus the
 // host's own. Each column is asked for on its own so a database that has not run
 // one of the migrations still returns the rest instead of nothing.
-async function getRoomCategories(roomId: string): Promise<RoomCategory[]> {
+async function getRoomCategories(
+  roomId: string,
+  language: BusLanguage,
+): Promise<RoomCategory[]> {
   const read = async (columns: string) => {
     const { data, error } = await supabase
       .from("rooms")
@@ -83,17 +114,17 @@ async function getRoomCategories(roomId: string): Promise<RoomCategory[]> {
   try {
     const room = await read("round_categories, custom_categories");
 
-    return roomCategories(room?.round_categories, room?.custom_categories);
+    return roomCategories(room?.round_categories, room?.custom_categories, language);
   } catch {
     // No custom_categories column yet: fall back to the picked built-in ones.
     try {
       const room = await read("round_categories");
 
-      return roomCategories(room?.round_categories, []);
+      return roomCategories(room?.round_categories, [], language);
     } catch (err) {
       console.warn("Could not read the room categories:", err);
 
-      return builtInCategories();
+      return builtInCategories(language);
     }
   }
 }
@@ -131,10 +162,13 @@ export async function startBusRound(
   sessionId: string,
   letter?: string,
 ): Promise<string> {
-  const chosen = letter ?? (await pickLetterForSession(sessionId));
-
   const roomId = await getRoomIdForSession(sessionId).catch(() => null);
-  const categories = roomId ? await getRoomCategories(roomId) : [...BUS_CATEGORIES];
+  const language = roomId ? await getRoomLanguage(roomId) : "ar";
+
+  const chosen = letter ?? (await pickLetterForSession(sessionId, language));
+  const categories = roomId
+    ? await getRoomCategories(roomId, language)
+    : builtInCategories(language);
 
   const { data, error } = await supabase.rpc("start_bus_round", {
     p_session_id: sessionId,
@@ -155,22 +189,24 @@ export async function startBusRound(
 }
 
 export async function startNextBusRound(roomId: string): Promise<string> {
+  const language = await getRoomLanguage(roomId);
   // The database function takes the letter from the client, so the letter is
-  // picked here from the rounds this session already played.
-  let chosen = getRandomLetter();
+  // picked here from the rounds this session already played, out of the letters
+  // of the language the round is played in.
+  let chosen = getRandomLetter(language);
 
   try {
     const sessionId = await getActiveBusSessionId(roomId);
 
     if (sessionId) {
-      chosen = await pickLetterForSession(sessionId);
+      chosen = await pickLetterForSession(sessionId, language);
     }
   } catch (err) {
     // A failed lookup should not block the round: fall back to a random letter.
     console.warn("Could not read the used letters:", err);
   }
 
-  const categories = await getRoomCategories(roomId);
+  const categories = await getRoomCategories(roomId, language);
 
   const { data, error } = await supabase.rpc("start_next_bus_round", {
     p_room_id: roomId,

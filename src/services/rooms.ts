@@ -3,6 +3,7 @@ import { defaultAvatarKey } from "@/lib/avatar";
 import { avatarKeysFor } from "@/lib/playerAvatars";
 import { openChannel } from "@/lib/realtime";
 import { supabase } from "@/lib/supabase";
+import type { BusLanguage } from "@/constants/letters";
 import type { RoomCategory } from "@/types/bus";
 import type {
   CreateRoomResult,
@@ -139,6 +140,20 @@ export async function setRoomRoundCategories(
   const { error } = await supabase.rpc("set_room_round_categories", {
     p_room_id: roomId,
     p_categories: categoryIds,
+  });
+
+  if (error) throw error;
+}
+
+// The language the room plays in. The host picks it in the room, and
+// room_language.sql owns the column it writes.
+export async function setRoomLanguage(
+  roomId: string,
+  language: BusLanguage,
+): Promise<void> {
+  const { error } = await supabase.rpc("set_room_language", {
+    p_room_id: roomId,
+    p_language: language,
   });
 
   if (error) throw error;
