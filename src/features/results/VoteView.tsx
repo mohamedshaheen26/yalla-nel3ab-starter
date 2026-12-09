@@ -1,0 +1,165 @@
+import { View } from "react-native";
+
+import { useLanguage } from "@/providers/LanguageProvider";
+import { spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { useTheme } from "@/theme/ThemeProvider";
+import { AppHeader } from "@/ui/AppHeader";
+import { AppText } from "@/ui/AppText";
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Badge, Chip } from "@/ui/Chip";
+import { InlineError } from "@/ui/InlineError";
+import { Screen } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
+import type { DoubtfulAnswer, RoomCategory, RoundVoteStatus } from "@/types/bus";
+
+export type VoteViewProps = {
+  letter: string;
+  roundNumber: number;
+  items: DoubtfulAnswer[];
+  status: RoundVoteStatus;
+  categories: RoomCategory[];
+  busyKey: string | null;
+  error?: string;
+  onVote: (item: DoubtfulAnswer, value: boolean) => void;
+  onClose: () => void;
+  onBackToRoom: () => void;
+};
+
+// The words the dictionary does not know, one card each. Everyone in the room
+// says whether the word is real; the writer of a word does not vote on it. The
+// results open once the vote closes, and they open by themselves when the last
+// player has voted.
+export function VoteView({
+  letter,
+  roundNumber,
+  items,
+  status,
+  categories,
+  busyKey,
+  error,
+  onVote,
+  onClose,
+  onBackToRoom,
+}: VoteViewProps) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
+
+  const labelFor = (categoryId: string) =>
+    categories.find((category) => category.id === categoryId)?.label ?? categoryId;
+
+  const waiting = status.pendingPlayers;
+
+  return (
+    <Screen
+      scroll
+      edges={["top"]}
+      bleedTop={isDesktop ? <AppHeader /> : undefined}
+      pinnedTop={
+        isDesktop ? undefined : (
+          <ScreenHeader
+            title={t("voteTitle")}
+            onBack={onBackToRoom}
+            actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
+          />
+        )
+      }
+    >
+      <View style={{ padding: spacing.md, gap: spacing.md }}>
+        {isDesktop ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <AppText variant='headlineMd'>{t("voteTitle")}</AppText>
+            <Badge label={t("roundNumber", { number: roundNumber })} tone='success' />
+          </View>
+        ) : null}
+
+        <Card style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: "row" }}>
+            <Badge label={t("voteLetter", { letter })} tone='muted' />
+          </View>
+          <AppText variant='bodyMd' tone='muted'>
+            {t("voteIntro")}
+          </AppText>
+          <AppText variant='bodyMd' tone='muted'>
+            {waiting > 0
+              ? t("voteWaiting", { count: waiting })
+              : t("voteAllIn")}
+          </AppText>
+        </Card>
+
+        {error ? <InlineError message={error} /> : null}
+
+        {items.map((item) => {
+          const key = `${item.answerId}:${item.category}`;
+          const busy = busyKey === key;
+
+          return (
+            <Card key={key} style={{ gap: spacing.sm }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: spacing.sm,
+                }}
+              >
+                <AppText variant='labelMd' tone='muted'>
+                  {labelFor(item.category)}
+                </AppText>
+                <AppText variant='labelMd' tone='muted'>
+                  {t("voteWordBy", { name: item.displayName })}
+                </AppText>
+              </View>
+
+              <AppText variant='headlineMd'>{item.answer}</AppText>
+
+              {item.isMine ? (
+                <AppText variant='bodyMd' tone='muted'>
+                  {t("voteMine")}
+                </AppText>
+              ) : (
+                <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                  <Chip
+                    label={t("voteYes")}
+                    tone='success'
+                    selected={item.myVote === true}
+                    disabled={busy || status.closed}
+                    onPress={() => onVote(item, true)}
+                  />
+                  <Chip
+                    label={t("voteNo")}
+                    selected={item.myVote === false}
+                    disabled={busy || status.closed}
+                    onPress={() => onVote(item, false)}
+                  />
+                </View>
+              )}
+
+              {item.yesVotes + item.noVotes > 0 ? (
+                <AppText variant='labelMd' style={{ color: colors.onSurfaceVariant }}>
+                  {t("voteTally", { yes: item.yesVotes, no: item.noVotes })}
+                </AppText>
+              ) : null}
+            </Card>
+          );
+        })}
+
+        {status.canClose ? (
+          <Card style={{ gap: spacing.xs }}>
+            <AppText variant='bodyMd' tone='muted'>
+              {t("voteCloseHint")}
+            </AppText>
+            <Button
+              label={t("voteClose")}
+              variant='secondary'
+              loading={busyKey === "close"}
+              onPress={onClose}
+            />
+          </Card>
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
