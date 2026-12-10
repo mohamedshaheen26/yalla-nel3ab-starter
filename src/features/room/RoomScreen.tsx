@@ -452,6 +452,7 @@ export function RoomScreen() {
       onBackHome={goHome}
     />
     {leaveDialog}
+    {closeDialog}
     </>
   );
 }
