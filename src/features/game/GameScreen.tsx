@@ -144,6 +144,7 @@ export function GameScreen() {
       <>
       <Screen
         edges={["top"]}
+        onRefresh={loadRound}
         bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={isDesktop ? undefined : <ScreenHeader title={t("busComplete")} onBack={exit} />}
       >
@@ -200,6 +201,7 @@ export function GameScreen() {
       onChange={handleChange}
       onBus={handleFinish}
       onShowResults={openResults}
+      onRefresh={loadRound}
       onRequestLeave={requestLeave}
     />
     {leaveDialog}

@@ -123,6 +123,7 @@ export function RoomView({
       <View style={{ flex: 1 }}>
         <Screen
           scroll
+          onRefresh={onRefresh}
           edges={["top"]}
           bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
           pinnedTop={
@@ -249,6 +250,7 @@ export function RoomView({
     <View style={{ flex: 1 }}>
       <Screen
         scroll
+        onRefresh={onRefresh}
         edges={["top"]}
         bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
         pinnedTop={

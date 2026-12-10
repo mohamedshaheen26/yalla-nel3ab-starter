@@ -65,12 +65,15 @@ export function HomeView({
   const isDesktop = useIsDesktop();
   // A player who is already on a roster cannot open or join a second room, so
   // the controls are held shut and the page says why instead of failing later.
-  const { room: currentRoom } = useCurrentRoom();
+  const { room: currentRoom, reload: reloadRoom } = useCurrentRoom();
   const inRoom = Boolean(currentRoom);
 
   return (
     <Screen
       scroll
+      // The room this player is still in is the one thing on the page that can
+      // have changed while it sat there, so a pull reads it again.
+      onRefresh={reloadRoom}
       contentStyle={{ paddingBottom: spacing.section }}
       bleedTop={
         <AppHeaderView

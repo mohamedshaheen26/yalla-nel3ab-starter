@@ -73,6 +73,7 @@ export function FinalResultsScreen() {
     return (
       <Screen
         edges={["top"]}
+        onRefresh={load}
         bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={
           isDesktop ? undefined : <ScreenHeader title={t("finalResults")} onBack={goRoom} />
@@ -96,6 +97,7 @@ export function FinalResultsScreen() {
       currentUserId={user?.id}
       error={error}
       onRetry={() => void load()}
+      onRefresh={load}
       onBackToRoom={goRoom}
     />
   );

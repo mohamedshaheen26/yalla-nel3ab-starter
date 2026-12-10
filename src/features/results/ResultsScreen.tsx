@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { View } from "react-native";
 
 import { useRoomClosed } from "@/lib/useRoomClosed";
@@ -38,6 +38,13 @@ export function ResultsScreen() {
   } = useRoundResults();
 
   const votes = useRoundVotes(id);
+  const reloadVotes = votes.reload;
+
+  // A pull on the results reads both of them again: the page shows the round and
+  // the vote, and either can have moved on since it was drawn.
+  const refreshAll = useCallback(async () => {
+    await Promise.all([loadResults(), reloadVotes()]);
+  }, [loadResults, reloadVotes]);
 
   useRoomClosed(roundContext?.roomId, "results");
 
@@ -74,6 +81,7 @@ export function ResultsScreen() {
         categories={categories}
         busyKey={votes.busyKey}
         error={votes.error}
+        onRefresh={refreshAll}
         onVote={(item, value) => void votes.vote(item, value)}
         onClose={() => void votes.close()}
         onBackToRoom={handleBackToRoom}
@@ -85,6 +93,7 @@ export function ResultsScreen() {
     return (
       <Screen
         edges={["top"]}
+        onRefresh={refreshAll}
         bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={
           isDesktop ? undefined : <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
@@ -117,6 +126,7 @@ export function ResultsScreen() {
       onBackToRoom={handleBackToRoom}
       onFinalResults={handleFinalResults}
       isLastRound={isLastRound}
+      onRefresh={refreshAll}
     />
   );
 }

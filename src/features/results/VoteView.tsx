@@ -25,6 +25,8 @@ export type VoteViewProps = {
   onVote: (item: DoubtfulAnswer, value: boolean) => void;
   onClose: () => void;
   onBackToRoom: () => void;
+  // The words the room is still voting on, read again on a pull.
+  onRefresh?: () => void | Promise<void>;
 };
 
 // The words the dictionary does not know, one card each. Everyone in the room
@@ -42,6 +44,7 @@ export function VoteView({
   onVote,
   onClose,
   onBackToRoom,
+  onRefresh,
 }: VoteViewProps) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -55,6 +58,7 @@ export function VoteView({
   return (
     <Screen
       scroll
+      onRefresh={onRefresh}
       edges={["top"]}
       bleedTop={isDesktop ? <AppHeader /> : undefined}
       pinnedTop={

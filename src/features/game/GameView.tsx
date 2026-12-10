@@ -46,6 +46,8 @@ export type GameViewProps = {
   onChange: (category: string, value: string) => void;
   onBus: () => void;
   onShowResults: () => void;
+  // A pull on the round reads it again: the clock, the room, the others' progress.
+  onRefresh?: () => void | Promise<void>;
 };
 
 // The round itself, laid out the way the design draws it: one bar with the
@@ -73,6 +75,7 @@ export function GameView({
   onChange,
   onBus,
   onShowResults,
+  onRefresh,
 }: GameViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -264,6 +267,7 @@ export function GameView({
         scroll
         keyboardAvoiding
         scrollRef={scrollRef}
+        onRefresh={onRefresh}
         edges={["top", "bottom"]}
         bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
         pinnedTop={isDesktop ? undefined : roundBar}

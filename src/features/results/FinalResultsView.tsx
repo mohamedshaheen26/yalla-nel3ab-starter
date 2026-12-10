@@ -33,6 +33,8 @@ export type FinalResultsViewProps = {
   error?: string;
   onRetry: () => void;
   onBackToRoom: () => void;
+  // The standings, read again on a pull.
+  onRefresh?: () => void | Promise<void>;
 };
 
 export function FinalResultsView({
@@ -43,6 +45,7 @@ export function FinalResultsView({
   error,
   onRetry,
   onBackToRoom,
+  onRefresh,
 }: FinalResultsViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -93,6 +96,7 @@ export function FinalResultsView({
     <View style={{ flex: 1 }}>
       <Screen
         scroll
+        onRefresh={onRefresh}
         edges={["top"]}
         bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={

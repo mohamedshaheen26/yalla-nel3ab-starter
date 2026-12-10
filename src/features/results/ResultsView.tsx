@@ -33,6 +33,8 @@ export type ResultsViewProps = {
   onRetry: () => void;
   onBackToRoom: () => void;
   onFinalResults: () => void;
+  // What a pull on the page does: read the round and the vote again.
+  onRefresh?: () => void | Promise<void>;
 };
 
 export function ResultsView({
@@ -45,6 +47,7 @@ export function ResultsView({
   isLastRound,
   onBackToRoom,
   onFinalResults,
+  onRefresh,
 }: ResultsViewProps) {
   const { t } = useLanguage();
   const { colors } = useTheme();
@@ -89,6 +92,7 @@ export function ResultsView({
     <View style={{ flex: 1 }}>
       <Screen
         scroll
+        onRefresh={onRefresh}
         edges={["top"]}
         bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={

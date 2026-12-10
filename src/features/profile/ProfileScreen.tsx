@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { saveAvatarForUser, useAvatar } from "@/lib/avatar";
 import { useSoundEffects } from "@/lib/sound";
@@ -52,34 +52,37 @@ export function ProfileScreen() {
     setDraftAvatarKey(avatarKey);
   }, [avatarKey]);
 
-  useEffect(() => {
-    if (!user?.id) {
+  const userId = user?.id;
+
+  // The stats and the past matches are read here and again on a pull: a match
+  // played on another phone changes them while the page sits there.
+  const loadProfile = useCallback(async () => {
+    if (!userId) {
       setMatchesLoading(false);
       return;
     }
 
-    let active = true;
-
     setMatchesLoading(true);
+    setError(null);
 
-    Promise.all([getProfileStats(user.id), getRecentMatches(user.id)])
-      .then(([nextStats, nextMatches]) => {
-        if (!active) return;
+    try {
+      const [nextStats, nextMatches] = await Promise.all([
+        getProfileStats(userId),
+        getRecentMatches(userId),
+      ]);
 
-        setStats(nextStats);
-        setMatches(nextMatches);
-      })
-      .catch((err) => {
-        if (active) setError(errorText(err) ?? t("tryAgain"));
-      })
-      .finally(() => {
-        if (active) setMatchesLoading(false);
-      });
+      setStats(nextStats);
+      setMatches(nextMatches);
+    } catch (err) {
+      setError(errorText(err) ?? t("tryAgain"));
+    } finally {
+      setMatchesLoading(false);
+    }
+  }, [userId, t]);
 
-    return () => {
-      active = false;
-    };
-  }, [user?.id, t]);
+  useEffect(() => {
+    void loadProfile();
+  }, [loadProfile]);
 
   const handleSaveName = async () => {
     const trimmed = draftName.trim();
@@ -149,6 +152,7 @@ export function ProfileScreen() {
       onToggleLanguage={toggleLanguage}
       onToggleSound={sound.toggle}
       canEdit={Boolean(user)}
+      onRefresh={loadProfile}
       onSignOut={
         user
           ? () => {
