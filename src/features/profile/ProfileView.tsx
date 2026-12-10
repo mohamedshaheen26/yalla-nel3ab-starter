@@ -45,6 +45,8 @@ export type ProfileViewProps = {
   onSignOut?: () => void;
   canEdit: boolean;
   onOpenMatch: (match: RecentMatch) => void;
+  // The account page reads the stats and the past matches again on a pull.
+  onRefresh?: () => void | Promise<void>;
 };
 
 const AR_ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن"];
@@ -74,6 +76,7 @@ export function ProfileView({
   onSignOut,
   canEdit,
   onOpenMatch,
+  onRefresh,
 }: ProfileViewProps) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
@@ -104,7 +107,7 @@ export function ProfileView({
   };
 
   return (
-    <Screen scroll edges={["top"]} bleedTop={<AppHeader />}>
+    <Screen scroll onRefresh={onRefresh} edges={["top"]} bleedTop={<AppHeader />}>
       <View style={{ padding: isDesktop ? spacing.lg : spacing.md, gap: spacing.lg }}>
         <AppText variant='headlineMd'>{t("profileSubtitle")}</AppText>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
@@ -21,31 +21,30 @@ export function useCurrentRoom() {
   const { user } = useAuth();
   const [room, setRoom] = useState<CurrentRoom | null>(null);
   const [loading, setLoading] = useState(false);
+  const userId = user?.id;
 
-  useEffect(() => {
-    if (!user) {
+  // Reading the room again is what a page pulled down asks for: the room may
+  // have been closed, or the half hour may have run out, since it last looked.
+  const reload = useCallback(async () => {
+    if (!userId) {
       setRoom(null);
       return;
     }
 
-    let active = true;
     setLoading(true);
 
-    void (async () => {
-      const live = await readLiveRoom(user.id);
-
-      if (!active) return;
-
-      setRoom(live);
+    try {
+      setRoom(await readLiveRoom(userId));
+    } finally {
       setLoading(false);
-    })();
+    }
+  }, [userId]);
 
-    return () => {
-      active = false;
-    };
-  }, [user]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
-  return { room, loading };
+  return { room, loading, reload };
 }
 
 type LiveRoomRow = {
