@@ -397,31 +397,56 @@ export function subscribeToBusRound(roundId: string, onChange: () => void) {
   );
 }
 
-export async function getActiveBusRound(roomId: string) {
-  const { data: session, error: sessionError } = await supabase
-    .from("game_sessions")
-    .select("id")
-    .eq("room_id", roomId)
-    .eq("status", "active")
-    .order("started_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+// Where a player who is in this room belongs right now. The room row only says
+// the match is on: it stays 'playing' between the rounds, and it does not change
+// when the host starts the next one. The round does, so the round is what is
+// read. One that is still being played, or one that has ended while its vote is
+// still open, is where the player has to be. A round that ended with its vote
+// closed is finished, and the lobby is where its players wait for the next one.
+export type RoomLiveTarget = {
+  roundId: string;
+  ended: boolean;
+  voteOpen: boolean;
+};
 
-  if (sessionError) throw sessionError;
-  if (!session) return null;
+export async function getRoomLiveTarget(
+  roomId: string,
+): Promise<RoomLiveTarget | null> {
+  const sessionId = await getActiveBusSessionId(roomId);
 
-  const { data: round, error: roundError } = await supabase
+  if (!sessionId) return null;
+
+  const { data, error } = await supabase
     .from("game_rounds")
-    .select("id")
-    .eq("session_id", session.id)
-    .is("ended_at", null)
+    .select("id, ended_at")
+    .eq("session_id", sessionId)
     .order("round_number", { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  if (roundError) throw roundError;
+  if (error) throw error;
 
-  return round?.id ?? null;
+  const round = data as { id: string; ended_at: string | null } | null;
+
+  if (!round) return null;
+
+  if (!round.ended_at) {
+    return { roundId: round.id, ended: false, voteOpen: false };
+  }
+
+  // A round whose words nobody doubted, or a database that has not run
+  // answer_votes.sql, has no vote to go back to: the player belongs in the lobby.
+  let voteOpen = false;
+
+  try {
+    const status = await getRoundVoteStatus(round.id);
+
+    voteOpen = !status.closed && status.doubtful > 0;
+  } catch {
+    voteOpen = false;
+  }
+
+  return { roundId: round.id, ended: true, voteOpen };
 }
 
 export async function getBusRoundResults(
