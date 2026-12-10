@@ -16,7 +16,12 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { clearFatalError, installCrashGuard, subscribeFatalError } from "@/lib/crashGuard";
+import {
+  clearFatalError,
+  installCrashGuard,
+  reloadIntoCurrentBuild,
+  subscribeFatalError,
+} from "@/lib/crashGuard";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { LanguageProvider, useLanguage } from "@/providers/LanguageProvider";
 import { colors } from "@/theme";
@@ -74,6 +79,10 @@ function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
       <CrashScreen
         error={fatal}
         onRetry={() => {
+          // A page whose own bundle is out of date cannot be repaired from
+          // inside it; the current build is a reload away.
+          if (reloadIntoCurrentBuild()) return;
+
           clearFatalError();
           setFatal(null);
         }}
