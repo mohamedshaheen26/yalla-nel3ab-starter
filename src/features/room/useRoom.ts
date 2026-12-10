@@ -13,6 +13,7 @@ import {
 } from "@/services/busComplete";
 import type { RoomLiveTarget } from "@/services/busComplete";
 import {
+  closeRoom,
   getRoom,
   isRoomMember,
   kickRoomPlayer,
@@ -248,6 +249,29 @@ export function useRoom() {
     }
   };
 
+  // The host ends the room for everyone: close_room sets closed_at, and every
+  // screen in the room - his own included - reads it and goes home. The room is
+  // read back here too, so his screen does not wait on the realtime event.
+  const handleCloseRoom = async () => {
+    if (!room?.id || !isHost || actionLoading) return;
+
+    try {
+      setActionLoading(true);
+      setError("");
+
+      await closeRoom(room.id);
+
+      // He is going home himself, so his screen does not wait for the realtime
+      // event to tell it the room is closed.
+      setFlashMessage(t("roomClosedByYou"));
+      router.replace("/(tabs)");
+    } catch (err) {
+      setError(errorText(err) || "تعذر إغلاق الغرفة");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleLeaveRoom = async () => {
     if (!room?.id) return;
 
@@ -312,6 +336,7 @@ export function useRoom() {
     handleToggleReady,
     handleStartGame,
     handleStartNextRound,
+    handleCloseRoom,
     handleLeaveRoom,
     leaveRoomSilently,
     handleKickPlayer,

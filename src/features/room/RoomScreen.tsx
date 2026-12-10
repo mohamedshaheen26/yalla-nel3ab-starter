@@ -50,6 +50,7 @@ export function RoomScreen() {
     handleToggleReady,
     handleStartGame,
     handleStartNextRound,
+    handleCloseRoom,
     handleLeaveRoom,
     leaveRoomSilently,
     handleKickPlayer,
@@ -77,6 +78,8 @@ export function RoomScreen() {
   const [settingsError, setSettingsError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
   const [linkCopyFailed, setLinkCopyFailed] = useState(false);
+  // The host's close button asks first: it ends the room for everybody.
+  const [askingClose, setAskingClose] = useState(false);
 
   // Follow the room's stored settings whenever the room changes.
   useEffect(() => {
@@ -349,6 +352,23 @@ export function RoomScreen() {
     />
   );
 
+  const closeDialog = (
+    <ConfirmDialog
+      visible={askingClose}
+      icon='meeting-room'
+      title={t("closeRoomTitle")}
+      body={t("closeRoomHint")}
+      confirmLabel={t("closeRoomYes")}
+      cancelLabel={t("closeRoomNo")}
+      busy={actionLoading}
+      onConfirm={() => {
+        setAskingClose(false);
+        void handleCloseRoom();
+      }}
+      onCancel={() => setAskingClose(false)}
+    />
+  );
+
   if (!room) {
     return (
       <>
@@ -379,6 +399,7 @@ export function RoomScreen() {
         onToggleReady={noop}
         onStartGame={noop}
         onStartNextRound={noop}
+        onCloseRoom={noop}
         onLeave={goHome}
         onRequestLeave={requestLeave}
         onKick={noop}
@@ -422,6 +443,7 @@ export function RoomScreen() {
       onToggleReady={handleToggleReady}
       onStartGame={handleStartGame}
       onStartNextRound={handleStartNextRound}
+      onCloseRoom={() => setAskingClose(true)}
       onLeave={handleLeaveRoom}
       onRequestLeave={requestLeave}
       onKick={handleKickPlayer}
