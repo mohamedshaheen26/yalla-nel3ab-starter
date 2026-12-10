@@ -57,6 +57,8 @@ export type RoomViewProps = {
   onToggleReady: () => void;
   onStartGame: () => void;
   onStartNextRound: () => void;
+  // Host only: ends the room for every player in it.
+  onCloseRoom: () => void;
   onLeave: () => void;
   // Asks before leaving the room; false means there was nothing to guard.
   onRequestLeave: (destination?: string, after?: () => void | Promise<void>) => boolean;
@@ -95,6 +97,7 @@ export function RoomView({
   onToggleReady,
   onStartGame,
   onStartNextRound,
+  onCloseRoom,
   onLeave,
   onRequestLeave,
   onKick,
@@ -215,6 +218,15 @@ export function RoomView({
               {t("waitingReady")}
             </AppText>
           )}
+          {/* The way out for a room nobody is going to play in any more: it ends
+              the room for everyone instead of leaving it standing until the
+              players are sent home by the idle sweep. */}
+          <Button
+            label={t("closeRoom")}
+            variant='secondary'
+            disabled={actionLoading}
+            onPress={onCloseRoom}
+          />
         </View>
       ) : (
         <View style={{ gap: spacing.sm }}>
