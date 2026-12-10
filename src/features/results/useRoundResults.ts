@@ -8,6 +8,7 @@ import {
   getBusRoundCategories,
   getBusRoundContext,
   getBusRoundResults,
+  getRoomLiveTarget,
 } from "@/services/busComplete";
 import { getRoundsPerMatch } from "@/services/rooms";
 import type { BusPlayerResult, BusRound, BusRoundContext, RoomCategory } from "@/types/bus";
@@ -96,6 +97,38 @@ export function useRoundResults() {
         ),
     );
   }, [id, loadResults]);
+
+  // A round is not the whole match. The host starts the next one while this
+  // screen is still open, and nothing in the room row changes when he does, so a
+  // player left here sits on a finished round while the others play. The room's
+  // live round is read back and followed.
+  const roomId = roundContext?.roomId ?? null;
+
+  useEffect(() => {
+    if (!roomId) return;
+
+    let cancelled = false;
+
+    const timer = setInterval(() => {
+      void getRoomLiveTarget(roomId)
+        .then((target) => {
+          if (cancelled || !target || target.roundId === id) return;
+          if (target.ended && !target.voteOpen) return;
+
+          router.replace(
+            target.voteOpen
+              ? { pathname: "/results/[id]", params: { id: target.roundId } }
+              : { pathname: "/game/[id]", params: { id: target.roundId } },
+          );
+        })
+        .catch(() => {});
+    }, 6000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [roomId, id]);
 
   const handleBackToRoom = useCallback(() => {
     if (!roundContext) return;

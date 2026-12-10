@@ -6,6 +6,7 @@ import { categoriesFromPayload } from "@/lib/categories";
 import {
   getBusRound,
   getRoundEndMode,
+  isBusRoundOver,
   subscribeToBusRound,
 } from "@/services/busComplete";
 import type { BusAnswers, BusRound } from "@/types/bus";
@@ -72,6 +73,32 @@ export function useBusRound(id: string) {
 
     return () => subscription.remove();
   }, [loadRound]);
+
+  // The round ending is the one thing this screen cannot miss, and the channel
+  // is the only thing carrying it while the app is awake: a phone that locked or
+  // changed network never hears it, and a change the socket missed is not sent
+  // again. So while the round is open its end is read back every few seconds, the
+  // same way the vote screen reads its own state.
+  const roundOpen = Boolean(round && !round.ended_at);
+
+  useEffect(() => {
+    if (!roundOpen) return;
+
+    let cancelled = false;
+
+    const timer = setInterval(() => {
+      void isBusRoundOver(id)
+        .then((over) => {
+          if (!cancelled && over) void loadRound();
+        })
+        .catch(() => {});
+    }, 4000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [id, roundOpen, loadRound]);
 
   useEffect(() => {
     let active = true;

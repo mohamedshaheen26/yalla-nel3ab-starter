@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { gameNameFor } from "@/lib/gameName";
 import { useAuth } from "@/providers/AuthProvider";
 import {
-  getActiveBusRound,
+  getRoomLiveTarget,
   leaveRoom,
   startBusRound,
   startNextBusRound,
 } from "@/services/busComplete";
+import type { RoomLiveTarget } from "@/services/busComplete";
 import {
   getRoom,
   isRoomMember,
@@ -42,21 +43,38 @@ export function useRoom() {
   const [error, setError] = useState("");
   const [kicked, setKicked] = useState(false);
   const kickedRef = useRef(false);
-  // A round is opened once. The room's realtime feed fires several events while
-  // a round starts, and each one reloads the room; without this, the screen
-  // replaced itself with the same game screen over and over, and the app closed.
-  const openedRoundRef = useRef<string | null>(null);
+  // A place in the room is opened once. The room's realtime feed fires several
+  // events while a round starts, and each one reloads the room; without this,
+  // the screen replaced itself with the same game screen over and over, and the
+  // app closed.
+  const openedTargetRef = useRef<string | null>(null);
 
-  const openRound = useCallback((roundId: string) => {
-    if (openedRoundRef.current === roundId) return;
+  // Sends the player where the room is: into the round being played, or into the
+  // vote of a round that ended while he was not looking. A round that ended with
+  // its vote closed leaves him in the lobby, where the host starts the next one.
+  const openTarget = useCallback((target: RoomLiveTarget | null) => {
+    if (!target) return;
+    if (target.ended && !target.voteOpen) return;
 
-    openedRoundRef.current = roundId;
+    const key = `${target.voteOpen ? "vote" : "round"}-${target.roundId}`;
 
-    router.replace({
-      pathname: "/game/[id]",
-      params: { id: roundId },
-    });
+    if (openedTargetRef.current === key) return;
+
+    openedTargetRef.current = key;
+
+    router.replace(
+      target.voteOpen
+        ? { pathname: "/results/[id]", params: { id: target.roundId } }
+        : { pathname: "/game/[id]", params: { id: target.roundId } },
+    );
   }, []);
+
+  const openRound = useCallback(
+    (roundId: string) => {
+      openTarget({ roundId, ended: false, voteOpen: false });
+    },
+    [openTarget],
+  );
 
   const loadRoom = useCallback(async () => {
     if (!user?.id || kickedRef.current) return;
@@ -83,13 +101,15 @@ export function useRoom() {
 
       if (
         result.room.status === "playing" &&
-        result.room.game_type === "bus_complete"
+        result.room.game_type === "bus_complete" &&
+        !kickedRef.current
       ) {
-        const roundId = await getActiveBusRound(id);
+        // The room row only says the match is on, not which round of it. A
+        // player who comes back mid-round, or between a round and its vote, is
+        // sent to the part he is missing instead of to the lobby.
+        const target = await getRoomLiveTarget(id).catch(() => null);
 
-        if (roundId && !kickedRef.current) {
-          openRound(roundId);
-        }
+        if (!kickedRef.current) openTarget(target);
       }
 
       setError("");
@@ -106,7 +126,7 @@ export function useRoom() {
     if (!user?.id) return;
 
     kickedRef.current = false;
-    openedRoundRef.current = null;
+    openedTargetRef.current = null;
 
     void loadRoom();
 
@@ -118,6 +138,37 @@ export function useRoom() {
       unsubscribe();
     };
   }, [id, user?.id, loadRoom]);
+
+  // The room row does not change between the rounds of a match, so a phone that
+  // missed the realtime events - it was asleep, or its socket dropped - would sit
+  // in the lobby while the others play. Reading the room's live round back every
+  // few seconds is what keeps this screen moving.
+  const playing = room?.status === "playing";
+
+  useEffect(() => {
+    if (!user?.id || kicked) return;
+
+    let cancelled = false;
+
+    const timer = setInterval(
+      () => {
+        void getRoomLiveTarget(id)
+          .then((target) => {
+            if (!cancelled && !kickedRef.current) openTarget(target);
+          })
+          .catch(() => {});
+      },
+      // A room still filling up has no round to look for, so it is checked
+      // slowly; a match in play is checked often enough to catch a round the
+      // realtime feed missed.
+      playing ? 6000 : 15000,
+    );
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [id, user?.id, kicked, playing, openTarget]);
 
   const currentPlayer = players.find((player) => player.user_id === user?.id);
 
