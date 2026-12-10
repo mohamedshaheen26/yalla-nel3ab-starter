@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { setFlashMessage } from "@/lib/flash";
 import { gameNameFor } from "@/lib/gameName";
 import { useAuth } from "@/providers/AuthProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import {
   getRoomLiveTarget,
   leaveRoom,
@@ -36,6 +38,7 @@ function errorText(error: unknown) {
 export function useRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [room, setRoom] = useState<Room | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,6 +99,17 @@ export function useRoom() {
 
       if (kickedRef.current) return;
 
+      // A room that is already closed - the host shut it, or it timed out while
+      // this player was away - is not a room he can stand in. An old invite link
+      // or a page restored from last night would otherwise park him in a lobby
+      // that nothing will ever start.
+      if (result.room.closed_at) {
+        setFlashMessage(t("roomClosed"));
+        router.replace("/(tabs)");
+
+        return;
+      }
+
       setRoom(result.room);
       setPlayers(result.players);
 
@@ -120,7 +134,7 @@ export function useRoom() {
     } finally {
       setLoading(false);
     }
-  }, [id, user?.id, openRound]);
+  }, [id, user?.id, openRound, t]);
 
   useEffect(() => {
     if (!user?.id) return;
