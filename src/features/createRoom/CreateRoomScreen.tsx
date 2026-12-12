@@ -19,6 +19,8 @@ import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 
+import type { GameType } from "@/types/room";
+
 import { useCreateRoom } from "./useCreateRoom";
 
 // The create-room screen from the design: pick the game, name the room, keep or
@@ -37,6 +39,8 @@ export function CreateRoomScreen() {
     regenerateCode,
     loading,
     error,
+    selected,
+    setSelected,
     handleCreateRoom,
   } = useCreateRoom();
 
@@ -49,33 +53,31 @@ export function CreateRoomScreen() {
   }, [authLoading, user]);
 
   const games: {
+    id: GameType;
     art: number;
     title: string;
     desc: string;
     available: boolean;
   }[] = [
     {
+      id: "bus_complete",
       art: ART.busHero,
       title: t("busComplete"),
       desc: t("busPlayersLine"),
       available: true,
     },
     {
-      art: ART.cardLetters,
-      title: t("letterChallenge"),
-      desc: t("letterChallengeShort"),
-      available: false,
-    },
-    {
-      art: ART.cardTrivia,
-      title: t("trivia"),
-      desc: t("triviaShort"),
-      available: false,
-    },
-    {
+      id: "draw_guess",
       art: ART.cardDraw,
       title: t("drawGuess"),
       desc: t("drawShort"),
+      available: true,
+    },
+    {
+      id: "trivia",
+      art: ART.cardTrivia,
+      title: t("trivia"),
+      desc: t("triviaShort"),
       available: false,
     },
   ];
@@ -163,14 +165,22 @@ export function CreateRoomScreen() {
               >
                 {games.map((game) => (
                   <GameCard
-                    key={game.title}
+                    key={game.id}
                     art={game.art}
                     title={game.title}
                     desc={game.desc}
                     available={game.available}
-                    selected={game.available}
+                    selected={selected === game.id}
                     isDesktop={isDesktop}
-                    onPress={() => setNote(!game.available)}
+                    onPress={() => {
+                      if (!game.available) {
+                        setNote(true);
+                        return;
+                      }
+
+                      setNote(false);
+                      setSelected(game.id);
+                    }}
                   />
                 ))}
               </View>

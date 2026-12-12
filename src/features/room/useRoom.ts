@@ -12,6 +12,7 @@ import {
   startNextBusRound,
 } from "@/services/busComplete";
 import type { RoomLiveTarget } from "@/services/busComplete";
+import { getDrawLiveRound, startDrawRound } from "@/services/drawGuess";
 import {
   closeRoom,
   getRoom,
@@ -56,26 +57,29 @@ export function useRoom() {
   // Sends the player where the room is: into the round being played, or into the
   // vote of a round that ended while he was not looking. A round that ended with
   // its vote closed leaves him in the lobby, where the host starts the next one.
-  const openTarget = useCallback((target: RoomLiveTarget | null) => {
-    if (!target) return;
-    if (target.ended && !target.voteOpen) return;
+  const openTarget = useCallback(
+    (target: RoomLiveTarget | null, route: "/game/[id]" | "/draw/[id]" = "/game/[id]") => {
+      if (!target) return;
+      if (target.ended && !target.voteOpen) return;
 
-    const key = `${target.voteOpen ? "vote" : "round"}-${target.roundId}`;
+      const key = `${target.voteOpen ? "vote" : route}-${target.roundId}`;
 
-    if (openedTargetRef.current === key) return;
+      if (openedTargetRef.current === key) return;
 
-    openedTargetRef.current = key;
+      openedTargetRef.current = key;
 
-    router.replace(
-      target.voteOpen
-        ? { pathname: "/results/[id]", params: { id: target.roundId } }
-        : { pathname: "/game/[id]", params: { id: target.roundId } },
-    );
-  }, []);
+      router.replace(
+        target.voteOpen
+          ? { pathname: "/results/[id]", params: { id: target.roundId } }
+          : { pathname: route, params: { id: target.roundId } },
+      );
+    },
+    [],
+  );
 
   const openRound = useCallback(
-    (roundId: string) => {
-      openTarget({ roundId, ended: false, voteOpen: false });
+    (roundId: string, route: "/game/[id]" | "/draw/[id]" = "/game/[id]") => {
+      openTarget({ roundId, ended: false, voteOpen: false }, route);
     },
     [openTarget],
   );
@@ -127,6 +131,21 @@ export function useRoom() {
         if (!kickedRef.current) openTarget(target);
       }
 
+      // ارسم وخمن has no vote and no results screen of its own: a round that is
+      // still open is where the player belongs, and a finished one leaves him in
+      // the lobby for the next drawing.
+      if (
+        result.room.status === "playing" &&
+        result.room.game_type === "draw_guess" &&
+        !kickedRef.current
+      ) {
+        const live = await getDrawLiveRound(id).catch(() => null);
+
+        if (!kickedRef.current && live && !live.ended) {
+          openRound(live.roundId, "/draw/[id]");
+        }
+      }
+
       setError("");
     } catch (err) {
       if (!kickedRef.current) {
@@ -167,6 +186,19 @@ export function useRoom() {
 
     const timer = setInterval(
       () => {
+        const game = room?.game_type;
+
+        if (game === "draw_guess") {
+          void getDrawLiveRound(id)
+            .then((live) => {
+              if (cancelled || kickedRef.current || !live || live.ended) return;
+
+              openRound(live.roundId, "/draw/[id]");
+            })
+            .catch(() => {});
+          return;
+        }
+
         void getRoomLiveTarget(id)
           .then((target) => {
             if (!cancelled && !kickedRef.current) openTarget(target);
@@ -183,7 +215,7 @@ export function useRoom() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [id, user?.id, kicked, playing, openTarget]);
+  }, [id, user?.id, kicked, playing, room?.game_type, openTarget, openRound]);
 
   const currentPlayer = players.find((player) => player.user_id === user?.id);
 
@@ -224,6 +256,12 @@ export function useRoom() {
         openRound(roundId);
       }
 
+      if (room.game_type === "draw_guess") {
+        const roundId = await startDrawRound(room.id);
+
+        openRound(roundId, "/draw/[id]");
+      }
+
       await loadRoom();
     } catch (err) {
       setError(errorText(err) || "تعذر بدء اللعبة");
@@ -238,6 +276,13 @@ export function useRoom() {
     try {
       setActionLoading(true);
       setError("");
+
+      if (room.game_type === "draw_guess") {
+        const roundId = await startDrawRound(room.id);
+
+        openRound(roundId, "/draw/[id]");
+        return;
+      }
 
       const roundId = await startNextBusRound(room.id);
 

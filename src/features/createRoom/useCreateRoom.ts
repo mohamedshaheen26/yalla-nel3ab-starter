@@ -14,8 +14,14 @@ import {
   setRoomRoundsPerMatch,
   setRoomRoundEndMode,
 } from "@/services/rooms";
+import { setRoomDrawRoundSeconds, setRoomDrawWinTarget } from "@/services/drawGuess";
 import type { RoomCategory } from "@/types/bus";
 import type { GameType, RoundEndMode } from "@/types/room";
+
+// The categories a drawing can come from. The other four the bus game plays with
+// are in the dictionary too, but a country or a job is not something a person
+// draws in ninety seconds, so a draw room starts without them.
+const DRAW_CATEGORY_IDS = ["animal", "plant", "food", "object"] as const;
 
 export function useCreateRoom() {
   const { t } = useLanguage();
@@ -94,14 +100,22 @@ export function useCreateRoom() {
       });
 
       try {
-        await setRoomRoundEndMode(result.roomId, endMode);
-        await setRoomRoundDuration(result.roomId, durationSeconds);
-        // A new room is a five-round match, like the design; the host can change
-        // it in the room before the game starts.
-        await setRoomRoundsPerMatch(result.roomId, 5);
-        // The custom list goes first: the category ids are checked against it.
-        await setRoomCustomCategories(result.roomId, customCategories);
-        await setRoomRoundCategories(result.roomId, categoryIds);
+        if (selected === "draw_guess") {
+          // A draw room starts as the design draws it: 80 points to win, 90
+          // seconds a drawing, and the four categories a person can draw.
+          await setRoomDrawWinTarget(result.roomId, 80);
+          await setRoomDrawRoundSeconds(result.roomId, 90);
+          await setRoomRoundCategories(result.roomId, [...DRAW_CATEGORY_IDS]);
+        } else {
+          await setRoomRoundEndMode(result.roomId, endMode);
+          await setRoomRoundDuration(result.roomId, durationSeconds);
+          // A new room is a five-round match, like the design; the host can change
+          // it in the room before the game starts.
+          await setRoomRoundsPerMatch(result.roomId, 5);
+          // The custom list goes first: the category ids are checked against it.
+          await setRoomCustomCategories(result.roomId, customCategories);
+          await setRoomRoundCategories(result.roomId, categoryIds);
+        }
       } catch (settingsError) {
         // The room exists either way; without the migrations it keeps the
         // defaults, which is what it played with before this screen existed.
