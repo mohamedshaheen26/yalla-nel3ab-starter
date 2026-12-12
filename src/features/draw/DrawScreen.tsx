@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { useLeaveGuard } from "@/lib/useLeaveGuard";
 import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { getDrawRoundContext } from "@/services/drawGuess";
+import { advanceDrawRound, getDrawRoundContext } from "@/services/drawGuess";
 import { leaveRoom } from "@/services/busComplete";
 import { spacing } from "@/theme";
 import { AppText } from "@/ui/AppText";
@@ -45,6 +45,7 @@ export function DrawScreen() {
 
   const [roomId, setRoomId] = useState<string | null>(null);
   const [hostId, setHostId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -55,6 +56,7 @@ export function DrawScreen() {
 
         setRoomId(context.roomId);
         setHostId(context.hostId);
+        setSessionId(context.sessionId);
       })
       .catch(() => {
         // The room only decides where the exit goes; the round still plays.
@@ -72,6 +74,44 @@ export function DrawScreen() {
   const canvas = useDrawCanvas({ roundId: id, isDrawer, canDraw });
 
   useRoomClosed(roomId, "draw");
+
+  // Nobody presses anything between drawings. The reveal sits for three seconds,
+  // then the next drawer is put in front of his two words and everyone else
+  // follows him; when the target was reached, the match goes to its results.
+  const advancedRef = useRef(false);
+
+  useEffect(() => {
+    if (state?.phase !== "ended" || advancedRef.current) return;
+
+    const matchOver = state.match_over;
+
+    const timer = setTimeout(() => {
+      advancedRef.current = true;
+
+      if (matchOver) {
+        if (sessionId) {
+          router.replace({ pathname: "/final-results/[id]", params: { id: sessionId } });
+        }
+        return;
+      }
+
+      if (!roomId) return;
+
+      void advanceDrawRound(roomId)
+        .then((nextRoundId) => {
+          if (nextRoundId) {
+            router.replace({ pathname: "/draw/[id]", params: { id: nextRoundId } });
+          }
+        })
+        .catch(() => {
+          // The match ended under us, or somebody else advanced first: the poll
+          // has the answer either way.
+          advancedRef.current = false;
+        });
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [state?.phase, state?.match_over, roomId, sessionId]);
 
   const { asking, busy: leaving, requestLeave, cancel, confirm } = useLeaveGuard({
     enabled: Boolean(roomId) && state?.phase !== "ended",

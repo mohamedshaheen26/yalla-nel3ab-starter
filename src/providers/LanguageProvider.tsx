@@ -195,6 +195,7 @@ const translations = {
     drawReconnecting: "بيتم الاتصال تاني، الرسم هيكمل لوحده",
     drawMatchWon: "مبروك {name}!",
     drawMatchOver: "الماتش خلص",
+    drawGoingToResults: "ثواني ونروح لشاشة النتائج",
     dark: "داكن",
     light: "فاتح",
 
@@ -572,6 +573,7 @@ const translations = {
     drawReconnecting: "Reconnecting, the drawing will catch up",
     drawMatchWon: "{name} wins!",
     drawMatchOver: "The match is over",
+    drawGoingToResults: "Heading to the results",
     dark: "Dark",
     light: "Light",
 

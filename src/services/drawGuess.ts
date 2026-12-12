@@ -201,7 +201,7 @@ export async function drawCategoriesAvailable(roomId: string): Promise<DrawCateg
 // for the closed-room watch, one to know whether this player may end the drawing.
 export async function getDrawRoundContext(
   roundId: string,
-): Promise<{ roomId: string; hostId: string }> {
+): Promise<{ roomId: string; hostId: string; sessionId: string }> {
   const { data: round, error: roundError } = await supabase
     .from("game_rounds")
     .select("session_id")
@@ -226,7 +226,22 @@ export async function getDrawRoundContext(
 
   if (roomError) throw roomError;
 
-  return { roomId: (room as { id: string }).id, hostId: (room as { host_id: string }).host_id };
+  return {
+    roomId: (room as { id: string }).id,
+    hostId: (room as { host_id: string }).host_id,
+    sessionId: (round as { session_id: string }).session_id,
+  };
+}
+
+// The next drawing, started without anybody pressing anything. Any player in the
+// room may ask, and asking twice returns the same round: whoever gets there first
+// creates it, everybody else is handed the round that already exists.
+export async function advanceDrawRound(roomId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("advance_draw_round", { p_room_id: roomId });
+
+  if (error) throw error;
+
+  return (data as string | null) ?? null;
 }
 
 // Where a player who is in a draw room belongs right now: the round being
