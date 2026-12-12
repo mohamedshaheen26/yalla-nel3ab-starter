@@ -66,6 +66,7 @@ export function DrawScreen() {
   }, [id]);
 
   const isDrawer = Boolean(state?.is_drawer);
+  const isHost = Boolean(hostId && user?.id && hostId === user.id);
   const canDraw = Boolean(state && state.phase === "drawing" && state.is_drawer);
 
   const canvas = useDrawCanvas({ roundId: id, isDrawer, canDraw });
@@ -139,11 +140,11 @@ export function DrawScreen() {
         tooManyPoints={canvas.tooManyPoints}
         canvasStatus={canvas.status}
         currentUserId={user?.id}
-        isHost={Boolean(hostId && user?.id && hostId === user.id)}
+        isHost={isHost}
         onPick={(index) => void pick(index)}
         onSwap={() => void swap()}
         onGuess={(text) => void guess(text)}
-        onFinish={() => void finish()}
+        onFinish={() => void finish(isHost ? "host_ended" : "drawer_ended")}
         onClear={canvas.clear}
         onErase={canvas.eraseLast}
         onBeginStroke={canvas.beginStroke}

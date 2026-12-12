@@ -191,6 +191,10 @@ const translations = {
     drawCategoriesCount: "{count} مفعّلة",
     drawNoWords: "التصنيفات اللي جنبها صفر مفيهاش كلمات في القاموس لحد دلوقتي، فمش هتنتج جولة",
     drawHostSettings: "إعدادات المضيف",
+    drawEndByHost: "إنهاء الرسم",
+    drawReconnecting: "بيتم الاتصال تاني، الرسم هيكمل لوحده",
+    drawMatchWon: "مبروك {name}!",
+    drawMatchOver: "الماتش خلص",
     dark: "داكن",
     light: "فاتح",
 
@@ -564,6 +568,10 @@ const translations = {
     drawCategoriesCount: "{count} active",
     drawNoWords: "A category showing zero has no words in the dictionary yet, so it cannot produce a round",
     drawHostSettings: "Host settings",
+    drawEndByHost: "End this drawing",
+    drawReconnecting: "Reconnecting, the drawing will catch up",
+    drawMatchWon: "{name} wins!",
+    drawMatchOver: "The match is over",
     dark: "Dark",
     light: "Light",
 
