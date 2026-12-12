@@ -25,6 +25,7 @@ export function JoinByLinkScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const started = useRef(false);
+  const [joinedRoom, setJoinedRoom] = useState<string | null>(null);
 
   const join = useCallback(async () => {
     const normalized = normalizeRoomCode(code ?? "");
@@ -45,7 +46,7 @@ export function JoinByLinkScreen() {
 
       const roomId = await joinRoom(normalized);
 
-      router.replace({ pathname: "/room/[id]", params: { id: roomId } });
+      setJoinedRoom(roomId);
     } catch (err) {
       setError(joinErrorMessage(err, t));
       setBusy(false);
@@ -60,6 +61,13 @@ export function JoinByLinkScreen() {
     started.current = true;
     void join();
   }, [join, loading]);
+
+  // Let the guest session propagate before switching to the authenticated lobby.
+  useEffect(() => {
+    if (!loading && user && joinedRoom) {
+      router.replace({ pathname: "/room/[id]", params: { id: joinedRoom } });
+    }
+  }, [joinedRoom, loading, user]);
 
   return (
     <Screen edges={["top", "bottom"]}>

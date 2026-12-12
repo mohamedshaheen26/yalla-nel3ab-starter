@@ -143,9 +143,21 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
     roundEnd.set(id, Math.max(started, ended));
   });
 
-  const playerList: FinalPlayer[] = (players ?? []).map((player) => ({
-    userId: player.user_id as string,
-    name: (player.display_name as string) || "لاعب",
+  // A drawing match's ledger still counts points earned by a player who left.
+  const roster = new Map((players ?? []).map((player) => [String(player.user_id), String(player.display_name ?? "")]));
+  if (room.game_type === "draw_guess") {
+    const departed = [...new Set(((answers ?? []) as AnswerRow[]).map(({ user_id }) => user_id))]
+      .filter((id) => !roster.has(id));
+    if (departed.length) {
+      for (const id of departed) roster.set(id, "");
+      const { data: profiles } = await supabase.from("profiles").select("id, display_name").in("id", departed);
+      for (const profile of profiles ?? []) roster.set(profile.id, profile.display_name ?? "");
+    }
+  }
+
+  const playerList: FinalPlayer[] = [...roster].map(([userId, name]) => ({
+    userId,
+    name: name || "لاعب",
     perRound: {},
     total: 0,
     correct: 0,
@@ -154,7 +166,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
         total +
         Math.max(
           0,
-          (finishedAt.get(`${roundId}:${player.user_id as string}`) ??
+          (finishedAt.get(`${roundId}:${userId}`) ??
             roundEnd.get(roundId) ??
             0) - (roundStart.get(roundId) ?? 0),
         ),

@@ -52,6 +52,7 @@ export function FinalResultsView({
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
+  const scoreRounds = gameType === "draw_guess" ? [] : rounds;
   const roundBadge =
     roundsPerMatch && roundsPerMatch > 0
       ? `${rounds.length}/${roundsPerMatch}`
@@ -83,7 +84,7 @@ export function FinalResultsView({
     name: withYouTag(player.name, player.userId === currentUserId, t("you")),
     avatarKey: player.avatarKey,
     score: player.total,
-    correct: player.correct,
+    correct: gameType === "draw_guess" ? undefined : player.correct,
   }));
 
   return (
@@ -97,7 +98,7 @@ export function FinalResultsView({
               title={t("finalResults")}
               subtitle={gameType ? t(gameNameKey(gameType)) : undefined}
               onBack={onBackToRoom}
-              actions={<Badge label={roundBadge} tone='muted' />}
+              actions={gameType === "draw_guess" ? undefined : <Badge label={roundBadge} tone='muted' />}
             />
         }
       >
@@ -135,7 +136,7 @@ export function FinalResultsView({
             }}
           >
             <AppText variant='titleMd'>
-              {t("totalOfRounds", {
+              {gameType === "draw_guess" ? t("drawFinalStandings") : t("totalOfRounds", {
                 count: rounds.length,
                 word: roundsWord(rounds.length, language),
               })}
@@ -156,7 +157,7 @@ export function FinalResultsView({
                 {t("player")}
               </AppText>
 
-              {rounds.map((round, index) => (
+              {scoreRounds.map((round, index) => (
                 <View key={round.id} style={{ minWidth: 26, paddingHorizontal: 4 }}>
                   <AppText variant='labelSm' tone='muted' align='center'>
                     {/* The round's place in the match, not its stored number:
@@ -219,7 +220,7 @@ export function FinalResultsView({
                     {withYouTag(player.name, player.userId === currentUserId, t("you"))}
                   </AppText>
 
-                  {rounds.map((round) => (
+                  {scoreRounds.map((round) => (
                     <View
                       key={round.id}
                       style={{

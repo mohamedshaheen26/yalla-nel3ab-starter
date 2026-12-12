@@ -24,6 +24,7 @@ type Payload = {
   n?: number;
   c?: string;
   w?: number;
+  through?: number;
   p?: number[];
 };
 
@@ -94,6 +95,8 @@ export function useDrawCanvas({
   const strokeRef = useRef<{ k: number; c: string; w: number; n: number } | null>(null);
   const nextStrokeRef = useRef(1);
   const endedRef = useRef<Set<number>>(new Set());
+  const removedRef = useRef<Set<number>>(new Set());
+  const clearedThroughRef = useRef(-1);
   const pointCountRef = useRef(0);
   const canDrawRef = useRef(canDraw);
 
@@ -111,13 +114,16 @@ export function useDrawCanvas({
     void channel.send({ type: "broadcast", event: "stroke", payload });
   }, []);
 
-  // One channel per round. A fresh topic per mount, like the app's openChannel,
-  // because adding a callback to a channel that is already subscribed throws.
+  // Every player subscribes to the same round topic for broadcasts.
   useEffect(() => {
     serverRef.current = [];
     liveRef.current = [];
     endedRef.current = new Set();
+    removedRef.current = new Set();
+    clearedThroughRef.current = -1;
     pointCountRef.current = 0;
+    setStatus("connecting");
+    nextStrokeRef.current = Date.now();
     setStrokes([]);
 
     const close = openChannel(`draw-${roundId}`, (channel) => {
@@ -129,13 +135,17 @@ export function useDrawCanvas({
 
           if (data.type === "clear") {
             liveRef.current = [];
+            serverRef.current = [];
+            clearedThroughRef.current = Math.max(clearedThroughRef.current, data.through ?? Date.now());
             pointCountRef.current = 0;
             publish();
             return;
           }
 
           if (data.type === "remove" && typeof data.k === "number") {
+            removedRef.current.add(data.k);
             liveRef.current = liveRef.current.filter((stroke) => stroke.k !== data.k);
+            serverRef.current = serverRef.current.filter((stroke) => stroke.k !== data.k);
             publish();
             return;
           }
@@ -149,7 +159,7 @@ export function useDrawCanvas({
 
           // A late chunk for a stroke that already ended, or a duplicate, is
           // dropped: the snapshot poll repairs anything genuinely missing.
-          if (endedRef.current.has(data.k)) return;
+          if (endedRef.current.has(data.k) || removedRef.current.has(data.k) || data.k <= clearedThroughRef.current) return;
 
           const index = liveRef.current.findIndex((stroke) => stroke.k === data.k);
 
@@ -166,11 +176,13 @@ export function useDrawCanvas({
           }
 
           publish();
-        })
-        .subscribe((next) => {
-          if (next === "SUBSCRIBED") setStatus("joined");
-          else if (next === "CHANNEL_ERROR" || next === "TIMED_OUT") setStatus("error");
         });
+    }, {
+      sharedTopic: true,
+      onStatus(next) {
+        if (next === "SUBSCRIBED") setStatus("joined");
+        else if (next === "CHANNEL_ERROR" || next === "TIMED_OUT") setStatus("error");
+      },
     });
 
     return () => {
@@ -189,8 +201,8 @@ export function useDrawCanvas({
         .then((ops) => {
           if (cancelled) return;
 
-          serverRef.current = asStrokes(ops);
-          pointCountRef.current = totalPoints(serverRef.current);
+          serverRef.current = asStrokes(ops).filter(({ k }) => k > clearedThroughRef.current && !removedRef.current.has(k));
+          pointCountRef.current = totalPoints(mergeStrokes(serverRef.current, liveRef.current));
           publish();
         })
         .catch(() => {
@@ -235,7 +247,7 @@ export function useDrawCanvas({
     if (!isDrawer) return;
 
     const push = () => {
-      const ops = liveRef.current;
+      const ops = mergeStrokes(serverRef.current, liveRef.current);
 
       if (ops.length === 0) return;
 
@@ -316,7 +328,8 @@ export function useDrawCanvas({
     pointCountRef.current = 0;
     setTooManyPoints(false);
     publish();
-    send({ type: "clear" });
+    clearedThroughRef.current = nextStrokeRef.current - 1;
+    send({ type: "clear", through: clearedThroughRef.current });
     void pushCanvas(roundId, []).catch(() => {});
   }, [publish, roundId, send]);
 
@@ -326,16 +339,19 @@ export function useDrawCanvas({
   const eraseLast = useCallback(() => {
     if (!canDrawRef.current) return;
 
-    const removed = liveRef.current[liveRef.current.length - 1];
+    const strokes = mergeStrokes(serverRef.current, liveRef.current);
+    const removed = strokes[strokes.length - 1];
 
     if (!removed) return;
 
-    liveRef.current = liveRef.current.slice(0, -1);
+    removedRef.current.add(removed.k);
+    liveRef.current = liveRef.current.filter((stroke) => stroke.k !== removed.k);
     serverRef.current = serverRef.current.filter((stroke) => stroke.k !== removed.k);
-    pointCountRef.current = totalPoints(liveRef.current);
+    const remaining = mergeStrokes(serverRef.current, liveRef.current);
+    pointCountRef.current = totalPoints(remaining);
     publish();
     send({ type: "remove", k: removed.k });
-    void pushCanvas(roundId, liveRef.current).catch(() => {});
+    void pushCanvas(roundId, remaining).catch(() => {});
   }, [publish, roundId, send]);
 
   return useMemo(
