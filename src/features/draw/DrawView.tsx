@@ -334,7 +334,7 @@ function TopBar({
         ...row,
         justifyContent: "center",
         gap: 8,
-        paddingHorizontal: isDesktop ? 14 : 8,
+        width: 38,
         height: 38,
         borderWidth: 1,
         borderColor: colors.outlineVariant,
@@ -342,7 +342,6 @@ function TopBar({
       }}
     >
       <Icon name="logout" size={16} />
-      {isDesktop && <AppText variant="labelLg">{t("exit")}</AppText>}
     </Pressable>
   );
   const theme = (
@@ -887,7 +886,7 @@ function GuessesCard(props: DrawViewProps & { desktop: boolean }) {
           })}
         </View>
       )}
-      {state.phase === "drawing" && (
+      {state.phase === "drawing" && !state.is_drawer && (
         <View
           style={
             desktop
@@ -954,7 +953,7 @@ function GuessBox(props: DrawViewProps) {
   const submit = () => {
     const value = text.trim();
 
-    if (!value || state.is_drawer) return;
+    if (!value) return;
 
     setText("");
     onGuess(value);
@@ -966,7 +965,6 @@ function GuessBox(props: DrawViewProps) {
         style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}
       >
         <TextInput
-          editable={!state.is_drawer}
           value={text}
           onChangeText={setText}
           onSubmitEditing={submit}
@@ -991,8 +989,6 @@ function GuessBox(props: DrawViewProps) {
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: state.is_drawer }}
-          disabled={state.is_drawer}
           onPress={submit}
           style={{
             paddingHorizontal: 14,
