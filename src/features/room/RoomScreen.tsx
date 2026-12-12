@@ -28,6 +28,9 @@ import type { RoundEndMode } from "@/types/room";
 import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
 
 import { RoomView } from "./RoomView";
+import { drawCategoriesAvailable, setRoomDrawRoundSeconds, setRoomDrawWinTarget } from "@/services/drawGuess";
+import type { DrawCategoryOption } from "@/services/drawGuess";
+
 import { useRoom } from "./useRoom";
 
 const noop = () => {};
@@ -74,6 +77,11 @@ export function RoomScreen() {
     normalizeCategoryIds(null),
   );
   const [customCategories, setCustomCategories] = useState<RoomCategory[]>([]);
+  // ارسم وخمن: the points that end a match and the length of one drawing, both
+  // read from the room and written back through their own setters.
+  const [drawWinTarget, setDrawWinTarget] = useState(80);
+  const [drawSeconds, setDrawSeconds] = useState(90);
+  const [drawCategoryOptions, setDrawCategoryOptions] = useState<DrawCategoryOption[]>([]);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsError, setSettingsError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -91,7 +99,75 @@ export function RoomScreen() {
     setRoundsPerMatch(room.rounds_per_match && room.rounds_per_match > 0 ? room.rounds_per_match : 5);
     setCategoryIds(normalizeCategoryIds(room.round_categories));
     setCustomCategories(normalizeCustomCategories(room.custom_categories));
+    setDrawWinTarget(room.draw_win_target ?? 80);
+    setDrawSeconds(room.draw_round_seconds ?? 90);
   }, [room]);
+
+  // How many words each of the room's categories can actually draw from. A
+  // category with none cannot produce a round, so the picker disables it.
+  useEffect(() => {
+    if (room?.game_type !== "draw_guess") return;
+
+    let active = true;
+
+    void drawCategoriesAvailable(room.id)
+      .then((options) => {
+        if (active) setDrawCategoryOptions(options);
+      })
+      .catch(() => {
+        // The counts are a hint on the chips; the picker still works without them.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [room?.id, room?.game_type]);
+
+  const changeDrawWinTarget = useCallback(
+    async (points: number) => {
+      if (!room || settingsSaving) return;
+
+      const previous = drawWinTarget;
+
+      setDrawWinTarget(points);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomDrawWinTarget(room.id, points);
+      } catch (err) {
+        setDrawWinTarget(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the win target:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, drawWinTarget, settingsSaving, t],
+  );
+
+  const changeDrawSeconds = useCallback(
+    async (seconds: number) => {
+      if (!room || settingsSaving) return;
+
+      const previous = drawSeconds;
+
+      setDrawSeconds(seconds);
+      setSettingsSaving(true);
+      setSettingsError("");
+
+      try {
+        await setRoomDrawRoundSeconds(room.id, seconds);
+      } catch (err) {
+        setDrawSeconds(previous);
+        setSettingsError(t("tryAgain"));
+        console.warn("Could not save the drawing time:", err);
+      } finally {
+        setSettingsSaving(false);
+      }
+    },
+    [room, drawSeconds, settingsSaving, t],
+  );
 
   const changeEndMode = useCallback(
     async (mode: RoundEndMode) => {
@@ -388,11 +464,16 @@ export function RoomScreen() {
         customCategories={customCategories}
         gameLanguage={gameLanguage}
         settingsSaving={false}
+        drawWinTarget={drawWinTarget}
+        drawSeconds={drawSeconds}
+        drawCategoryOptions={drawCategoryOptions}
         linkCopied={false}
         onChangeLanguage={noop}
         onChangeEndMode={noop}
         onChangeDuration={noop}
         onChangeRounds={noop}
+        onChangeDrawWinTarget={noop}
+        onChangeDrawSeconds={noop}
         onToggleCategory={noop}
         onAddCustomCategory={noop}
         onRemoveCustomCategory={noop}
@@ -431,12 +512,17 @@ export function RoomScreen() {
       customCategories={customCategories}
       gameLanguage={gameLanguage}
       settingsSaving={settingsSaving}
+      drawWinTarget={drawWinTarget}
+      drawSeconds={drawSeconds}
+      drawCategoryOptions={drawCategoryOptions}
       linkCopied={linkCopied}
       linkCopyFailed={linkCopyFailed}
       onChangeLanguage={changeLanguage}
       onChangeEndMode={changeEndMode}
       onChangeDuration={changeDuration}
       onChangeRounds={changeRounds}
+      onChangeDrawWinTarget={changeDrawWinTarget}
+      onChangeDrawSeconds={changeDrawSeconds}
       onToggleCategory={toggleCategory}
       onAddCustomCategory={addCustomCategory}
       onRemoveCustomCategory={removeCustomCategory}

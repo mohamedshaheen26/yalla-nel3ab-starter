@@ -24,6 +24,8 @@ import { Screen, Section } from "@/ui/Screen";
 import { ScreenHeader } from "@/ui/ScreenHeader";
 import { Segmented } from "@/ui/Segmented";
 import { AddCategoryRow, CustomCategoryChip } from "@/ui/CustomCategory";
+import type { DrawCategoryOption } from "@/services/drawGuess";
+import { DrawSettings, DrawSettingsView } from "./DrawSettings";
 import type { RoomCategory } from "@/types/bus";
 import type { Room, RoomPlayer, RoundEndMode } from "@/types/room";
 
@@ -44,6 +46,11 @@ export type RoomViewProps = {
   customCategories: RoomCategory[];
   gameLanguage: BusLanguage;
   settingsSaving: boolean;
+  // ارسم وخمن only: the points that end a match, the length of a drawing, and
+  // how many words the dictionary has per category.
+  drawWinTarget: number;
+  drawSeconds: number;
+  drawCategoryOptions: DrawCategoryOption[];
   linkCopied: boolean;
   // True when the phone refused the copy, so the card says so instead of lying.
   linkCopyFailed: boolean;
@@ -51,6 +58,8 @@ export type RoomViewProps = {
   onChangeEndMode: (mode: RoundEndMode) => void;
   onChangeDuration: (seconds: number) => void;
   onChangeRounds: (rounds: number) => void;
+  onChangeDrawWinTarget: (points: number) => void;
+  onChangeDrawSeconds: (seconds: number) => void;
   onToggleCategory: (id: string) => void;
   onAddCustomCategory: (label: string) => void;
   onRemoveCustomCategory: (id: string) => void;
@@ -85,12 +94,17 @@ export function RoomView({
   customCategories,
   gameLanguage,
   settingsSaving,
+  drawWinTarget,
+  drawSeconds,
+  drawCategoryOptions,
   linkCopied,
   linkCopyFailed,
   onChangeLanguage,
   onChangeEndMode,
   onChangeDuration,
   onChangeRounds,
+  onChangeDrawWinTarget,
+  onChangeDrawSeconds,
   onToggleCategory,
   onAddCustomCategory,
   onRemoveCustomCategory,
@@ -171,9 +185,33 @@ export function RoomView({
     </View>
   );
 
+  // A draw room sets two rules of its own and no end mode at all.
+  const isDrawRoom = room?.game_type === "draw_guess";
+
   const setup = (
     <View style={{ gap: spacing.lg }}>
-      {isHost && !playing ? (
+      {isDrawRoom ? (
+        isHost && !playing ? (
+          <DrawSettings
+            winTarget={drawWinTarget}
+            drawSeconds={drawSeconds}
+            categoryIds={categoryIds}
+            options={drawCategoryOptions}
+            language={gameLanguage}
+            saving={settingsSaving}
+            onChangeWinTarget={onChangeDrawWinTarget}
+            onChangeDrawSeconds={onChangeDrawSeconds}
+            onToggleCategory={onToggleCategory}
+          />
+        ) : (
+          <DrawSettingsView
+            winTarget={drawWinTarget}
+            drawSeconds={drawSeconds}
+            categoryIds={categoryIds}
+            language={gameLanguage}
+          />
+        )
+      ) : isHost && !playing ? (
         <HostSettings
           endMode={endMode}
           durationSeconds={durationSeconds}
