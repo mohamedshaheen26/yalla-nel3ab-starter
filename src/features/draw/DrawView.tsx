@@ -10,9 +10,11 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { defaultAvatarKey } from "@/lib/avatar";
+import { Avatar } from "@/ui/Avatar";
 import { drawCategoryLabel } from "@/constants/drawCategories";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { radius, spacing } from "@/theme";
+import { fonts, radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
@@ -35,18 +37,14 @@ export type DrawViewProps = {
   error?: string;
   tooManyPoints: boolean;
   canvasStatus: "connecting" | "joined" | "error";
-  currentUserId?: string;
-  isHost: boolean;
+  avatarKeys?: ReadonlyMap<string, string>;
   onPick: (index: number) => void;
   onSwap: () => void;
   onGuess: (text: string) => void;
-  onFinish: () => void;
   onClear: () => void;
-  onErase: () => void;
   onBeginStroke: (x: number, y: number, color: string, width: number) => void;
   onExtendStroke: (x: number, y: number) => void;
   onEndStroke: () => void;
-  onBackToRoom: () => void;
   onRequestLeave: () => void;
 };
 
@@ -56,13 +54,21 @@ const clock = (seconds: number) =>
 // The design draws on white paper in both themes, so the pen starts dark and the
 // paper never follows the palette.
 const PAPER = "#FFFFFF";
-const PEN_COLORS = ["#1E1B1D", "#FFB2B9", "#7A0026", "#006A63", "#2563EB", "#D97706", "#DC2626", "#16A34A"];
+const PEN_COLORS = [
+  "#171A21",
+  "#7A0026",
+  "#006A63",
+  "#2563EB",
+  "#D97706",
+  "#DC2626",
+  "#16A34A",
+];
 
 const SCRIM = "rgba(6,7,10,0.72)";
 // The export blurs the board behind the sheet. Only the browser can do it, and a
 // phone without the blur still reads the scrim as "the round is waiting".
-const BLUR = Platform.OS === "web" ? ({ backdropFilter: "blur(10px)" } as object) : null;
-
+const BLUR =
+  Platform.OS === "web" ? ({ backdropFilter: "blur(10px)" } as object) : null;
 
 // The export tints a surface with the brand colour instead of filling it solid:
 // a drawing player's row, a correct guess, the word chip. A hex plus an alpha is
@@ -77,8 +83,8 @@ function withAlpha(hex: string, alpha: number) {
 }
 
 export function DrawView(props: DrawViewProps) {
-  const { state, remaining, pickSecondsLeft, busy } = props;
-  const { t, language } = useLanguage();
+  const { state, remaining, pickSecondsLeft } = props;
+  const { t } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
   const [pen, setPen] = useState(PEN_COLORS[0]);
@@ -90,62 +96,62 @@ export function DrawView(props: DrawViewProps) {
   const canvas = (
     <CanvasCard {...props} pen={pen} canDraw={canDraw} onPen={setPen} />
   );
-  const players = isDesktop ? (
-    <PlayersList state={state} currentUserId={props.currentUserId} />
-  ) : (
-    <PlayersGrid state={state} currentUserId={props.currentUserId} />
+  const players = (
+    <Players state={state} avatarKeys={props.avatarKeys} desktop={isDesktop} />
   );
-  const guesses = <GuessesCard state={state} />;
-  const bottom = ended ? (
+  const result = ended ? (
     state.match_over ? (
       <MatchResult state={state} />
     ) : (
       <RoundResult state={state} />
     )
-  ) : !state.is_drawer ? (
-    <GuessBox {...props} />
   ) : null;
+  const guesses = <GuessesCard {...props} desktop={isDesktop} />;
 
   return (
     <Screen
-      scroll={isDesktop}
+      scroll
+      keyboardAvoiding
       edges={["top"]}
-      contentStyle={{ maxWidth: 1360, width: "100%" }}
-    >
-      <View style={{ flex: 1, padding: isDesktop ? spacing.lg : spacing.md, gap: spacing.sm }}>
+      contentStyle={{ maxWidth: 1280, width: "100%" }}
+      pinnedTop={
         <TopBar
           state={state}
           isDesktop={isDesktop}
           clock={clock(choosing ? pickSecondsLeft : remaining)}
           onLeave={props.onRequestLeave}
         />
-
+      }
+    >
+      <View style={{ flex: 1, padding: isDesktop ? 24 : 16, gap: 16 }}>
         {props.canvasStatus !== "joined" ? (
-          <AppText variant='labelMd' tone='muted'>
+          <AppText variant="labelMd" tone="muted">
             {t("drawReconnecting")}
           </AppText>
         ) : null}
         {props.tooManyPoints ? (
-          <AppText variant='labelMd' tone='muted'>
+          <AppText variant="labelMd" tone="muted">
             {t("drawCanvasFull")}
           </AppText>
         ) : null}
 
         {isDesktop ? (
-          <View style={{ flexDirection: "row", gap: spacing.md, flex: 1, alignItems: "flex-start" }}>
-            <View style={{ flex: 1 }}>{canvas}</View>
-            <View style={{ width: 370, gap: spacing.md }}>
+          <View
+            style={{ flexDirection: "row", gap: 24, alignItems: "flex-start" }}
+          >
+            <View style={{ flex: 8, minWidth: 0 }}>{canvas}</View>
+            <View style={{ flex: 3.88, minWidth: 0, gap: 20 }}>
               {players}
               {guesses}
-              {bottom}
+              {result}
             </View>
           </View>
         ) : (
-          <View style={{ gap: spacing.sm, flex: 1 }}>
+          <View style={{ gap: 16 }}>
             {canvas}
             {players}
             {guesses}
-            {bottom}
+            {result}
           </View>
         )}
 
@@ -155,7 +161,7 @@ export function DrawView(props: DrawViewProps) {
       <Modal
         transparent
         visible={choosing}
-        animationType='fade'
+        animationType="fade"
         onRequestClose={() => {
           // Back does not close the pick: the round is waiting on it.
         }}
@@ -186,7 +192,6 @@ export function DrawView(props: DrawViewProps) {
   );
 }
 
-// The bar across the top of the board: the clock, the word, the race, the way out.
 function TopBar({
   state,
   isDesktop,
@@ -198,148 +203,207 @@ function TopBar({
   clock: string;
   onLeave: () => void;
 }) {
-  const { t, language } = useLanguage();
-  const { colors } = useTheme();
-
-  const dashes = "• ".repeat(state.letter_count ?? 0).trim();
-
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-      <IconButton icon='logout' onPress={onLeave} />
-      {isDesktop ? (
-        <AppText variant='titleMd' numberOfLines={1}>
-          {t("drawGuess")}
-        </AppText>
-      ) : null}
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.xs,
-          paddingHorizontal: spacing.sm + 2,
-          paddingVertical: 6,
-          borderRadius: radius.full,
-          backgroundColor: colors.secondaryContainer,
-          flexShrink: 1,
-        }}
+  const { t } = useLanguage();
+  const { colors, isDark, toggleScheme } = useTheme();
+  const word =
+    state.is_drawer && state.word
+      ? state.word
+      : "•".repeat(state.letter_count ?? 0);
+  const row = { flexDirection: "row" as const, alignItems: "center" as const };
+  const timer = (
+    <View
+      style={{
+        ...row,
+        gap: isDesktop ? 8 : 4,
+        paddingHorizontal: isDesktop ? 16 : 8,
+        paddingVertical: isDesktop ? 8 : 5,
+        borderRadius: radius.full,
+        backgroundColor: colors.warningContainer,
+        borderWidth: 1,
+        borderColor: withAlpha(colors.warning, 0.4),
+      }}
+    >
+      <Icon
+        name="timer"
+        size={isDesktop ? 16 : 14}
+        color={colors.onWarningContainer}
+      />
+      <AppText
+        variant={isDesktop ? "monoLg" : "monoMd"}
+        style={{ color: colors.onWarningContainer, writingDirection: "ltr" }}
       >
-        <Icon name='emoji-events' size={14} color={colors.onSecondaryContainer} />
-        <AppText variant='labelMd' style={{ color: colors.onSecondaryContainer }}>
-          {`${t("drawTarget")} ${state.win_target}`}
-        </AppText>
-        {isDesktop ? (
-          <AppText variant='labelMd' style={{ color: colors.onSecondaryContainer, opacity: 0.75 }}>
-            {`(${state.leader_points}/${state.win_target})`}
-          </AppText>
-        ) : null}
-      </View>
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          paddingHorizontal: spacing.sm + 2,
-          paddingVertical: 6,
-          borderRadius: radius.full,
-          backgroundColor: withAlpha(colors.primaryContainer, 0.35),
-          flexShrink: 1,
-        }}
-      >
-        {isDesktop ? (
-          <AppText variant='labelMd' style={{ color: colors.accentText, opacity: 0.85 }}>
-            {t("drawWordIs")}
-          </AppText>
-        ) : null}
-        <AppText variant='titleMd' style={{ color: colors.accentText }}>
-          {state.is_drawer && state.word ? state.word : dashes}
-        </AppText>
-        <AppText variant='labelMd' style={{ color: colors.accentText, opacity: 0.85 }}>
-          {isDesktop
-            ? t("drawLetters", { count: state.letter_count ?? 0 })
-            : `(${state.letter_count ?? 0})`}
-        </AppText>
-      </View>
-
-      <View style={{ flex: 1 }} />
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.xs,
-          paddingHorizontal: spacing.sm + 2,
-          paddingVertical: 6,
-          borderRadius: radius.full,
-          backgroundColor: colors.warningContainer,
-        }}
-      >
-        <AppText variant='titleMd' style={{ color: colors.onWarningContainer }}>
-          {time}
-        </AppText>
-        <Icon name='schedule' size={14} color={colors.onWarningContainer} />
-      </View>
+        {time}
+      </AppText>
     </View>
   );
-}
-
-function IconButton({
-  icon,
-  onPress,
-  disabled,
-}: {
-  icon: IconName;
-  onPress?: () => void;
-  disabled?: boolean;
-}) {
-  const { colors } = useTheme();
-
-  return (
-    <Pressable
-      accessibilityRole='button'
-      onPress={disabled ? undefined : onPress}
-      disabled={disabled}
+  const target = (
+    <View
       style={{
-        width: 36,
-        height: 36,
+        ...row,
+        flexShrink: 1,
+        gap: isDesktop ? 8 : 3,
+        paddingHorizontal: isDesktop ? 12 : 6,
+        paddingVertical: isDesktop ? 6 : 4,
         borderRadius: radius.full,
-        alignItems: "center",
+        backgroundColor: withAlpha(
+          colors.secondaryContainer,
+          isDark ? 0.5 : 0.6,
+        ),
+      }}
+    >
+      <Icon
+        name="emoji-events"
+        size={isDesktop ? 16 : 13}
+        color={colors.onSecondaryContainer}
+      />
+      <AppText
+        variant={isDesktop ? "labelMd" : "labelSm"}
+        numberOfLines={1}
+        style={{ flexShrink: 1, color: colors.onSecondaryContainer }}
+      >
+        {isDesktop
+          ? t("drawRaceTarget", { target: state.win_target })
+          : `${t("drawTarget")} ${state.win_target}`}
+      </AppText>
+      {isDesktop && (
+        <AppText
+          variant="monoMd"
+          style={{
+            writingDirection: "ltr",
+            color: colors.onSecondaryContainer,
+            opacity: 0.85,
+          }}
+        >{`(${state.leader_points}/${state.win_target})`}</AppText>
+      )}
+    </View>
+  );
+  const wordPill = (
+    <View
+      style={{
+        ...row,
+        flexShrink: 1,
+        gap: isDesktop ? 10 : 4,
+        paddingHorizontal: isDesktop ? 20 : 7,
+        paddingVertical: isDesktop ? 8 : 4,
+        borderRadius: radius.full,
+        backgroundColor: withAlpha(colors.primaryContainer, isDark ? 0.3 : 0.2),
+        borderWidth: 1,
+        borderColor: withAlpha(colors.accentText, 0.3),
+      }}
+    >
+      {isDesktop && (
+        <AppText variant="labelMd" tone="muted">
+          {t("drawWordIs")}
+        </AppText>
+      )}
+      <AppText
+        variant={isDesktop ? "titleLg" : "titleMd"}
+        tone="accent"
+        numberOfLines={1}
+        style={{ flexShrink: 1 }}
+      >
+        {word || "…"}
+      </AppText>
+      {state.letter_count != null && (
+        <AppText
+          variant={isDesktop ? "monoMd" : "labelSm"}
+          tone="muted"
+          style={
+            isDesktop
+              ? {
+                  paddingHorizontal: 8,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.containerLowest,
+                }
+              : undefined
+          }
+        >
+          {isDesktop
+            ? t("drawLetters", { count: state.letter_count })
+            : `(${state.letter_count})`}
+        </AppText>
+      )}
+    </View>
+  );
+  const exit = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("exit")}
+      onPress={onLeave}
+      style={{
+        ...row,
         justifyContent: "center",
+        gap: 8,
+        width: 38,
+        height: 38,
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
+        borderRadius: radius.md,
+      }}
+    >
+      <Icon name="logout" size={16} />
+    </Pressable>
+  );
+  const theme = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("theme")}
+      onPress={toggleScheme}
+      style={{
+        width: isDesktop ? 36 : 28,
+        height: isDesktop ? 36 : 28,
+        justifyContent: "center",
+        alignItems: "center",
+        borderRadius: radius.full,
         backgroundColor: colors.containerLow,
         borderWidth: 1,
         borderColor: colors.outlineVariant,
-        opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Icon name={icon} size={18} tone='muted' />
+      <Icon
+        name={isDark ? "light-mode" : "dark-mode"}
+        size={isDesktop ? 16 : 13}
+      />
     </Pressable>
   );
-}
-
-function Avatar({ name, size = 28, tone }: { name: string; size?: number; tone?: "primary" | "success" }) {
-  const { colors } = useTheme();
-  const background =
-    tone === "primary"
-      ? withAlpha(colors.primaryContainer, 0.55)
-      : tone === "success"
-        ? withAlpha(colors.secondaryContainer, 0.5)
-        : colors.container;
-
   return (
     <View
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: background,
-        alignItems: "center",
-        justifyContent: "center",
+        backgroundColor: colors.containerLowest,
+        borderBottomWidth: 1,
+        borderColor: colors.outlineVariant,
       }}
     >
-      <AppText variant='labelMd' style={{ color: colors.onSurface, fontSize: size * 0.42 }}>
-        {name.trim().charAt(0)}
-      </AppText>
+      <View
+        style={{
+          ...row,
+          width: "100%",
+          maxWidth: 1280,
+          alignSelf: "center",
+          justifyContent: "space-between",
+          gap: isDesktop ? 16 : 5,
+          paddingHorizontal: isDesktop ? 24 : 16,
+          paddingVertical: isDesktop ? 14 : 12,
+        }}
+      >
+        {isDesktop ? (
+          <View style={{ ...row, gap: 12 }}>
+            {exit}
+            <AppText variant="titleLg">{t("drawGuess")}</AppText>
+            {target}
+          </View>
+        ) : (
+          <>
+            {exit}
+            {target}
+          </>
+        )}
+        {wordPill}
+        <View style={{ ...row, gap: isDesktop ? 12 : 4 }}>
+          {theme}
+          {timer}
+        </View>
+      </View>
     </View>
   );
 }
@@ -354,9 +418,6 @@ function CanvasCard({
   onExtendStroke,
   onEndStroke,
   onClear,
-  onErase,
-  onFinish,
-  busy,
 }: DrawViewProps & {
   pen: string;
   canDraw: boolean;
@@ -366,6 +427,8 @@ function CanvasCard({
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
   const [size, setSize] = useState({ width: 0, height: 0 });
+  const [penWidth, setPenWidth] = useState(6);
+  const [erasing, setErasing] = useState(false);
 
   const toGrid = (x: number, y: number) => {
     if (size.width <= 0 || size.height <= 0) return null;
@@ -382,12 +445,24 @@ function CanvasCard({
         onStartShouldSetPanResponder: () => canDraw,
         onMoveShouldSetPanResponder: () => canDraw,
         onPanResponderGrant: (event) => {
-          const point = toGrid(event.nativeEvent.locationX, event.nativeEvent.locationY);
+          const point = toGrid(
+            event.nativeEvent.locationX,
+            event.nativeEvent.locationY,
+          );
 
-          if (point) onBeginStroke(point[0], point[1], pen, 4);
+          if (point)
+            onBeginStroke(
+              point[0],
+              point[1],
+              erasing ? PAPER : pen,
+              erasing ? 18 : isDesktop ? penWidth : 4,
+            );
         },
         onPanResponderMove: (event) => {
-          const point = toGrid(event.nativeEvent.locationX, event.nativeEvent.locationY);
+          const point = toGrid(
+            event.nativeEvent.locationX,
+            event.nativeEvent.locationY,
+          );
 
           if (point) onExtendStroke(point[0], point[1]);
         },
@@ -395,7 +470,18 @@ function CanvasCard({
         onPanResponderTerminate: () => onEndStroke(),
       }),
     // toGrid reads size, which is state, so both are dependencies.
-    [canDraw, size.width, size.height, onBeginStroke, onExtendStroke, onEndStroke, pen],
+    [
+      canDraw,
+      size.width,
+      size.height,
+      onBeginStroke,
+      onExtendStroke,
+      onEndStroke,
+      pen,
+      penWidth,
+      isDesktop,
+      erasing,
+    ],
   );
 
   const pathFor = (stroke: Stroke) => {
@@ -417,92 +503,156 @@ function CanvasCard({
   };
 
   return (
-    <Card padded={false} style={{ overflow: "hidden" }}>
+    <Card
+      padded={false}
+      style={{
+        padding: isDesktop ? 16 : 12,
+        gap: isDesktop ? 16 : 12,
+        borderRadius: 28,
+        shadowOpacity: 0.04,
+      }}
+    >
       <View
         onLayout={onLayout}
         {...pan.panHandlers}
         style={{
-          height: isDesktop ? 440 : 232,
+          aspectRatio: isDesktop ? 760 / 460 : 520 / 340,
+          width: "100%",
           backgroundColor: PAPER,
-          margin: 8,
           borderWidth: 1,
           borderColor: colors.outlineVariant,
-          borderRadius: radius.md,
+          borderRadius: 20,
           overflow: "hidden",
         }}
       >
         {size.width > 0 ? (
-          <Svg width={size.width} height={size.height} pointerEvents='none'>
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            preserveAspectRatio="none"
+            pointerEvents="none"
+            style={{ position: "absolute", top: 0, left: 0 }}
+          >
             {strokes.map((stroke) => (
               <Path
                 key={stroke.k}
                 d={pathFor(stroke)}
                 stroke={stroke.c}
                 strokeWidth={stroke.w}
-                fill='none'
-                strokeLinecap='round'
-                strokeLinejoin='round'
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
             ))}
           </Svg>
         ) : null}
       </View>
 
-      {state.is_drawer ? (
+      {state.is_drawer && state.phase === "drawing" && (
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: spacing.sm,
-            paddingHorizontal: spacing.sm,
-            paddingBottom: spacing.sm,
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+            paddingTop: isDesktop ? 4 : 0,
           }}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            {PEN_COLORS.map((color) => (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {(isDesktop ? PEN_COLORS : PEN_COLORS.slice(0, 5)).map((color) => (
               <Pressable
                 key={color}
-                accessibilityRole='button'
-                onPress={() => onPen(color)}
+                accessibilityRole="button"
+                accessibilityLabel={color}
+                accessibilityState={{ selected: !erasing && pen === color }}
+                onPress={() => {
+                  onPen(color);
+                  setErasing(false);
+                }}
                 style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
+                  width: isDesktop ? 32 : 28,
+                  height: isDesktop ? 32 : 28,
+                  borderRadius: radius.full,
                   backgroundColor: color,
-                  borderWidth: pen === color ? 2 : 1,
-                  borderColor: pen === color ? colors.onSurface : colors.outlineVariant,
+                  borderWidth: !erasing && pen === color ? 2 : 1,
+                  borderColor:
+                    !erasing && pen === color
+                      ? colors.accentText
+                      : colors.outlineVariant,
                 }}
               />
             ))}
           </View>
-
-          <View style={{ flex: 1 }} />
-
-          <ToolButton compact={!isDesktop} icon='delete-sweep' label={t("drawClear")} onPress={onClear} />
-          <ToolButton compact={!isDesktop} icon='auto-fix-high' label={t("drawEraser")} onPress={onErase} />
-
-          {isDesktop ? (
-            <Button label={t("drawFinish")} onPress={onFinish} loading={busy} />
-          ) : (
-            <Pressable
-              accessibilityRole='button'
-              onPress={onFinish}
-              disabled={busy}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: radius.full,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors.primary,
-                opacity: busy ? 0.5 : 1,
-              }}
-            >
-              <Icon name='check' size={18} tone='onPrimary' />
-            </Pressable>
-          )}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: isDesktop ? 8 : 6,
+            }}
+          >
+            {isDesktop && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                  padding: 4,
+                  borderRadius: 20,
+                  backgroundColor: colors.containerLow,
+                  borderWidth: 1,
+                  borderColor: colors.outlineVariant,
+                }}
+              >
+                {[3, 6, 12].map((width, index) => (
+                  <Pressable
+                    key={width}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("drawBrushSize", { width })}
+                    accessibilityState={{ selected: penWidth === width }}
+                    onPress={() => setPenWidth(width)}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 12,
+                      justifyContent: "center",
+                      alignItems: "center",
+                      backgroundColor:
+                        penWidth === width ? colors.primary : "transparent",
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: [6, 10, 16][index],
+                        height: [6, 10, 16][index],
+                        borderRadius: radius.full,
+                        backgroundColor:
+                          penWidth === width
+                            ? colors.onPrimary
+                            : colors.onSurface,
+                      }}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            <ToolButton
+              compact={!isDesktop}
+              icon="auto-fix-high"
+              label={t("drawEraser")}
+              selected={erasing}
+              onPress={() => setErasing((current) => !current)}
+            />
+            <ToolButton
+              compact={!isDesktop}
+              icon="delete-sweep"
+              label={t("drawClear")}
+              onPress={onClear}
+            />
+          </View>
         </View>
-      ) : null}
+      )}
     </Card>
   );
 }
@@ -512,33 +662,37 @@ function ToolButton({
   label,
   onPress,
   compact,
+  selected,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   compact?: boolean;
+  selected?: boolean;
 }) {
   const { colors } = useTheme();
 
   return (
     <Pressable
-      accessibilityRole='button'
+      accessibilityRole="button"
       onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
       style={{
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.xs,
         paddingHorizontal: compact ? 8 : spacing.sm,
         paddingVertical: compact ? 7 : 6,
-        borderRadius: radius.full,
-        backgroundColor: colors.containerLow,
+        borderRadius: radius.md,
+        backgroundColor: selected ? colors.container : colors.containerLow,
         borderWidth: 1,
         borderColor: colors.outlineVariant,
       }}
     >
-      <Icon name={icon} size={compact ? 17 : 15} tone='muted' />
+      <Icon name={icon} size={compact ? 17 : 15} tone="muted" />
       {compact ? null : (
-        <AppText variant='labelMd' tone='muted'>
+        <AppText variant="labelMd" tone="muted">
           {label}
         </AppText>
       )}
@@ -548,186 +702,212 @@ function ToolButton({
 
 function scoreTone(state: DrawRoundState, userId: string) {
   if (userId === state.drawer.user_id) return "primary" as const;
-  if (state.guesses.some((guess) => guess.user_id === userId && guess.result === "correct")) {
+  if (
+    state.guesses.some(
+      (guess) => guess.user_id === userId && guess.result === "correct",
+    )
+  ) {
     return "success" as const;
   }
 
   return undefined;
 }
 
-// The phone keeps the table as four tiles: the design's grid, not a list.
-function PlayersGrid({ state, currentUserId }: { state: DrawRoundState; currentUserId?: string }) {
+function Players({
+  state,
+  avatarKeys,
+  desktop,
+}: Pick<DrawViewProps, "state" | "avatarKeys"> & { desktop: boolean }) {
   const { t } = useLanguage();
-  const { colors } = useTheme();
-
-  return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-      {state.standings.map((player) => {
-        const tone = scoreTone(state, player.user_id);
-        const mine = player.user_id === currentUserId;
-
-        return (
-          <View
-            key={player.user_id}
-            style={{
-              flexBasis: "47%",
-              flexGrow: 1,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              paddingHorizontal: spacing.sm + 2,
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              backgroundColor:
-                tone === "primary"
-                  ? withAlpha(colors.primaryContainer, 0.35)
-                  : tone === "success"
-                    ? withAlpha(colors.secondaryContainer, 0.3)
-                    : colors.containerLowest,
-              borderWidth: 1,
-              borderColor: tone ? "transparent" : colors.outlineVariant,
-            }}
-          >
-            <Avatar name={player.name} tone={tone} />
-            <AppText variant='labelMd' numberOfLines={1} style={{ flexShrink: 1 }}>
-              {mine ? `${player.name} ${t("you")}` : player.name}
-            </AppText>
-            <View style={{ flex: 1 }} />
-            <AppText variant='titleMd'>{player.points}</AppText>
-          </View>
-        );
-      })}
-    </View>
+  const { colors, isDark } = useTheme();
+  const activeDrawer = state.standings.find(
+    (player) => player.user_id === state.drawer.user_id,
   );
-}
-
-function PlayersList({ state, currentUserId }: { state: DrawRoundState; currentUserId?: string }) {
-  const { t } = useLanguage();
-  const { colors } = useTheme();
-
+  const players = [
+    ...(activeDrawer ? [activeDrawer] : []),
+    ...state.standings.filter(
+      (player) => player.user_id !== activeDrawer?.user_id,
+    ),
+  ];
+  const tiles = players.map((player) => {
+    const tone = scoreTone(state, player.user_id);
+    const correct = state.guesses.find(
+      (guess) => guess.user_id === player.user_id && guess.result === "correct",
+    );
+    return (
+      <View
+        key={player.user_id}
+        style={{
+          flexBasis: desktop ? undefined : "47%",
+          flexGrow: desktop ? 0 : 1,
+          flexDirection: "row",
+          alignItems: "center",
+          padding: desktop ? 9 : 10,
+          gap: 10,
+          borderRadius: 20,
+          borderWidth: 1,
+          borderColor:
+            tone === "primary"
+              ? withAlpha(colors.accentText, 0.25)
+              : desktop || tone === "success"
+                ? "transparent"
+                : colors.outlineVariant,
+          backgroundColor:
+            tone === "primary"
+              ? withAlpha(colors.primaryContainer, isDark ? 0.25 : 0.15)
+              : tone === "success"
+                ? withAlpha(colors.secondaryContainer, isDark ? 0.3 : 0.4)
+                : desktop
+                  ? colors.containerLow
+                  : colors.containerLowest,
+        }}
+      >
+        <Avatar
+          avatarKey={
+            avatarKeys?.get(player.user_id) ?? defaultAvatarKey(player.user_id)
+          }
+          bordered
+          size={desktop ? 40 : 32}
+        />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="bodyMd" numberOfLines={1}>
+            {player.name}
+          </AppText>
+          {desktop && tone === "primary" && (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+            >
+              <Icon name="brush" size={11} tone="accent" />
+              <AppText variant="labelSm" tone="accent">
+                {t("drawDrawingNow")}
+              </AppText>
+            </View>
+          )}
+          {desktop && correct && (
+            <AppText variant="labelSm" style={{ color: colors.secondary }}>
+              {t("drawScoredGuess", { points: correct.points })}
+            </AppText>
+          )}
+        </View>
+        <AppText variant="monoMd">{player.points}</AppText>
+      </View>
+    );
+  });
+  if (!desktop)
+    return (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {tiles}
+      </View>
+    );
   return (
-    <Card padded={false} style={{ overflow: "hidden" }}>
+    <Card
+      style={{ padding: 20, borderRadius: 28, gap: 14, shadowOpacity: 0.04 }}
+    >
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm,
+          justifyContent: "space-between",
         }}
       >
-        <AppText variant='labelMd' tone='muted'>
+        <AppText variant="titleMd">{`${t("drawPlayers")} (${players.length})`}</AppText>
+        <AppText variant="labelMd" style={{ color: colors.secondary }}>
           {t("drawPoints")}
         </AppText>
-        <View style={{ flex: 1 }} />
-        <AppText variant='titleMd'>{`${t("drawPlayers")} (${state.standings.length})`}</AppText>
       </View>
-
-      {state.standings.map((player) => {
-        const tone = scoreTone(state, player.user_id);
-        const mine = player.user_id === currentUserId;
-        const drawing = player.user_id === state.drawer.user_id;
-        const guessed = tone === "success";
-
-        return (
-          <View
-            key={player.user_id}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              marginHorizontal: spacing.sm,
-              marginBottom: spacing.sm,
-              paddingHorizontal: spacing.sm + 2,
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              backgroundColor:
-                tone === "primary"
-                  ? withAlpha(colors.primaryContainer, 0.35)
-                  : tone === "success"
-                    ? withAlpha(colors.secondaryContainer, 0.3)
-                    : colors.containerLow,
-            }}
-          >
-            <Avatar name={player.name} tone={tone} />
-            <View>
-              <AppText variant='bodyMd' numberOfLines={1}>
-                {mine ? `${player.name} ${t("you")}` : player.name}
-              </AppText>
-              {drawing ? (
-                <AppText variant='labelMd' style={{ color: colors.accentText }}>
-                  {`✓ ${t("drawDrawingNow")}`}
-                </AppText>
-              ) : guessed ? (
-                <AppText variant='labelMd' style={{ color: colors.secondary }}>
-                  {`${t("drawGuessedIt")} (+${state.points.guesser_points})`}
-                </AppText>
-              ) : null}
-            </View>
-            <View style={{ flex: 1 }} />
-            <AppText variant='titleMd'>{player.points}</AppText>
-          </View>
-        );
-      })}
+      <View style={{ gap: 10 }}>{tiles}</View>
     </Card>
   );
 }
 
-function GuessesCard({ state }: { state: DrawRoundState }) {
+function GuessesCard(props: DrawViewProps & { desktop: boolean }) {
+  const { state, desktop } = props;
   const { t } = useLanguage();
   const { colors } = useTheme();
-
-  if (state.guesses.length === 0) return null;
-
+  if (
+    state.phase === "choosing" ||
+    (state.phase === "ended" && !state.guesses.length)
+  )
+    return null;
+  const guesses = state.guesses.slice(desktop ? -4 : -2);
   return (
-    <Card padded={false} style={{ overflow: "hidden" }}>
-      <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
-        <AppText variant='titleMd'>{t("drawGuesses")}</AppText>
-      </View>
-
-      <View style={{ gap: 6, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm }}>
-        {state.guesses.slice(-4).map((guess, index) => {
-          const correct = guess.result === "correct";
-
-          return (
-            <View
-              key={`${guess.user_id}-${guess.at}-${index}`}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.xs,
-                paddingHorizontal: spacing.sm + 2,
-                paddingVertical: 6,
-                borderRadius: radius.full,
-                backgroundColor: correct ? withAlpha(colors.secondaryContainer, 0.35) : colors.containerLow,
-              }}
-            >
-              <AppText
-                variant='labelMd'
-                style={{ color: correct ? colors.onSecondaryContainer : colors.onSurfaceVariant }}
+    <Card
+      style={{
+        borderRadius: 28,
+        padding: desktop ? 20 : 14,
+        gap: desktop ? 16 : 12,
+        shadowOpacity: 0.04,
+      }}
+    >
+      {desktop && <AppText variant="titleMd">{t("drawGuesses")}</AppText>}
+      {!!guesses.length && (
+        <View style={{ gap: desktop ? 8 : 6 }}>
+          {guesses.map((guess, index) => {
+            const correct = guess.result === "correct";
+            const color = correct
+              ? colors.onSecondaryContainer
+              : colors.onSurfaceVariant;
+            return (
+              <View
+                key={`${guess.user_id}-${guess.at}-${index}`}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingHorizontal: 12,
+                  paddingVertical: correct ? 6 : 8,
+                  borderRadius: 12,
+                  backgroundColor: correct
+                    ? colors.secondaryContainer
+                    : colors.containerLow,
+                }}
               >
-                {guess.name}:
-              </AppText>
-              <AppText
-                variant='labelMd'
-                numberOfLines={1}
-                style={{ flexShrink: 1, color: correct ? colors.onSecondaryContainer : colors.onSurface }}
-              >
-                {correct ? t("drawGuessedIt") : guess.text ?? ""}
-              </AppText>
-              {correct ? (
-                <Icon name='check-circle' size={14} color={colors.onSecondaryContainer} />
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
+                <Avatar
+                  avatarKey={
+                    props.avatarKeys?.get(guess.user_id) ??
+                    defaultAvatarKey(guess.user_id)
+                  }
+                  size={desktop ? 20 : 18}
+                />
+                {correct && (
+                  <Icon name="check-circle-outline" size={16} color={color} />
+                )}
+                <AppText
+                  variant={correct ? "labelMd" : "bodyMd"}
+                  numberOfLines={1}
+                  style={{ flexShrink: 1, color }}
+                >
+                  {correct
+                    ? `${guess.name} ${t("drawGuessedIt")}`
+                    : `${guess.name}: ${guess.text ?? ""}`}
+                </AppText>
+              </View>
+            );
+          })}
+        </View>
+      )}
+      {state.phase === "drawing" && !state.is_drawer && (
+        <View
+          style={
+            desktop
+              ? {
+                  borderTopWidth: 1,
+                  borderColor: colors.outlineVariant,
+                  paddingTop: 8,
+                }
+              : undefined
+          }
+        >
+          <GuessBox {...props} />
+        </View>
+      )}
     </Card>
   );
 }
 
 function GuessBox(props: DrawViewProps) {
   const { state, feedback, onGuess } = props;
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { colors } = useTheme();
   const [text, setText] = useState("");
 
@@ -744,8 +924,15 @@ function GuessBox(props: DrawViewProps) {
           backgroundColor: colors.secondaryContainer,
         }}
       >
-        <Icon name='check-circle' size={16} color={colors.onSecondaryContainer} />
-        <AppText variant='labelLg' style={{ color: colors.onSecondaryContainer }}>
+        <Icon
+          name="check-circle"
+          size={16}
+          color={colors.onSecondaryContainer}
+        />
+        <AppText
+          variant="labelLg"
+          style={{ color: colors.onSecondaryContainer }}
+        >
           {t("drawYouGuessedIt")}
         </AppText>
       </View>
@@ -774,29 +961,49 @@ function GuessBox(props: DrawViewProps) {
 
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
+      <View
+        style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}
+      >
         <TextInput
           value={text}
           onChangeText={setText}
           onSubmitEditing={submit}
           placeholder={t("drawGuessPlaceholder")}
           placeholderTextColor={colors.onSurfaceVariant}
-          returnKeyType='send'
+          returnKeyType="send"
           style={{
             flex: 1,
+            minWidth: 0,
+            fontFamily: fonts.body,
+            fontSize: 14,
+            textAlign: language === "ar" ? "right" : "left",
             paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm + 2,
+            paddingVertical: spacing.sm,
             borderRadius: radius.md,
             borderWidth: 1,
-            borderColor: feedback === "close" ? colors.warning : colors.outlineVariant,
+            borderColor:
+              feedback === "close" ? colors.warning : colors.outlineVariant,
             backgroundColor: colors.containerLow,
             color: colors.onSurface,
           }}
         />
-        <Button label={t("drawSend")} onPress={submit} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={submit}
+          style={{
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            backgroundColor: colors.primary,
+            borderRadius: radius.md,
+          }}
+        >
+          <AppText variant="labelLg" tone="onPrimary">
+            {t("drawSend")}
+          </AppText>
+        </Pressable>
       </View>
       {hint ? (
-        <AppText variant='labelMd' tone='muted'>
+        <AppText variant="labelMd" tone="muted">
           {hint}
         </AppText>
       ) : null}
@@ -828,14 +1035,21 @@ function Chip({
       }}
     >
       {icon ? <Icon name={icon} size={14} color={color} /> : null}
-      <AppText variant='labelMd' style={{ color }}>
+      <AppText variant="labelMd" style={{ color }}>
         {label}
       </AppText>
     </View>
   );
 }
 
-function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: DrawViewProps & { isDesktop: boolean }) {
+function PickSheet({
+  state,
+  busy,
+  pickSecondsLeft,
+  onPick,
+  onSwap,
+  isDesktop,
+}: DrawViewProps & { isDesktop: boolean }) {
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const candidates = state.candidates ?? [];
@@ -843,14 +1057,14 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
   const head = (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <Chip
-        icon='edit'
+        icon="edit"
         label={t("drawYourTurnChip")}
         background={withAlpha(colors.primaryContainer, 0.4)}
         color={colors.accentText}
       />
       <View style={{ flex: 1 }} />
       <Chip
-        icon='schedule'
+        icon="schedule"
         label={clock(pickSecondsLeft)}
         background={colors.warningContainer}
         color={colors.onWarningContainer}
@@ -860,10 +1074,10 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
 
   const intro = (
     <View style={{ gap: 2 }}>
-      <AppText variant='headlineMd' align='center'>
+      <AppText variant="headlineMd" align="center">
         {t("drawPickTitle")}
       </AppText>
-      <AppText variant='bodyMd' tone='muted' align='center'>
+      <AppText variant="bodyMd" tone="muted" align="center">
         {t("drawPickHint")}
       </AppText>
     </View>
@@ -873,14 +1087,21 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
     <View style={{ gap: spacing.sm }}>
       <Button
         label={t("drawSwap")}
-        variant='secondary'
-        icon='refresh'
+        variant="secondary"
+        icon="refresh"
         disabled={!state.can_swap || busy}
         onPress={onSwap}
       />
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        <Icon name='info-outline' size={14} tone='muted' />
-        <AppText variant='labelMd' tone='muted' align='center'>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+        }}
+      >
+        <Icon name="info-outline" size={14} tone="muted" />
+        <AppText variant="labelMd" tone="muted" align="center">
           {t("drawAutoPickNote")}
         </AppText>
       </View>
@@ -929,11 +1150,13 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
                   backgroundColor: withAlpha(colors.primaryContainer, 0.45),
                 }}
               >
-                <Icon name='arrow-back' size={18} color={colors.accentText} />
+                <Icon name="arrow-back" size={18} color={colors.accentText} />
               </View>
               <View style={{ flex: 1, alignItems: "flex-end", gap: 2 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <AppText variant='labelMd' tone='muted'>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <AppText variant="labelMd" tone="muted">
                     {t("drawLetters", { count: candidate.normalized.length })}
                   </AppText>
                   <Chip
@@ -942,7 +1165,7 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
                     color={colors.onSecondaryContainer}
                   />
                 </View>
-                <AppText variant='headlineMd'>{candidate.word}</AppText>
+                <AppText variant="headlineMd">{candidate.word}</AppText>
               </View>
             </Pressable>
           ))}
@@ -990,17 +1213,26 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
                 color={colors.onSecondaryContainer}
               />
               <View style={{ flex: 1 }} />
-              <AppText variant='labelMd' tone='muted'>
+              <AppText variant="labelMd" tone="muted">
                 {t("drawLetters", { count: candidate.normalized.length })}
               </AppText>
             </View>
-            <AppText variant='headlineMd' align='center'>
+            <AppText variant="headlineMd" align="center">
               {candidate.word}
             </AppText>
-            <View style={{ height: 1, backgroundColor: colors.outlineVariant }} />
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}>
-              <Icon name='arrow-back' size={14} tone='accent' />
-              <AppText variant='labelMd' style={{ color: colors.accentText }}>
+            <View
+              style={{ height: 1, backgroundColor: colors.outlineVariant }}
+            />
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 4,
+              }}
+            >
+              <Icon name="arrow-back" size={14} tone="accent" />
+              <AppText variant="labelMd" style={{ color: colors.accentText }}>
                 {t("drawChooseWord")}
               </AppText>
             </View>
@@ -1012,7 +1244,15 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
   );
 }
 
-function WaitingSheet({ name, isDesktop, pickSecondsLeft }: { name: string; isDesktop: boolean; pickSecondsLeft: number }) {
+function WaitingSheet({
+  name,
+  isDesktop,
+  pickSecondsLeft,
+}: {
+  name: string;
+  isDesktop: boolean;
+  pickSecondsLeft: number;
+}) {
   const { t } = useLanguage();
   const { colors } = useTheme();
 
@@ -1031,14 +1271,14 @@ function WaitingSheet({ name, isDesktop, pickSecondsLeft }: { name: string; isDe
     >
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Chip
-          icon='hourglass-bottom'
+          icon="hourglass-bottom"
           label={t("drawReadyChip")}
           background={withAlpha(colors.secondaryContainer, 0.4)}
           color={colors.tertiary}
         />
         <View style={{ flex: 1 }} />
         <Chip
-          icon='schedule'
+          icon="schedule"
           label={clock(pickSecondsLeft)}
           background={colors.warningContainer}
           color={colors.onWarningContainer}
@@ -1058,7 +1298,7 @@ function WaitingSheet({ name, isDesktop, pickSecondsLeft }: { name: string; isDe
             backgroundColor: colors.containerLow,
           }}
         >
-          <AppText variant='labelLg' numberOfLines={1}>
+          <AppText variant="labelLg" numberOfLines={1}>
             {name}
           </AppText>
           <View
@@ -1074,14 +1314,14 @@ function WaitingSheet({ name, isDesktop, pickSecondsLeft }: { name: string; isDe
               justifyContent: "center",
             }}
           >
-            <Icon name='edit' size={14} tone='onPrimary' />
+            <Icon name="edit" size={14} tone="onPrimary" />
           </View>
         </View>
 
-        <AppText variant='titleLg' align='center'>
+        <AppText variant="titleLg" align="center">
           {t("drawWaitingTitle", { name })}
         </AppText>
-        <AppText variant='bodyMd' tone='muted' align='center'>
+        <AppText variant="bodyMd" tone="muted" align="center">
           {t("drawWaitingSub")}
         </AppText>
 
@@ -1101,7 +1341,7 @@ function WaitingSheet({ name, isDesktop, pickSecondsLeft }: { name: string; isDe
             backgroundColor: colors.containerLow,
           }}
         >
-          <AppText variant='labelMd' tone='muted'>
+          <AppText variant="labelMd" tone="muted">
             {t("drawWaitingChoice")}
           </AppText>
           <View style={{ flexDirection: "row", gap: 4 }}>
@@ -1121,8 +1361,8 @@ function WaitingSheet({ name, isDesktop, pickSecondsLeft }: { name: string; isDe
         </View>
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Icon name='bolt' size={14} tone='muted' />
-          <AppText variant='labelMd' tone='muted'>
+          <Icon name="bolt" size={14} tone="muted" />
+          <AppText variant="labelMd" tone="muted">
             {t("drawSpeedHint")}
           </AppText>
         </View>
@@ -1139,19 +1379,19 @@ function RoundResult({ state }: { state: DrawRoundState }) {
 
   return (
     <Card style={{ gap: spacing.xs, alignItems: "center" }}>
-      <AppText variant='titleMd' align='center'>
+      <AppText variant="titleMd" align="center">
         {state.word ? `${t("drawTheWordWas")} ${state.word}` : t("drawNoWord")}
       </AppText>
       {state.winner ? (
-        <AppText variant='labelMd' style={{ color: colors.accentText }}>
+        <AppText variant="labelMd" style={{ color: colors.accentText }}>
           {`${state.winner.name} +${state.winner.points}`}
         </AppText>
       ) : (
-        <AppText variant='bodyMd' tone='muted'>
+        <AppText variant="bodyMd" tone="muted">
           {t("drawNobodyGuessed")}
         </AppText>
       )}
-      <AppText variant='labelMd' tone='muted'>
+      <AppText variant="labelMd" tone="muted">
         {t("drawGoingToResults")}
       </AppText>
     </Card>
@@ -1168,32 +1408,36 @@ function MatchResult({ state }: { state: DrawRoundState }) {
 
   return (
     <Card style={{ gap: spacing.sm }}>
-      <AppText variant='headlineMd' align='center'>
+      <AppText variant="headlineMd" align="center">
         {winner ? t("drawMatchWon", { name: winner.name }) : t("drawMatchOver")}
       </AppText>
-      <AppText variant='labelMd' tone='muted' align='center'>
+      <AppText variant="labelMd" tone="muted" align="center">
         {`${t("drawTarget")} ${state.win_target}`}
       </AppText>
 
       {state.standings.map((player, index) => (
         <View
           key={player.user_id}
-          style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing.sm,
+          }}
         >
-          <AppText variant='labelMd' tone='muted'>
+          <AppText variant="labelMd" tone="muted">
             {index + 1}
           </AppText>
-          <AppText variant='bodyMd' style={{ flexShrink: 1 }} numberOfLines={1}>
+          <AppText variant="bodyMd" style={{ flexShrink: 1 }} numberOfLines={1}>
             {player.name}
           </AppText>
           <View style={{ flex: 1 }} />
-          <AppText variant='labelMd' style={{ color: colors.accentText }}>
+          <AppText variant="labelMd" style={{ color: colors.accentText }}>
             {player.points}
           </AppText>
         </View>
       ))}
 
-      <AppText variant='labelMd' tone='muted' align='center'>
+      <AppText variant="labelMd" tone="muted" align="center">
         {t("drawGoingToResults")}
       </AppText>
     </Card>

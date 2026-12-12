@@ -4,15 +4,13 @@ import { AppState } from "react-native";
 import { openChannel } from "@/lib/realtime";
 import {
   chooseDrawWord,
-  endDrawRound,
   getDrawRoundState,
   submitDrawGuess,
   swapDrawWords,
   type DrawRoundState,
 } from "@/services/drawGuess";
 
-// The round's state and the four things a player can do in it: pick a word, swap
-// the pair, guess, and end his own drawing.
+// Players can pick a word, swap the pair, or guess. The server handles expiry.
 //
 // The state is polled rather than trusted to the socket. Two things depend on
 // somebody reading it: the server's auto-pick when the drawer's twelve seconds
@@ -194,25 +192,6 @@ export function useDrawRound(roundId: string) {
     [load, roundId],
   );
 
-  const finish = useCallback(async (reason: "drawer_ended" | "host_ended" = "drawer_ended") => {
-    if (busy) return;
-
-    setBusy(true);
-
-    try {
-      await endDrawRound(roundId, reason);
-      await load();
-    } catch (err) {
-      setError(
-        err && typeof err === "object" && "message" in err
-          ? String((err as { message?: unknown }).message ?? "")
-          : "تعذر إنهاء الجولة",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }, [busy, load, roundId]);
-
   return {
     state,
     loading,
@@ -225,6 +204,5 @@ export function useDrawRound(roundId: string) {
     pick,
     swap,
     guess,
-    finish,
   };
 }
