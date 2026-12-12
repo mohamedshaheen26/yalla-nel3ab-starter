@@ -50,6 +50,7 @@ The publishable/anon key is intended for client apps. Never put a `service_role`
    - `supabase/draw_words.sql` - the 296 Arabic/English drawing words and category counts
    - `supabase/draw_word_wiring.sql` - switch drawing rooms to those words and their own category settings
    - `supabase/draw_round_clock.sql` - schedule drawing timeouts and round changes on the server (requires pg_cron with seconds schedules)
+   - `supabase/draw_departed_drawer.sql` - skip abandoned drawing turns if two or more players remain
 6. Copy the Project URL and publishable (or legacy anon) key into `.env`.
 
 ## 4) Run

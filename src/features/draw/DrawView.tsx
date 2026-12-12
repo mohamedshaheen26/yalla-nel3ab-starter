@@ -1399,7 +1399,7 @@ function RoundResult({ state }: { state: DrawRoundState }) {
         </AppText>
       )}
       <AppText variant="labelMd" tone="muted">
-        {t("drawGoingToResults")}
+        {t("drawNextTurn")}
       </AppText>
     </Card>
   );

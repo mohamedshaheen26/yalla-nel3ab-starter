@@ -20,11 +20,13 @@ function ownTopic(topic: string) {
 export function openChannel(
   topic: string,
   configure: (channel: RealtimeChannel) => RealtimeChannel,
+  options?: { sharedTopic?: boolean; onStatus?: Parameters<RealtimeChannel["subscribe"]>[0] },
 ): () => void {
   try {
-    const channel = configure(supabase.channel(ownTopic(topic)));
+    const channel = configure(supabase.channel(options?.sharedTopic ? topic : ownTopic(topic)));
 
     channel.subscribe((status, error) => {
+      options?.onStatus?.(status, error);
       if (error) console.error(`The ${topic} channel reported an error:`, error);
     });
 
