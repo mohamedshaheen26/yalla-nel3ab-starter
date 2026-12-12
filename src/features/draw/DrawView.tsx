@@ -45,6 +45,7 @@ export type DrawViewProps = {
   onBeginStroke: (x: number, y: number, color: string, width: number) => void;
   onExtendStroke: (x: number, y: number) => void;
   onEndStroke: () => void;
+  exitDialogOpen?: boolean;
   onRequestLeave: () => void;
 };
 
@@ -160,11 +161,9 @@ export function DrawView(props: DrawViewProps) {
 
       <Modal
         transparent
-        visible={choosing}
+        visible={choosing && !props.exitDialogOpen}
         animationType="fade"
-        onRequestClose={() => {
-          // Back does not close the pick: the round is waiting on it.
-        }}
+        onRequestClose={props.onRequestLeave}
       >
         <View
           style={[
@@ -177,6 +176,14 @@ export function DrawView(props: DrawViewProps) {
             BLUR,
           ]}
         >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("exit")}
+            onPress={props.onRequestLeave}
+            style={{ position: "absolute", end: spacing.lg, top: spacing.section, width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: radius.md, backgroundColor: colors.containerLowest }}
+          >
+            <Icon name="logout" size={16} />
+          </Pressable>
           {state.is_drawer ? (
             <PickSheet {...props} isDesktop={isDesktop} />
           ) : (

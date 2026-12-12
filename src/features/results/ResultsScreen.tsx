@@ -6,8 +6,6 @@ import { useRoomClosed } from "@/lib/useRoomClosed";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
-import { useIsDesktop } from "@/theme/breakpoints";
-import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -23,7 +21,6 @@ export function ResultsScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { t } = useLanguage();
-  const isDesktop = useIsDesktop();
   const {
     results,
     round,
@@ -94,13 +91,12 @@ export function ResultsScreen() {
       <Screen
         edges={["top"]}
         onRefresh={refreshAll}
-        bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={
-          isDesktop ? undefined : <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
+          <ScreenHeader title={t("roundResults")} onBack={handleBackToRoom} />
         }
       >
         <View style={{ padding: spacing.md, gap: spacing.md }}>
-          {isDesktop ? <AppText variant='headlineMd'>{t("roundResults")}</AppText> : null}
+
           <Card style={{ gap: spacing.sm, alignItems: "center" }}>
             <AppText variant='titleMd' align='center'>
               {loading || !votes.ready ? t("loadingResults") : error || t("noResults")}

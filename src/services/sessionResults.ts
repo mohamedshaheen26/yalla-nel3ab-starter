@@ -1,3 +1,4 @@
+import type { GameType } from "@/types/room";
 import { avatarKeysFor } from "@/lib/playerAvatars";
 import { supabase } from "@/lib/supabase";
 
@@ -25,6 +26,7 @@ export type FinalPlayer = {
 };
 
 export type FinalResults = {
+  gameType: GameType;
   roomId: string;
   hostId: string;
   // Rounds the match was set to play; 0 means the room had no limit.
@@ -63,7 +65,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
 
   const { data: room, error: roomError } = await supabase
     .from("rooms")
-    .select("host_id, rounds_per_match")
+    .select("host_id, rounds_per_match, game_type")
     .eq("id", roomId)
     .single();
 
@@ -187,6 +189,7 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
   });
 
   return {
+    gameType: room.game_type,
     roomId,
     hostId,
     roundsPerMatch,

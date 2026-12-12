@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { gameNameKey } from "@/lib/gameName";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -10,11 +10,9 @@ import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { withYouTag } from "@/lib/youTag";
-import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { defaultAvatarKey } from "@/lib/avatar";
 import { Avatar } from "@/ui/Avatar";
-import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button, IconButton } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge, Chip } from "@/ui/Chip";
@@ -121,16 +119,6 @@ export function RoomView({
 }: RoomViewProps) {
   const { t } = useLanguage();
   const isDesktop = useIsDesktop();
-  const tabs = useBottomTabs();
-
-  // The phone's bar is drawn here too, on a screen that sits outside the tab
-  // navigator, with the games tab lit the way the design draws it.
-  const goTab = (key: string) => {
-    const destination = key === "index" ? "/" : key === "games" ? "/games" : "/profile";
-
-    // Inside a room the tab asks first; a player who is not in one just moves.
-    if (!onRequestLeave(destination)) router.navigate(destination);
-  };
 
   if (!room) {
     return (
@@ -139,9 +127,8 @@ export function RoomView({
           scroll
           onRefresh={onRefresh}
           edges={["top"]}
-          bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
           pinnedTop={
-            isDesktop ? undefined : <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />
+            <ScreenHeader title={t("roomTitle")} onBack={onBackHome} />
           }
         >
           <View style={{ padding: spacing.md, gap: spacing.md }}>
@@ -154,7 +141,6 @@ export function RoomView({
             </Card>
           </View>
         </Screen>
-        {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
       </View>
     );
   }
@@ -291,24 +277,15 @@ export function RoomView({
         scroll
         onRefresh={onRefresh}
         edges={["top"]}
-        bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
         pinnedTop={
-          isDesktop ? undefined : (
-            <ScreenHeader title={t("roomTitle")} onBack={() => onRequestLeave("/")} />
-          )
+          <ScreenHeader title={t("gameRoomTitle", { game: t(gameNameKey(room.game_type)) })} onBack={() => { if (!onRequestLeave("/")) onBackHome(); }} />
         }
       >
-        {/* The phone keeps the room's own bar, the way back and the title and
-            nothing else: the code is already large in the invite card, and the
-            two switches live on the account page. The web wears the site bar.
-            The bar is pinned, so it stays over the page as it scrolls. */}
         <View
           style={{
             paddingHorizontal: isDesktop ? spacing.lg : spacing.md,
             paddingTop: spacing.lg,
-            // The phone's tab bar sits over the page, so the last button has to
-            // come up above it.
-            paddingBottom: isDesktop ? spacing.lg : spacing.section + spacing.lg,
+            paddingBottom: spacing.lg,
             gap: spacing.lg,
           }}
         >
@@ -332,7 +309,6 @@ export function RoomView({
           )}
         </View>
       </Screen>
-      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
     </View>
   );
 }

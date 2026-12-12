@@ -1,3 +1,4 @@
+import { gameNameKey } from "@/lib/gameName";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
@@ -125,7 +126,7 @@ export function HomeView({
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
               <Icon name='meeting-room' size={16} tone='accent' />
               <AppText variant='labelMd' style={{ flex: 1 }}>
-                {t("inRoomNotice")}
+                {t("inRoomNotice")}{currentRoom.gameType ? ` · ${t(gameNameKey(currentRoom.gameType))}` : ""}
               </AppText>
               <Pressable
                 accessibilityRole='button'

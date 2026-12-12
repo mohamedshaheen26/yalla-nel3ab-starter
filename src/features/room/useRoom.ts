@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { setFlashMessage } from "@/lib/flash";
-import { gameNameFor } from "@/lib/gameName";
 import { useAuth } from "@/providers/AuthProvider";
 import { useLanguage } from "@/providers/LanguageProvider";
 import {
@@ -376,7 +375,6 @@ export function useRoom() {
     currentPlayer,
     isHost,
     allReady,
-    gameName: gameNameFor(room?.game_type),
     loadRoom,
     handleToggleReady,
     handleStartGame,

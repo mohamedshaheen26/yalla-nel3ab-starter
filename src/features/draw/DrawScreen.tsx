@@ -176,7 +176,7 @@ export function DrawScreen() {
           edges={["top"]}
           onRefresh={load}
           pinnedTop={
-            <ScreenHeader title={t("drawGuess")} onBack={backToRoom} />
+            <ScreenHeader title={t("drawGuess")} onBack={() => { if (!requestLeave()) backToRoom(); }} />
           }
         >
           <View style={{ padding: spacing.md, gap: spacing.md }}>
@@ -219,8 +219,9 @@ export function DrawScreen() {
         onBeginStroke={canvas.beginStroke}
         onExtendStroke={canvas.extendStroke}
         onEndStroke={canvas.endStroke}
+        exitDialogOpen={asking}
         onRequestLeave={() => {
-          requestLeave();
+          if (!requestLeave()) backToRoom();
         }}
       />
       {leaveDialog}

@@ -1,3 +1,4 @@
+import { gameNameKey } from "@/lib/gameName";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
@@ -324,7 +325,7 @@ export function ProfileView({
                       }}
                     >
                       <View style={{ flex: 1, gap: 2 }}>
-                        <AppText variant='labelLg'>{t("busComplete")}</AppText>
+                        <AppText variant='labelLg'>{t(gameNameKey(match.gameType))}</AppText>
                         <AppText variant='labelMd' tone='muted'>
                           {matchLine(match)}
                         </AppText>

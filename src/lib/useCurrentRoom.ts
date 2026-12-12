@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { supabase } from "@/lib/supabase";
+import type { GameType } from "@/types/room";
 import { useAuth } from "@/providers/AuthProvider";
 
 export type CurrentRoom = {
   id: string;
   code: string;
   status: string;
+  gameType?: GameType;
 };
 
 // The room the player is still in, if any. A player can only be on one roster at
@@ -59,9 +61,9 @@ async function readLiveRoom(userId: string): Promise<CurrentRoom | null> {
   if (!error) {
     const row = (Array.isArray(data) ? data[0] : data) as LiveRoomRow | null | undefined;
 
-    return row
-      ? { id: row.room_id, code: row.room_code, status: row.room_status }
-      : null;
+    if (!row) return null;
+    const { data: room } = await supabase.from("rooms").select("game_type").eq("id", row.room_id).maybeSingle();
+    return { id: row.room_id, code: row.room_code, status: row.room_status, gameType: room?.game_type };
   }
 
   // A database that has not run room_lifecycle.sql has no such function. The
@@ -89,7 +91,7 @@ function isMissingFunction(error: { code?: string; message?: string }) {
 async function readRoomFromRoster(userId: string): Promise<CurrentRoom | null> {
   const { data, error } = await supabase
     .from("room_players")
-    .select("room_id, joined_at, rooms(id, code, status, closed_at)")
+    .select("room_id, joined_at, rooms(id, code, status, closed_at, game_type)")
     .eq("user_id", userId)
     // The newest seat wins, so a stale row in an old room cannot speak for the
     // room he is in now.
@@ -104,12 +106,12 @@ async function readRoomFromRoster(userId: string): Promise<CurrentRoom | null> {
   }
 
   const joined = (
-    data as { rooms?: (CurrentRoom & { closed_at?: string | null }) | null } | null
+    data as { rooms?: (CurrentRoom & { closed_at?: string | null; game_type?: GameType }) | null } | null
   )?.rooms;
   const record = Array.isArray(joined) ? joined[0] : joined;
 
   // A room the host closed is not a room he is sitting in.
   return record && !record.closed_at
-    ? { id: record.id, code: record.code, status: record.status }
+    ? { id: record.id, code: record.code, status: record.status, gameType: record.game_type }
     : null;
 }

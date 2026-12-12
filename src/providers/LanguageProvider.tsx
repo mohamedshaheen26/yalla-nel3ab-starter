@@ -211,7 +211,9 @@ const translations = {
     light: "فاتح",
 
     // Room
-    roomTitle: "غرفة أتوبيس كومبليت",
+    roomTitle: "الغرفة",
+    gameRoomTitle: "غرفة {game}",
+    unknownGame: "لعبة",
     roomSubtitle: "تجهيز قواعد الجولة ودعوة الأصحاب",
     playerRoomSubtitle: "في انتظار صاحب الغرفة لبدء اللعب",
     inviteFriends: "ادعُ أصحابك للغرفة",
@@ -599,7 +601,9 @@ const translations = {
     dark: "Dark",
     light: "Light",
 
-    roomTitle: "Bus Complete room",
+    roomTitle: "Room",
+    gameRoomTitle: "{game} room",
+    unknownGame: "Game",
     roomSubtitle: "Set the round rules and invite your friends",
     playerRoomSubtitle: "Waiting for the host to start",
     inviteFriends: "Invite your friends",
