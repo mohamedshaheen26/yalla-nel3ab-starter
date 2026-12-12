@@ -173,11 +173,6 @@ export function DrawSettings({
           </AppText>
         ) : null}
 
-        {isDesktop ? null : (
-          <AppText variant='labelMd' tone='muted'>
-            {t("drawCategoriesHint")}
-          </AppText>
-        )}
       </Card>
     </View>
   );
