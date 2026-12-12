@@ -2,59 +2,88 @@ import { useLocalSearchParams } from "expo-router";
 
 import { drawFixture } from "@/features/draw/previewFixtures";
 import { DrawView } from "@/features/draw/DrawView";
+import { useIsDesktop } from "@/theme/breakpoints";
 import type { Stroke } from "@/features/draw/useDrawCanvas";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 
 // A dev-only route that renders one state of the draw round from a fixture, so
 // the screens can be looked at (and screenshotted) without a room, a socket or
 // two phones. Never linked from the app.
-function circle(cx: number, cy: number, r: number, from = 0, to = 1) {
-  const points: number[] = [];
-  for (let i = 0; i <= 40; i += 1) {
-    const a = (from + ((to - from) * i) / 40) * Math.PI * 2;
-    points.push((cx + Math.cos(a) * r) * 1000, (cy + Math.sin(a) * r) * 1000);
-  }
-  return points;
+function bicycle(desktop: boolean): Stroke[] {
+  const [w, h, width] = desktop ? [760, 460, 6] : [520, 340, 3.3];
+  const scale = (points: number[]) =>
+    points.map((point, i) => (point * 1000) / (i % 2 ? h : w));
+  const wheel = (cx: number, cy: number, r: number) =>
+    Array.from({ length: 65 }, (_, i) => {
+      const a = (i / 64) * Math.PI * 2;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    }).flat();
+  const paths = desktop
+    ? [
+        wheel(240, 310, 68),
+        wheel(510, 310, 68),
+        [240, 310, 355, 310, 445, 200, 305, 200, 240, 310],
+        [510, 310, 435, 165, 475, 155],
+        [305, 200, 292, 165],
+        [270, 165, 318, 165],
+      ]
+    : [
+        wheel(165, 225, 48),
+        wheel(355, 225, 48),
+        [165, 225, 245, 225, 310, 145, 210, 145, 165, 225],
+        [355, 225, 302, 120, 332, 112],
+        [210, 145, 200, 120],
+        [185, 120, 220, 120],
+      ];
+  return paths.map((points, k) => ({
+    k,
+    c: k < 4 ? "#171A21" : "#7A0026",
+    w: width,
+    p: scale(points),
+  }));
 }
-
-const INK = "#1E1B1D";
-
-const STROKES: Stroke[] = [
-  { k: 1, c: INK, w: 3, p: circle(0.38, 0.66, 0.13) },
-  { k: 2, c: INK, w: 3, p: circle(0.64, 0.66, 0.13) },
-  { k: 3, c: INK, w: 3, p: [380, 660, 440, 400, 580, 400, 640, 660] },
-  { k: 4, c: INK, w: 3, p: [440, 400, 510, 660] },
-  { k: 5, c: INK, w: 3, p: [580, 400, 600, 340, 550, 330, 520, 400] },
-];
 
 export default function DrawPreviewScreen() {
   const params = useLocalSearchParams<{ state?: string; theme?: string }>();
-  const state = drawFixture(typeof params.state === "string" ? params.state : "guesser");
+  const desktop = useIsDesktop();
+  const state = drawFixture(
+    typeof params.state === "string" ? params.state : "guesser",
+  );
+  if (!desktop && state.is_drawer && state.phase === "drawing") {
+    state.guesses = state.guesses.filter(
+      (_, index) => index === 0 || index === 2,
+    );
+  }
   const scheme = params.theme === "light" ? "light" : "dark";
 
   return (
     <ThemeProvider initialScheme={scheme}>
       <DrawView
         state={state}
-        strokes={state.is_drawer || state.phase === "drawing" ? STROKES : []}
+        strokes={
+          state.is_drawer || state.phase === "drawing" ? bicycle(desktop) : []
+        }
         remaining={54}
         pickSecondsLeft={9}
-        feedback=''
+        feedback=""
         busy={false}
         tooManyPoints={false}
-        canvasStatus='joined'
-        currentUserId={state.is_drawer ? "u-karim" : "u-nada"}
-        isHost={false}
+        canvasStatus="joined"
+        avatarKeys={
+          new Map([
+            ["u-karim", "avatar-1"],
+            ["u-nada", "avatar-2"],
+            ["u-salma", "avatar-3"],
+            ["u-youssef", "avatar-4"],
+          ])
+        }
         onPick={() => {}}
         onSwap={() => {}}
         onGuess={() => {}}
-        onFinish={() => {}}
         onClear={() => {}}
-        onErase={() => {}}
         onBeginStroke={() => {}}
         onExtendStroke={() => {}}
         onEndStroke={() => {}}
-        onBackToRoom={() => {}}
         onRequestLeave={() => {}}
       />
     </ThemeProvider>

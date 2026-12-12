@@ -118,7 +118,7 @@ export function drawFixture(kind: string): DrawRoundState {
         phase: "drawing",
         is_drawer: true,
         word: "دراجة",
-        guesses: GUESSES,
+        guesses: [...GUESSES, { ...GUESSES[0], text: "عجلة؟", at: "2026-12-12T14:00:07Z" }],
       });
     case "guesser":
     default:

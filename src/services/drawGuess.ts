@@ -150,18 +150,6 @@ export async function readCanvas(roundId: string): Promise<unknown[]> {
   return Array.isArray(ops) ? ops : [];
 }
 
-export async function endDrawRound(
-  roundId: string,
-  reason: "drawer_ended" | "host_ended" | "timeout" = "drawer_ended",
-): Promise<void> {
-  const { error } = await supabase.rpc("end_draw_round", {
-    p_round_id: roundId,
-    p_reason: reason,
-  });
-
-  if (error) throw error;
-}
-
 // The room's draw settings, owned by the same migration.
 export async function setRoomDrawWinTarget(roomId: string, points: number): Promise<void> {
   const { error } = await supabase.rpc("set_room_draw_win_target", {
