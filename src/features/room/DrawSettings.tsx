@@ -1,0 +1,202 @@
+import { View } from "react-native";
+
+import { BUS_CATEGORIES, builtInLabel } from "@/constants/busCategories";
+import type { BusLanguage } from "@/constants/letters";
+import type { DrawCategoryOption } from "@/services/drawGuess";
+import { useLanguage } from "@/providers/LanguageProvider";
+import { radius, spacing } from "@/theme";
+import { useIsDesktop } from "@/theme/breakpoints";
+import { useTheme } from "@/theme/ThemeProvider";
+import { AppText } from "@/ui/AppText";
+import { Card } from "@/ui/Card";
+import { Badge, Chip } from "@/ui/Chip";
+
+// The two rules a ارسم وخمن room sets, and the categories its words come from.
+// The chips are the values the design draws; the database accepts anything in
+// range, so a value the design never offered still reads here.
+
+export const DRAW_TARGETS = [80, 100, 120, 140, 160, 180, 200];
+export const DRAW_SECONDS = [60, 90, 120];
+
+export type DrawSettingsProps = {
+  winTarget: number;
+  drawSeconds: number;
+  categoryIds: string[];
+  options: DrawCategoryOption[];
+  language: BusLanguage;
+  saving: boolean;
+  onChangeWinTarget: (points: number) => void;
+  onChangeDrawSeconds: (seconds: number) => void;
+  onToggleCategory: (id: string) => void;
+};
+
+function targetOptions(current: number) {
+  return DRAW_TARGETS.includes(current) ? DRAW_TARGETS : [...DRAW_TARGETS, current].sort((a, b) => a - b);
+}
+
+function secondsOptions(current: number) {
+  return DRAW_SECONDS.includes(current) ? DRAW_SECONDS : [...DRAW_SECONDS, current].sort((a, b) => a - b);
+}
+
+export function DrawSettings({
+  winTarget,
+  drawSeconds,
+  categoryIds,
+  options,
+  language,
+  saving,
+  onChangeWinTarget,
+  onChangeDrawSeconds,
+  onToggleCategory,
+}: DrawSettingsProps) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+  const isDesktop = useIsDesktop();
+
+  const words = new Map(options.map((option) => [option.category, option.words]));
+  const active = categoryIds.length;
+
+  return (
+    <View style={{ gap: spacing.lg }}>
+      <Card style={{ gap: spacing.md, borderRadius: radius.xl }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant='titleLg'>{t("drawWinTarget")}</AppText>
+          <AppText variant='labelMd' tone='muted'>
+            {t("drawWinTargetHint")}
+          </AppText>
+        </View>
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {targetOptions(winTarget).map((points) => (
+            <Chip
+              key={points}
+              label={String(points)}
+              selected={points === winTarget}
+              disabled={saving}
+              onPress={() => onChangeWinTarget(points)}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <Card style={{ gap: spacing.md, borderRadius: radius.xl }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant='titleLg'>{t("drawSeconds")}</AppText>
+          <AppText variant='labelMd' tone='muted'>
+            {t("drawSecondsHint")}
+          </AppText>
+        </View>
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {secondsOptions(drawSeconds).map((seconds) => (
+            <Chip
+              key={seconds}
+              label={String(seconds)}
+              selected={seconds === drawSeconds}
+              disabled={saving}
+              onPress={() => onChangeDrawSeconds(seconds)}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <Card style={{ gap: spacing.md, borderRadius: radius.xl }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: spacing.sm,
+          }}
+        >
+          <View style={{ gap: 2, flexShrink: 1 }}>
+            <AppText variant='titleLg'>{t("drawCategories")}</AppText>
+            <AppText variant='labelMd' tone='muted'>
+              {t("drawCategoriesHint")}
+            </AppText>
+          </View>
+
+          <View
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 4,
+              borderRadius: radius.full,
+              backgroundColor: colors.container,
+              flexShrink: 0,
+            }}
+          >
+            <AppText variant='labelMd' style={{ color: colors.accentText }}>
+              {t("drawCategoriesCount", { count: active })}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {BUS_CATEGORIES.map((category) => {
+            const count = words.get(category.id) ?? 0;
+            const selected = categoryIds.includes(category.id);
+
+            return (
+              <Chip
+                key={category.id}
+                // The word count is the reason this picker differs from the bus
+                // game's: a category the dictionary cannot serve produces no round.
+                label={`${builtInLabel(category, language)} ${count}`}
+                selected={selected}
+                icon={selected ? "check" : "add"}
+                disabled={saving || (!selected && count === 0)}
+                onPress={() => onToggleCategory(category.id)}
+              />
+            );
+          })}
+        </View>
+
+        {options.some((option) => option.words === 0) ? (
+          <AppText variant='labelMd' tone='muted'>
+            {t("drawNoWords")}
+          </AppText>
+        ) : null}
+
+        {isDesktop ? null : (
+          <AppText variant='labelMd' tone='muted'>
+            {t("drawCategoriesHint")}
+          </AppText>
+        )}
+      </Card>
+    </View>
+  );
+}
+
+// The same rules, read-only, for a player who is not the host.
+export function DrawSettingsView({
+  winTarget,
+  drawSeconds,
+  categoryIds,
+  language,
+}: {
+  winTarget: number;
+  drawSeconds: number;
+  categoryIds: string[];
+  language: BusLanguage;
+}) {
+  const { t } = useLanguage();
+
+  return (
+    <Card style={{ gap: spacing.sm, borderRadius: radius.xl }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <AppText variant='titleLg' style={{ flexShrink: 1 }}>
+          {t("drawHostSettings")}
+        </AppText>
+        <View style={{ flex: 1 }} />
+        <Badge label={`${t("drawWinTarget")} ${winTarget}`} tone='muted' />
+        <Badge label={`${drawSeconds} ${t("drawSecondsUnit")}`} tone='muted' />
+      </View>
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+        {BUS_CATEGORIES.filter((category) => categoryIds.includes(category.id)).map((category) => (
+          <Badge key={category.id} label={builtInLabel(category, language)} tone='muted' />
+        ))}
+      </View>
+    </Card>
+  );
+}
