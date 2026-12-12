@@ -157,7 +157,9 @@ export function DrawView(props: DrawViewProps) {
                       {t("drawNobodyGuessed")}
                     </AppText>
                   )}
-                  <Button label={t("drawBackToRoom")} variant='secondary' onPress={props.onBackToRoom} />
+                  <AppText variant='labelMd' tone='muted'>
+                    {t("drawGoingToResults")}
+                  </AppText>
                 </Card>
               )
             ) : null}
@@ -400,7 +402,9 @@ function MatchResult({
         </View>
       ))}
 
-      <Button label={t("drawBackToRoom")} variant='secondary' onPress={onBackToRoom} />
+      <AppText variant='labelMd' tone='muted' align='center'>
+        {t("drawGoingToResults")}
+      </AppText>
     </Card>
   );
 }

@@ -169,9 +169,15 @@ export async function getSessionResults(sessionId: string): Promise<FinalResults
 
     player.perRound[row.round_id] = row.score ?? 0;
     player.total += row.score ?? 0;
-    player.correct += Object.values(row.category_scores ?? {}).filter(
-      (points) => points > 0,
-    ).length;
+    const categories = Object.values(row.category_scores ?? {});
+
+    // A bus round counts the categories a player got right. A drawing round has
+    // no categories to count, so a round he scored in is what counts instead.
+    player.correct += categories.length > 0
+      ? categories.filter((points) => points > 0).length
+      : (row.score ?? 0) > 0
+        ? 1
+        : 0;
   });
 
   const avatars = await avatarKeysFor(playerList.map((player) => player.userId));
