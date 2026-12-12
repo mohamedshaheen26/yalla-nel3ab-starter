@@ -199,6 +199,7 @@ export function RoomView({
             options={drawCategoryOptions}
             language={gameLanguage}
             saving={settingsSaving}
+            onChangeLanguage={onChangeLanguage}
             onChangeWinTarget={onChangeDrawWinTarget}
             onChangeDrawSeconds={onChangeDrawSeconds}
             onToggleCategory={onToggleCategory}

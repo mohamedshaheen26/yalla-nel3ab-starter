@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { builtInCategories } from "@/lib/categories";
+import { drawCategoryLabel } from "@/constants/drawCategories";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
@@ -74,12 +74,6 @@ function withAlpha(hex: string, alpha: number) {
   const b = parseInt(value.slice(4, 6), 16);
 
   return `rgba(${r},${g},${b},${alpha})`;
-}
-
-function categoryLabel(id: string | null, language: "ar" | "en") {
-  if (!id) return "";
-
-  return builtInCategories(language).find((category) => category.id === id)?.label ?? id;
 }
 
 export function DrawView(props: DrawViewProps) {
@@ -943,7 +937,7 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
                     {t("drawLetters", { count: candidate.normalized.length })}
                   </AppText>
                   <Chip
-                    label={categoryLabel(candidate.category, language)}
+                    label={drawCategoryLabel(candidate.category, language)}
                     background={colors.secondaryContainer}
                     color={colors.onSecondaryContainer}
                   />
@@ -991,7 +985,7 @@ function PickSheet({ state, busy, pickSecondsLeft, onPick, onSwap, isDesktop }: 
           >
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Chip
-                label={categoryLabel(candidate.category, language)}
+                label={drawCategoryLabel(candidate.category, language)}
                 background={colors.secondaryContainer}
                 color={colors.onSecondaryContainer}
               />

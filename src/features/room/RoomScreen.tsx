@@ -26,9 +26,10 @@ import type { BusLanguage } from "@/constants/letters";
 import type { RoomCategory } from "@/types/bus";
 import type { RoundEndMode } from "@/types/room";
 import { BUS_CATEGORIES, DEFAULT_BUS_CATEGORY_IDS } from "@/constants/busCategories";
+import { DEFAULT_DRAW_CATEGORY_IDS } from "@/constants/drawCategories";
 
 import { RoomView } from "./RoomView";
-import { drawCategoriesAvailable, setRoomDrawRoundSeconds, setRoomDrawWinTarget } from "@/services/drawGuess";
+import { drawWordCounts, setRoomDrawCategories, setRoomDrawRoundSeconds, setRoomDrawWinTarget } from "@/services/drawGuess";
 import type { DrawCategoryOption } from "@/services/drawGuess";
 
 import { useRoom } from "./useRoom";
@@ -97,25 +98,27 @@ export function RoomScreen() {
     setGameLanguage(room.language === "en" ? "en" : "ar");
     setDurationSeconds(room.round_duration_seconds ?? 60);
     setRoundsPerMatch(room.rounds_per_match && room.rounds_per_match > 0 ? room.rounds_per_match : 5);
-    setCategoryIds(normalizeCategoryIds(room.round_categories));
+    setCategoryIds(room.game_type === "draw_guess"
+      ? room.draw_categories ?? DEFAULT_DRAW_CATEGORY_IDS
+      : normalizeCategoryIds(room.round_categories));
     setCustomCategories(normalizeCustomCategories(room.custom_categories));
     setDrawWinTarget(room.draw_win_target ?? 80);
     setDrawSeconds(room.draw_round_seconds ?? 90);
   }, [room]);
 
-  // How many words each of the room's categories can actually draw from. A
-  // category with none cannot produce a round, so the picker disables it.
+  // Counts for all seven choices, including categories the host has turned off.
   useEffect(() => {
     if (room?.game_type !== "draw_guess") return;
 
     let active = true;
 
-    void drawCategoriesAvailable(room.id)
+    setDrawCategoryOptions([]);
+    void drawWordCounts()
       .then((options) => {
         if (active) setDrawCategoryOptions(options);
       })
-      .catch(() => {
-        // The counts are a hint on the chips; the picker still works without them.
+      .catch((err) => {
+        if (active) console.warn("Could not load draw word counts:", err);
       });
 
     return () => {
@@ -286,7 +289,11 @@ export function RoomScreen() {
       setSettingsError("");
 
       try {
-        await setRoomRoundCategories(room.id, next);
+        if (room.game_type === "draw_guess") {
+          await setRoomDrawCategories(room.id, next);
+        } else {
+          await setRoomRoundCategories(room.id, next);
+        }
       } catch (err) {
         setCategoryIds(previous);
         setSettingsError(t("tryAgain"));
