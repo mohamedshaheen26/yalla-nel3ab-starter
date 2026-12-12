@@ -5,5 +5,7 @@ export function gameNameFor(gameType: GameType | undefined) {
     ? "أتوبيس كومبليت"
     : gameType === "spy"
       ? "مين الجاسوس؟"
-      : (gameType ?? "");
+      : gameType === "draw_guess"
+        ? "ارسم وخمن"
+        : (gameType ?? "");
 }

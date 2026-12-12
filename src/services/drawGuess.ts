@@ -197,6 +197,38 @@ export async function drawCategoriesAvailable(roomId: string): Promise<DrawCateg
   }));
 }
 
+// The room a round belongs to, and who hosts it. The round screen needs both: one
+// for the closed-room watch, one to know whether this player may end the drawing.
+export async function getDrawRoundContext(
+  roundId: string,
+): Promise<{ roomId: string; hostId: string }> {
+  const { data: round, error: roundError } = await supabase
+    .from("game_rounds")
+    .select("session_id")
+    .eq("id", roundId)
+    .single();
+
+  if (roundError) throw roundError;
+
+  const { data: session, error: sessionError } = await supabase
+    .from("game_sessions")
+    .select("room_id")
+    .eq("id", (round as { session_id: string }).session_id)
+    .single();
+
+  if (sessionError) throw sessionError;
+
+  const { data: room, error: roomError } = await supabase
+    .from("rooms")
+    .select("id, host_id")
+    .eq("id", (session as { room_id: string }).room_id)
+    .single();
+
+  if (roomError) throw roomError;
+
+  return { roomId: (room as { id: string }).id, hostId: (room as { host_id: string }).host_id };
+}
+
 // Where a player who is in a draw room belongs right now: the round being
 // played, or the lobby when the last one is done.
 export async function getDrawLiveRound(roomId: string): Promise<{
