@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { PanResponder, Pressable, TextInput, View, type LayoutChangeEvent } from "react-native";
+import { Modal, PanResponder, Pressable, TextInput, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -81,19 +81,12 @@ export function DrawView(props: DrawViewProps) {
           )}
         </View>
 
-        {choosing ? (
-          state.is_drawer ? (
-            <PickWords {...props} />
-          ) : (
-            <WaitingForPick name={state.drawer.name ?? t("player")} />
-          )
-        ) : (
-          <>
-            <WordCard state={state} />
+        <>
+            {choosing ? null : <WordCard state={state} />}
 
             <CanvasArea {...props} />
 
-            {state.is_drawer || (props.isHost && !ended) ? (
+            {!choosing && (state.is_drawer || (props.isHost && !ended)) ? (
               <View style={{ flexDirection: "row", gap: spacing.sm }}>
                 <Button
                   label={t("drawEraser")}
@@ -134,7 +127,7 @@ export function DrawView(props: DrawViewProps) {
 
             <Players state={state} currentUserId={props.currentUserId} />
 
-            {!state.is_drawer && !ended ? (
+            {!choosing && !state.is_drawer && !ended ? (
               <GuessBox {...props} />
             ) : (
               <Feed state={state} />
@@ -163,11 +156,36 @@ export function DrawView(props: DrawViewProps) {
                 </Card>
               )
             ) : null}
-          </>
-        )}
+        </>
 
         <InlineError message={props.error} />
       </View>
+
+      <Modal
+        transparent
+        visible={choosing}
+        animationType='fade'
+        onRequestClose={() => {
+          // Back does not close the pick: the round is waiting on it.
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.55)",
+            justifyContent: "center",
+            padding: spacing.lg,
+          }}
+        >
+          <Card style={{ gap: spacing.md }}>
+            {state.is_drawer ? (
+              <PickWords {...props} />
+            ) : (
+              <WaitingForPick name={state.drawer.name ?? t("player")} />
+            )}
+          </Card>
+        </View>
+      </Modal>
     </Screen>
   );
 }
