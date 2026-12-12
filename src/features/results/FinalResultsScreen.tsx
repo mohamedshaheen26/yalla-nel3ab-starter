@@ -1,3 +1,4 @@
+import type { GameType } from "@/types/room";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -11,8 +12,6 @@ import {
   type FinalRound,
 } from "@/services/sessionResults";
 import { spacing } from "@/theme";
-import { useIsDesktop } from "@/theme/breakpoints";
-import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -25,8 +24,8 @@ export function FinalResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { t } = useLanguage();
-  const isDesktop = useIsDesktop();
 
+  const [gameType, setGameType] = useState<GameType | null>(null);
   const [rounds, setRounds] = useState<FinalRound[]>([]);
   const [players, setPlayers] = useState<FinalPlayer[]>([]);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -38,6 +37,7 @@ export function FinalResultsScreen() {
     try {
       const result = await getSessionResults(id);
 
+      setGameType(result.gameType);
       setRounds(result.rounds);
       setPlayers(result.players);
       setRoomId(result.roomId);
@@ -74,13 +74,12 @@ export function FinalResultsScreen() {
       <Screen
         edges={["top"]}
         onRefresh={load}
-        bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={
-          isDesktop ? undefined : <ScreenHeader title={t("finalResults")} onBack={goRoom} />
+          <ScreenHeader title={t("finalResults")} onBack={goRoom} />
         }
       >
         <View style={{ padding: spacing.md }}>
-          {isDesktop ? <AppText variant='headlineMd'>{t("finalResults")}</AppText> : null}
+
           <Card style={{ alignItems: "center", marginTop: spacing.md }}>
             <AppText variant='titleMd'>{t("loadingResults")}</AppText>
           </Card>
@@ -91,6 +90,7 @@ export function FinalResultsScreen() {
 
   return (
     <FinalResultsView
+      gameType={gameType}
       rounds={rounds}
       roundsPerMatch={roundsPerMatch}
       players={players}

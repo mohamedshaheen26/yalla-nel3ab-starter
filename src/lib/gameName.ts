@@ -1,11 +1,14 @@
+import type { TranslationKey } from "@/providers/LanguageProvider";
 import type { GameType } from "@/types/room";
 
-export function gameNameFor(gameType: GameType | undefined) {
-  return gameType === "bus_complete"
-    ? "أتوبيس كومبليت"
-    : gameType === "spy"
-      ? "مين الجاسوس؟"
-      : gameType === "draw_guess"
-        ? "ارسم وخمن"
-        : (gameType ?? "");
+const names: Record<GameType, TranslationKey> = {
+  bus_complete: "busComplete",
+  draw_guess: "drawGuess",
+  spy: "spy",
+  trivia: "trivia",
+  mafia: "mafia",
+};
+
+export function gameNameKey(gameType?: GameType | null): TranslationKey {
+  return gameType && Object.hasOwn(names, gameType) ? names[gameType] : "unknownGame";
 }

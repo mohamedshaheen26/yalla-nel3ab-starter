@@ -1,3 +1,4 @@
+import { gameNameKey } from "@/lib/gameName";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
@@ -153,7 +154,7 @@ export function CreateRoomScreen() {
                 <AppText variant={isDesktop ? "headlineMd" : "titleMd"}>
                   {t("pickGameStep")}
                 </AppText>
-                <Badge label={t("busComplete")} tone='success' />
+                <Badge label={t(gameNameKey(selected))} tone='success' />
               </View>
 
               <View

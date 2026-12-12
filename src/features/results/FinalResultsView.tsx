@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { gameNameKey } from "@/lib/gameName";
 import { View } from "react-native";
 
 import type { FinalPlayer, FinalRound } from "@/services/sessionResults";
@@ -9,9 +9,7 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
-import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
-import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
@@ -22,7 +20,10 @@ import { ScreenHeader } from "@/ui/ScreenHeader";
 
 import { ResultPodium } from "./components/ResultPodium";
 
+import type { GameType } from "@/types/room";
+
 export type FinalResultsViewProps = {
+  gameType?: GameType | null;
   rounds: FinalRound[];
   // How many rounds the match was set to play. The badge counts the rounds that
   // were actually played out of it, so a match that stopped early does not read
@@ -38,6 +39,7 @@ export type FinalResultsViewProps = {
 };
 
 export function FinalResultsView({
+  gameType,
   rounds,
   roundsPerMatch,
   players,
@@ -54,14 +56,6 @@ export function FinalResultsView({
     roundsPerMatch && roundsPerMatch > 0
       ? `${rounds.length}/${roundsPerMatch}`
       : String(rounds.length);
-
-  // The phone keeps the tab bar on the results too, with the games tab lit.
-  const tabs = useBottomTabs();
-  const goTab = (key: string) => {
-    if (key === "index") router.navigate("/");
-    else if (key === "games") router.navigate("/games");
-    else router.navigate("/profile");
-  };
 
   // A match where every player finished on zero has no champion, the same rule
   // the round results use: a player who wrote nothing must never win. The podium
@@ -98,25 +92,17 @@ export function FinalResultsView({
         scroll
         onRefresh={onRefresh}
         edges={["top"]}
-        bleedTop={isDesktop ? <AppHeader /> : undefined}
         pinnedTop={
-          isDesktop ? undefined : (
-            <ScreenHeader
+          <ScreenHeader
               title={t("finalResults")}
+              subtitle={gameType ? t(gameNameKey(gameType)) : undefined}
               onBack={onBackToRoom}
               actions={<Badge label={roundBadge} tone='muted' />}
             />
-          )
         }
       >
 
       <View style={{ padding: spacing.md, gap: spacing.md }}>
-        {isDesktop ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <AppText variant='headlineMd'>{t("finalResults")}</AppText>
-            <Badge label={roundBadge} tone='muted' />
-          </View>
-        ) : null}
         {podium.length > 0 ? (
           <ResultPodium entries={podium} />
         ) : players.length > 0 ? (
@@ -305,7 +291,6 @@ export function FinalResultsView({
         </View>
       </View>
       </Screen>
-      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
     </View>
   );
 }

@@ -131,7 +131,10 @@ export function useRoundResults() {
   }, [roomId, id]);
 
   const handleBackToRoom = useCallback(() => {
-    if (!roundContext) return;
+    if (!roundContext) {
+      router.replace("/");
+      return;
+    }
 
     router.replace({
       pathname: "/room/[id]",

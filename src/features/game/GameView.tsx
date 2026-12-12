@@ -1,21 +1,19 @@
-import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from "react-native";
 
 import { answerPrompt, letterHeading, roundLanguage } from "@/lib/letters";
 import { useLanguage } from "@/providers/LanguageProvider";
-import { HEADER_HEIGHT, radius, spacing } from "@/theme";
+import { radius, spacing } from "@/theme";
 import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
-import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
-import { BottomBarView, useBottomTabs } from "@/ui/BottomBar";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Badge } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
 import { InlineError } from "@/ui/InlineError";
 import { Screen } from "@/ui/Screen";
+import { ScreenHeader } from "@/ui/ScreenHeader";
 import type { BusAnswers, RoomCategory, SaveStatus } from "@/types/bus";
 import type { FriendProgress } from "./useFriendsProgress";
 import type { RoundEndMode } from "@/types/room";
@@ -41,8 +39,7 @@ export type GameViewProps = {
   myError?: string;
   onFinishMe: () => void;
   friends?: FriendProgress[];
-  // Asks before leaving the room; false means there was nothing to guard.
-  onRequestLeave: (destination?: string, after?: () => void | Promise<void>) => boolean;
+  onBack: () => void;
   onChange: (category: string, value: string) => void;
   onBus: () => void;
   onShowResults: () => void;
@@ -71,7 +68,7 @@ export function GameView({
   myError,
   onFinishMe,
   friends,
-  onRequestLeave,
+  onBack,
   onChange,
   onBus,
   onShowResults,
@@ -80,16 +77,6 @@ export function GameView({
   const { t, language } = useLanguage();
   const { colors } = useTheme();
   const isDesktop = useIsDesktop();
-
-  // The phone keeps the tab bar on the round too, with the games tab lit, the
-  // way the room and its builder draw it.
-  const tabs = useBottomTabs();
-  const goTab = (key: string) => {
-    const destination = key === "index" ? "/" : key === "games" ? "/games" : "/profile";
-
-    // Inside a room the tab asks first; a player who is not in one just moves.
-    if (!onRequestLeave(destination)) router.navigate(destination);
-  };
 
   const urgent = remaining <= 10 && !isFinished;
 
@@ -149,10 +136,6 @@ export function GameView({
 
   useEffect(() => stopBringUp, []);
 
-  // The round's own controls. On the phone they are the bar, with the clock
-  // holding its middle; on the web the site's bar is the only bar, so they sit
-  // as a row under it. There is no way out of a live round in the bar: the
-  // player is in the round, and the tabs are the way off the screen.
   const roundPill = (
     <View
       style={{
@@ -221,45 +204,7 @@ export function GameView({
     </Pressable>
   ) : null;
 
-  // The round's own bar on the phone: the round number, the clock holding the
-  // middle, and the bus button. It is pinned above the page, so a player who is
-  // filling the lower boxes can still stop the round without scrolling back up,
-  // and it is the height of every other phone header.
-  const roundBar = (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.xs,
-        minHeight: HEADER_HEIGHT,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.outlineVariant,
-        backgroundColor: colors.containerLowest,
-      }}
-    >
-      {roundPill}
-      <View style={{ flex: 1 }} />
-      {busButton}
-      {/* The clock holds the middle of the bar whatever the two ends carry, so
-          it is laid over the row instead of being pushed around by them. */}
-      <View
-        pointerEvents='none'
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          left: 0,
-          right: 0,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {clockPill}
-      </View>
-    </View>
-  );
+  const roundBar = <ScreenHeader title={t("busComplete")} subtitle={isDesktop ? undefined : t("roundNumber", { number: roundNumber })} onBack={onBack} actions={<>{isDesktop ? roundPill : null}{clockPill}{busButton}</>} />;
 
   return (
     <View style={{ flex: 1 }}>
@@ -269,26 +214,10 @@ export function GameView({
         scrollRef={scrollRef}
         onRefresh={onRefresh}
         edges={["top", "bottom"]}
-        bleedTop={isDesktop ? <AppHeader onRequestLeave={onRequestLeave} /> : undefined}
-        pinnedTop={isDesktop ? undefined : roundBar}
+
+        pinnedTop={roundBar}
       >
 
-        {isDesktop ? (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              paddingHorizontal: spacing.md,
-              paddingTop: spacing.md,
-            }}
-          >
-            {roundPill}
-            <View style={{ flex: 1 }} />
-            {clockPill}
-            {busButton}
-          </View>
-        ) : null}
       <View
         style={{
           padding: spacing.md,
@@ -502,7 +431,7 @@ export function GameView({
         </View>
       </View>
       </Screen>
-      {isDesktop ? null : <BottomBarView tabs={tabs} activeKey='games' onPress={goTab} />}
+
     </View>
   );
 }

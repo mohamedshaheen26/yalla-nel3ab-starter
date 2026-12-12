@@ -2,9 +2,7 @@ import { View } from "react-native";
 
 import { useLanguage } from "@/providers/LanguageProvider";
 import { spacing } from "@/theme";
-import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
-import { AppHeader } from "@/ui/AppHeader";
 import { AppText } from "@/ui/AppText";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -48,7 +46,6 @@ export function VoteView({
 }: VoteViewProps) {
   const { t } = useLanguage();
   const { colors } = useTheme();
-  const isDesktop = useIsDesktop();
 
   const labelFor = (categoryId: string) =>
     categories.find((category) => category.id === categoryId)?.label ?? categoryId;
@@ -60,24 +57,15 @@ export function VoteView({
       scroll
       onRefresh={onRefresh}
       edges={["top"]}
-      bleedTop={isDesktop ? <AppHeader /> : undefined}
       pinnedTop={
-        isDesktop ? undefined : (
-          <ScreenHeader
+        <ScreenHeader
             title={t("voteTitle")}
             onBack={onBackToRoom}
             actions={<Badge label={t("roundNumber", { number: roundNumber })} tone='success' />}
           />
-        )
       }
     >
       <View style={{ padding: spacing.md, gap: spacing.md }}>
-        {isDesktop ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <AppText variant='headlineMd'>{t("voteTitle")}</AppText>
-            <Badge label={t("roundNumber", { number: roundNumber })} tone='success' />
-          </View>
-        ) : null}
 
         <Card style={{ gap: spacing.xs }}>
           <View style={{ flexDirection: "row" }}>
