@@ -181,20 +181,26 @@ export async function setRoomDrawRoundSeconds(roomId: string, seconds: number): 
   if (error) throw error;
 }
 
-export type DrawCategoryOption = { category: string; words: number; custom: boolean };
+export type DrawCategoryOption = { category: string; words: number };
 
-// Which of the room's categories the dictionary can actually serve, and how many
-// words each has. A category with no words cannot produce a round.
-export async function drawCategoriesAvailable(roomId: string): Promise<DrawCategoryOption[]> {
-  const { data, error } = await supabase.rpc("draw_categories_available", { p_room_id: roomId });
+export async function drawWordCounts(): Promise<DrawCategoryOption[]> {
+  const { data, error } = await supabase.rpc("draw_word_counts");
 
   if (error) throw error;
 
   return ((data ?? []) as DrawCategoryOption[]).map((row) => ({
     category: row.category,
-    words: Number(row.words ?? 0),
-    custom: Boolean(row.custom),
+    words: Number(row.words),
   }));
+}
+
+export async function setRoomDrawCategories(roomId: string, categories: string[]): Promise<void> {
+  const { error } = await supabase.rpc("set_room_draw_categories", {
+    p_room_id: roomId,
+    p_categories: categories,
+  });
+
+  if (error) throw error;
 }
 
 // The room a round belongs to, and who hosts it. The round screen needs both: one

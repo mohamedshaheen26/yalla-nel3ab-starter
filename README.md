@@ -44,8 +44,11 @@ The publishable/anon key is intended for client apps. Never put a `service_role`
    - `supabase/match_scores.sql` - each player's points for a finished match, so the profile can show them
    - `supabase/room_name_and_code.sql` - the room's name and a code the host picks when creating it
    - `supabase/profile_avatar.sql` - the avatar each account picked, kept on its profile, and a profile row for every account
+   - `supabase/room_language.sql` and `supabase/word_normalization.sql` - room language and answer normalization
    - `supabase/draw_guess.sql` - ارسم وخمن: the drawing game's tables, scoring, word deal and round functions
    - `supabase/draw_auto_advance.sql` - ارسم وخمن: the next drawing starts itself, no lobby between rounds
+   - `supabase/draw_words.sql` - the 296 Arabic/English drawing words and category counts
+   - `supabase/draw_word_wiring.sql` - switch drawing rooms to those words and their own category settings
 6. Copy the Project URL and publishable (or legacy anon) key into `.env`.
 
 ## 4) Run

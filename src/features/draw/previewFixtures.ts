@@ -38,7 +38,7 @@ function base(overrides: Partial<DrawRoundState>): DrawRoundState {
     drawer: { user_id: "u-karim", name: "كريم" },
     candidates: null,
     word: null,
-    category: "object",
+    category: "transport",
     letter_count: 5,
     duration_seconds: 90,
     ends_at: new Date(Date.now() + 54000).toISOString(),
@@ -71,8 +71,8 @@ export function drawFixture(kind: string): DrawRoundState {
         pick_deadline: new Date(Date.now() + 9000).toISOString(),
         can_swap: true,
         candidates: [
-          { word: "دراجة", normalized: "دراجه", category: "object" },
-          { word: "فراولة", normalized: "فراوله", category: "food" },
+          { word: "دراجة", normalized: "دراجه", category: "transport" },
+          { word: "فراولة", normalized: "فراوله", category: "fruits_veg" },
         ],
       });
     case "waiting":

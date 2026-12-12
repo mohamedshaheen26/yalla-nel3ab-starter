@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { BUS_CATEGORIES, builtInLabel } from "@/constants/busCategories";
+import { DRAW_CATEGORIES } from "@/constants/drawCategories";
 import type { BusLanguage } from "@/constants/letters";
 import type { DrawCategoryOption } from "@/services/drawGuess";
 import { useLanguage } from "@/providers/LanguageProvider";
@@ -9,6 +9,7 @@ import { useIsDesktop } from "@/theme/breakpoints";
 import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "@/ui/AppText";
 import { Card } from "@/ui/Card";
+import { Segmented } from "@/ui/Segmented";
 import { Badge, Chip } from "@/ui/Chip";
 
 // The two rules a ارسم وخمن room sets, and the categories its words come from.
@@ -25,6 +26,7 @@ export type DrawSettingsProps = {
   options: DrawCategoryOption[];
   language: BusLanguage;
   saving: boolean;
+  onChangeLanguage: (language: BusLanguage) => void;
   onChangeWinTarget: (points: number) => void;
   onChangeDrawSeconds: (seconds: number) => void;
   onToggleCategory: (id: string) => void;
@@ -45,6 +47,7 @@ export function DrawSettings({
   options,
   language,
   saving,
+  onChangeLanguage,
   onChangeWinTarget,
   onChangeDrawSeconds,
   onToggleCategory,
@@ -58,6 +61,19 @@ export function DrawSettings({
 
   return (
     <View style={{ gap: spacing.lg }}>
+      <Card style={{ gap: spacing.sm, borderRadius: radius.xl }}>
+        <AppText variant='titleLg'>{t("gameLanguage")}</AppText>
+        <Segmented
+          value={language}
+          disabled={saving}
+          row={isDesktop}
+          onChange={onChangeLanguage}
+          options={[
+            { value: "ar", label: t("gameLanguageArabic") },
+            { value: "en", label: t("gameLanguageEnglish") },
+          ]}
+        />
+      </Card>
       <Card style={{ gap: spacing.md, borderRadius: radius.xl }}>
         <View style={{ gap: 2 }}>
           <AppText variant='titleLg'>{t("drawWinTarget")}</AppText>
@@ -132,7 +148,7 @@ export function DrawSettings({
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          {BUS_CATEGORIES.map((category) => {
+          {DRAW_CATEGORIES.map((category) => {
             const count = words.get(category.id) ?? 0;
             const selected = categoryIds.includes(category.id);
 
@@ -141,27 +157,22 @@ export function DrawSettings({
                 key={category.id}
                 // The word count is the reason this picker differs from the bus
                 // game's: a category the dictionary cannot serve produces no round.
-                label={`${builtInLabel(category, language)} ${count}`}
+                label={options.length ? `${category[language]} ${count}` : category[language]}
                 selected={selected}
                 icon={selected ? "check" : "add"}
-                disabled={saving || (!selected && count === 0)}
+                disabled={saving || options.length === 0 || (!selected && count === 0)}
                 onPress={() => onToggleCategory(category.id)}
               />
             );
           })}
         </View>
 
-        {options.some((option) => option.words === 0) ? (
+        {options.length > 0 && DRAW_CATEGORIES.some(({ id }) => !words.get(id)) ? (
           <AppText variant='labelMd' tone='muted'>
             {t("drawNoWords")}
           </AppText>
         ) : null}
 
-        {isDesktop ? null : (
-          <AppText variant='labelMd' tone='muted'>
-            {t("drawCategoriesHint")}
-          </AppText>
-        )}
       </Card>
     </View>
   );
@@ -193,8 +204,8 @@ export function DrawSettingsView({
       </View>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-        {BUS_CATEGORIES.filter((category) => categoryIds.includes(category.id)).map((category) => (
-          <Badge key={category.id} label={builtInLabel(category, language)} tone='muted' />
+        {DRAW_CATEGORIES.filter((category) => categoryIds.includes(category.id)).map((category) => (
+          <Badge key={category.id} label={category[language]} tone='muted' />
         ))}
       </View>
     </Card>

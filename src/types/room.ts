@@ -55,6 +55,8 @@ export type Room = {
   // Missing until draw_guess.sql is run.
   draw_win_target?: number | null;
   draw_round_seconds?: number | null;
+  // Separate from the Bus Complete categories.
+  draw_categories?: string[] | null;
   // Missing until the close_room.sql migration is run. Set when the host closes
   // the room, which sends every player home.
   closed_at?: string | null;
