@@ -28,12 +28,22 @@ function readStoredScheme(): ColorScheme {
   return stored === "light" || stored === "dark" ? stored : "dark";
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({
+  children,
+  // A preview or a test can pin the scheme. Nothing in the app passes it, so the
+  // saved choice still wins everywhere else.
+  initialScheme,
+}: {
+  children: ReactNode;
+  initialScheme?: ColorScheme;
+}) {
   // Dark is the app's default; a saved choice wins on the next visit.
-  const [scheme, setScheme] = useState<ColorScheme>(readStoredScheme);
+  const [scheme, setScheme] = useState<ColorScheme>(() => initialScheme ?? readStoredScheme());
 
   useEffect(() => {
-    writeString(THEME_STORAGE_KEY, scheme);
+    // A pinned scheme is a preview, not a choice: it must not overwrite the one
+    // the person actually made.
+    if (!initialScheme) writeString(THEME_STORAGE_KEY, scheme);
 
     if (typeof document === "undefined") return;
 
@@ -41,7 +51,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // white band under a dark screen on a short page.
     document.documentElement.style.backgroundColor = palettes[scheme].background;
     document.body.style.backgroundColor = palettes[scheme].background;
-  }, [scheme]);
+  }, [scheme, initialScheme]);
 
   const toggleScheme = useCallback(() => {
     setScheme((current) => (current === "dark" ? "light" : "dark"));
