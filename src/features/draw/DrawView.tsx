@@ -93,7 +93,7 @@ export function DrawView(props: DrawViewProps) {
 
             <CanvasArea {...props} />
 
-            {state.is_drawer ? (
+            {state.is_drawer || (props.isHost && !ended) ? (
               <View style={{ flexDirection: "row", gap: spacing.sm }}>
                 <Button
                   label={t("drawEraser")}
@@ -111,9 +111,19 @@ export function DrawView(props: DrawViewProps) {
                 />
                 <View style={{ flex: 1 }} />
                 {!ended ? (
-                  <Button label={t("drawFinish")} onPress={props.onFinish} loading={busy} />
+                  <Button
+                    label={state.is_drawer ? t("drawFinish") : t("drawEndByHost")}
+                    onPress={props.onFinish}
+                    loading={busy}
+                  />
                 ) : null}
               </View>
+            ) : null}
+
+            {props.canvasStatus !== "joined" ? (
+              <AppText variant='labelMd' tone='muted'>
+                {t("drawReconnecting")}
+              </AppText>
             ) : null}
 
             {props.tooManyPoints ? (
@@ -131,21 +141,25 @@ export function DrawView(props: DrawViewProps) {
             )}
 
             {ended ? (
-              <Card style={{ gap: spacing.xs }}>
-                <AppText variant='titleMd'>
-                  {state.word ? `${t("drawTheWordWas")} ${state.word}` : t("drawNoWord")}
-                </AppText>
-                {state.winner ? (
-                  <AppText variant='bodyMd' tone='muted'>
-                    {`${state.winner.name} +${state.winner.points}`}
+              state.match_over ? (
+                <MatchResult state={state} onBackToRoom={props.onBackToRoom} />
+              ) : (
+                <Card style={{ gap: spacing.xs }}>
+                  <AppText variant='titleMd'>
+                    {state.word ? `${t("drawTheWordWas")} ${state.word}` : t("drawNoWord")}
                   </AppText>
-                ) : (
-                  <AppText variant='bodyMd' tone='muted'>
-                    {t("drawNobodyGuessed")}
-                  </AppText>
-                )}
-                <Button label={t("drawBackToRoom")} variant='secondary' onPress={props.onBackToRoom} />
-              </Card>
+                  {state.winner ? (
+                    <AppText variant='bodyMd' tone='muted'>
+                      {`${state.winner.name} +${state.winner.points}`}
+                    </AppText>
+                  ) : (
+                    <AppText variant='bodyMd' tone='muted'>
+                      {t("drawNobodyGuessed")}
+                    </AppText>
+                  )}
+                  <Button label={t("drawBackToRoom")} variant='secondary' onPress={props.onBackToRoom} />
+                </Card>
+              )
             ) : null}
           </>
         )}
@@ -342,6 +356,52 @@ function CanvasArea(props: DrawViewProps) {
         </Svg>
       ) : null}
     </View>
+  );
+}
+
+// The end of a match: who won, and the whole table with the target beside it.
+// There is no separate results screen for a draw match; the round screen is where
+// the drawing ends, so it is where the match ends too.
+function MatchResult({
+  state,
+  onBackToRoom,
+}: {
+  state: DrawRoundState;
+  onBackToRoom: () => void;
+}) {
+  const { t } = useLanguage();
+  const { colors } = useTheme();
+  const winner = state.standings[0];
+
+  return (
+    <Card style={{ gap: spacing.sm }}>
+      <AppText variant='headlineMd' align='center'>
+        {winner ? t("drawMatchWon", { name: winner.name }) : t("drawMatchOver")}
+      </AppText>
+      <AppText variant='labelMd' tone='muted' align='center'>
+        {`${t("drawTarget")} ${state.win_target}`}
+      </AppText>
+
+      {state.standings.map((player, index) => (
+        <View
+          key={player.user_id}
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}
+        >
+          <AppText variant='labelMd' tone='muted'>
+            {index + 1}
+          </AppText>
+          <AppText variant='bodyMd' style={{ flexShrink: 1 }} numberOfLines={1}>
+            {player.name}
+          </AppText>
+          <View style={{ flex: 1 }} />
+          <AppText variant='labelMd' style={{ color: colors.accentText }}>
+            {player.points}
+          </AppText>
+        </View>
+      ))}
+
+      <Button label={t("drawBackToRoom")} variant='secondary' onPress={onBackToRoom} />
+    </Card>
   );
 }
 

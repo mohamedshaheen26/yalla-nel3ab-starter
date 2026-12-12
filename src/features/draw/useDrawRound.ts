@@ -194,13 +194,13 @@ export function useDrawRound(roundId: string) {
     [load, roundId],
   );
 
-  const finish = useCallback(async () => {
+  const finish = useCallback(async (reason: "drawer_ended" | "host_ended" = "drawer_ended") => {
     if (busy) return;
 
     setBusy(true);
 
     try {
-      await endDrawRound(roundId, "drawer_ended");
+      await endDrawRound(roundId, reason);
       await load();
     } catch (err) {
       setError(
